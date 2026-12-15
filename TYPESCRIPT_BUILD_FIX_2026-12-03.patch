@@ -1,0 +1,25 @@
+--- a/app/api/friends/route.ts
++++ b/app/api/friends/route.ts
+@@ -31,8 +31,8 @@
+     const enrichedProfiles=profiles.map(profile=>({...profile,mutualCount:mutualCounts[profile.id]??0}));
+     const requestIds=(requests??[]).map(item=>item.requester_id);
+     const [friendProfilesResult,requesterProfilesResult]=await Promise.all([
+-      friendIds.length?supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id',friendIds):Promise.resolve({data:[] as any[]}),
+-      requestIds.length?supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id',requestIds):Promise.resolve({data:[] as any[]}),
++      friendIds.length?supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id',friendIds):Promise.resolve({data:[] as any[],error:null}),
++      requestIds.length?supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id',requestIds):Promise.resolve({data:[] as any[],error:null}),
+     ]);
+     if(friendProfilesResult.error||requesterProfilesResult.error)return NextResponse.json({error:'Friend details could not be loaded. Please retry.'},{status:503});
+     return NextResponse.json({profiles:enrichedProfiles,friendships:friendships??[],followers:followers??[],requests:requests??[],friendProfiles:friendProfilesResult.data??[],requesterProfiles:requesterProfilesResult.data??[]});
+--- a/lib/supabase/middleware.ts
++++ b/lib/supabase/middleware.ts
+@@ -19,7 +19,8 @@
+     },
+   });
+ 
+-  const { data: { claims } } = await supabase.auth.getClaims();
++  const { data: claimsData } = await supabase.auth.getClaims();
++  const claims = claimsData?.claims;
+   const pathname = request.nextUrl.pathname;
+   if (claims?.sub && (pathname === '/' || pathname === '/login')) {
+     const redirectUrl = request.nextUrl.clone();

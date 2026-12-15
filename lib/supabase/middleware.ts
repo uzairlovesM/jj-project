@@ -1,0 +1,98 @@
+import { createServerClient } from '@supabase/ssr';
+import { NextResponse, type NextRequest } from 'next/server';
+
+function buildContentSecurityPolicy(nonce: string) {
+  const isDevelopment = process.env.NODE_ENV !== 'production';
+  const directives = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'report-sample'${isDevelopment ? " 'unsafe-eval'" : ''}`,
+    `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "media-src 'self' blob:",
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cloud.appwrite.io https://accounts.google.com https://oauth2.googleapis.com${isDevelopment ? ' ws:' : ''}`,
+    "frame-src https://accounts.google.com",
+    "form-action 'self' https://accounts.google.com",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "trusted-types nextjs nextjs#bundler",
+    "require-trusted-types-for 'script'",
+    ...(isDevelopment ? [] : ['upgrade-insecure-requests']),
+  ];
+  return directives.join('; ');
+}
+
+function applyPrivateRobotsHeader(response: NextResponse, pathname: string) {
+  const privateRoots = [
+    '/api',
+    '/auth',
+    '/login',
+    '/dashboard',
+    '/messages',
+    '/friends',
+    '/notifications',
+    '/onboarding',
+    '/settings',
+    '/profile',
+    '/campaigns',
+    '/community',
+    '/join',
+  ];
+  if (privateRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`))) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  }
+}
+
+export async function refreshSupabaseSession(request: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildContentSecurityPolicy(nonce);
+
+  const nextResponse = () => {
+    const forwardedHeaders = new Headers(request.headers);
+    forwardedHeaders.set('x-nonce', nonce);
+    forwardedHeaders.set('Content-Security-Policy', csp);
+    const response = NextResponse.next({ request: { headers: forwardedHeaders } });
+    response.headers.set('Content-Security-Policy', csp);
+    applyPrivateRobotsHeader(response, request.nextUrl.pathname);
+    return response;
+  };
+
+  let response = nextResponse();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return response;
+
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(cookiesToSet, headers) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = nextResponse();
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        Object.entries(headers ?? {}).forEach(([name, value]) => response.headers.set(name, value));
+      },
+    },
+  });
+
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  const pathname = request.nextUrl.pathname;
+
+  if (claims?.sub && (pathname === '/' || pathname === '/login')) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = '/dashboard';
+    redirectUrl.search = '';
+    const redirectResponse = NextResponse.redirect(redirectUrl);
+    response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    for (const name of ['cache-control', 'expires', 'pragma', 'content-security-policy']) {
+      const value = response.headers.get(name);
+      if (value) redirectResponse.headers.set(name, value);
+    }
+    redirectResponse.headers.set('Cache-Control', 'private, no-store');
+    return redirectResponse;
+  }
+
+  return response;
+}

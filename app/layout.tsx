@@ -1,0 +1,125 @@
+import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
+import type { ReactNode } from 'react';
+import { preconnect } from 'react-dom';
+import './globals.css';
+import { LanguageProvider } from '@/lib/i18n';
+import { SiteHeader } from '@/components/site-header';
+import { SiteFooter } from '@/components/site-footer';
+import { JsonLd } from '@/components/json-ld';
+import { AppwriteAnalytics } from '@/components/appwrite-analytics';
+import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/site';
+import { getSupabaseUserSafely } from '@/lib/supabase/server';
+
+const lato = localFont({ src: [{ path: '../public/fonts/lato-regular-subset.woff2', weight: '400', style: 'normal' }, { path: '../public/fonts/lato-bold-subset.woff2', weight: '700', style: 'normal' }], variable: '--font-lato', display: 'swap' });
+const notoNaskhArabic = localFont({ src: '../public/fonts/noto-naskh-arabic-subset.woff2', variable: '--font-noto-naskh', display: 'swap', weight: '400' });
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: 'Nexora — Social quiz campaigns', template: '%s | Nexora' },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: 'Nexora',
+  category: 'social networking',
+  keywords: ['Nexora', 'social quizzes', 'quiz campaigns', 'friend quizzes', 'community challenges'],
+  alternates: { canonical: absoluteUrl('/'), types: { 'application/rss+xml': absoluteUrl('/rss.xml') } },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
+  icons: {
+    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }, { url: '/icon-512.png', type: 'image/png', sizes: '512x512' }],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  openGraph: {
+    title: 'Nexora — Social quiz campaigns',
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    siteName: 'Nexora',
+    type: 'website',
+    locale: 'en_US',
+    images: [{ url: '/og-nexora.jpg', width: 1200, height: 630, alt: 'Nexora — social quiz campaigns' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Nexora — Social quiz campaigns',
+    description: DEFAULT_DESCRIPTION,
+    images: ['/og-nexora.jpg'],
+  },
+};
+
+export const viewport: Viewport = { themeColor: '#13091f', width: 'device-width', initialScale: 1, colorScheme: 'dark' };
+
+export const dynamic = 'force-dynamic';
+
+function getSupabaseOrigin() {
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!configuredUrl) return undefined;
+  try {
+    return new URL(configuredUrl).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: 'Nexora',
+      url: SITE_URL,
+      logo: absoluteUrl('/nexora-mark.webp'),
+      email: 'Waheed786dar@gmail.com',
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'Waheed786dar@gmail.com', url: absoluteUrl('/support') },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: 'Nexora',
+      url: SITE_URL,
+      description: DEFAULT_DESCRIPTION,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      inLanguage: ['en', 'ur'],
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${SITE_URL}/#application`,
+      name: 'Nexora',
+      url: SITE_URL,
+      applicationCategory: 'SocialNetworkingApplication',
+      operatingSystem: 'Web',
+      description: DEFAULT_DESCRIPTION,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      featureList: [
+        'Create quiz campaigns and question sets',
+        'Choose public, friends-only or code-only campaign access',
+        'Connect through mutual friendships and one-way follows',
+        'Choose campaign result-release and leaderboard visibility settings',
+        'Use direct and group messaging with available privacy controls',
+      ],
+    },
+  ],
+};
+
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const user = await getSupabaseUserSafely();
+
+  const supabaseOrigin = getSupabaseOrigin();
+  if (supabaseOrigin) preconnect(supabaseOrigin, { crossOrigin: 'anonymous' });
+  preconnect('https://sgp.cloud.appwrite.io', { crossOrigin: 'anonymous' });
+
+  return (
+    <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
+      <body>
+        <AppwriteAnalytics />
+        <JsonLd data={structuredData} />
+        <LanguageProvider>
+          <div className="app-shell">
+            <a href="#main-content" className="skip-link">Skip to content</a>
+            <SiteHeader initialSignedIn={Boolean(user)} />
+            <div id="main-content">{children}</div>
+            <SiteFooter initialSignedIn={Boolean(user)} />
+          </div>
+        </LanguageProvider>
+      </body>
+    </html>
+  );
+}

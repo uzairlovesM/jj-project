@@ -1,0 +1,123 @@
+:root {
+  --legacy-24163a: #24163a;
+  --legacy-160d23: #160d23;
+  /* Compatibility aliases for the V7.1 screens while they are migrated to semantic tokens. */
+  --legacy-ffd700: #ffd700;
+  --legacy-10081a: #10081a;
+  --legacy-1b102b: #1b102b;
+  --legacy-756585: #756585;
+  --legacy-4b2a86: #4b2a86;
+  --legacy-25183a: #25183a;
+  --legacy-180b29: #180b29;
+  --legacy-ffe34c: #ffe34c;
+  --legacy-8b78a0: #8b78a0;
+  --legacy-25153a: #25153a;
+  --legacy-2b1748: #2b1748;
+  --legacy-b9aed3: #b9aed3;
+  --legacy-1c112b: #1c112b;
+  --legacy-13091f: #13091f;
+  --legacy-34244a: #34244a;
+  --legacy-211039: #211039;
+  --legacy-1b102c: #1b102c;
+  --legacy-ffd21a: #ffd21a;
+  --legacy-ffe9a0: #ffe9a0;
+  --legacy-1d102e: #1d102e;
+  --legacy-ad7f17: #ad7f17;
+  --legacy-b9adc9: #b9adc9;
+  --legacy-a98909: #a98909;
+  --legacy-1a0a2e: #1a0a2e;
+  --legacy-d7cde8: #d7cde8;
+  --legacy-140b20: #140b20;
+  --legacy-a99bb9: #a99bb9;
+  --legacy-594d70: #594d70;
+  --legacy-6dd7ad: #6dd7ad;
+  --legacy-ffb7bc: #ffb7bc;
+  --legacy-f8f5ff: #f8f5ff;
+  --legacy-e7c20a: #e7c20a;
+  --legacy-281743: #281743;
+  --legacy-ffd9dc: #ffd9dc;
+  --legacy-1a0d2b: #1a0d2b;
+  --legacy-171020: #171020;
+  --legacy-c69b24: #c69b24;
+  --legacy-211331: #211331;
+  --legacy-ffe88a: #ffe88a;
+  --legacy-ff777e: #ff777e;
+  --legacy-fff: #fff;
+  --legacy-000: #000;
+
+  --nexora-night: #100819;
+  --nexora-plum: #1a0a2e;
+  --nexora-violet: #6e4bb5;
+  --nexora-lilac: #c4a9ff;
+  --nexora-gold: #ffd700;
+  --nexora-gold-deep: #b99100;
+  --nexora-ice: #f8f5ff;
+  --nexora-muted: #b9aed3;
+  --nexora-dim: #817594;
+  --nexora-line: rgb(235 222 255 / 12%);
+  --nexora-panel: rgb(36 20 57 / 82%);
+  --nexora-panel-strong: #211331;
+  --nexora-success: #6dd7ad;
+  --nexora-danger: #ff777e;
+  --nexora-live: #65ddf0;
+
+  /* Existing V7.1 component aliases; new components should use semantic tokens above. */
+  --purple-950: var(--nexora-night);
+  --purple-900: var(--nexora-plum);
+  --purple-850: #211039;
+  --purple-800: #2b1748;
+  --purple-700: #4b2a86;
+  --gold-400: var(--nexora-gold);
+  --gold-500: #e7c20a;
+  --gold-700: #a98909;
+  --ink-50: var(--nexora-ice);
+  --ink-100: #eee7f8;
+  --ink-200: #d7cde8;
+  --ink-300: var(--nexora-muted);
+  --ink-500: #a99bb9;
+  --ink-700: #594d70;
+  --color-danger: var(--nexora-danger);
+  --color-success: var(--nexora-success);
+
+  --color-bg: var(--nexora-night);
+  --color-surface: var(--nexora-panel);
+  --color-surface-raised: var(--nexora-panel-strong);
+  --color-text: var(--nexora-ice);
+  --color-muted: var(--nexora-muted);
+  --color-accent: var(--nexora-gold);
+  --color-border: var(--nexora-line);
+  --color-focus: var(--nexora-gold);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-24: 6rem;
+
+  --radius-sm: 0.625rem;
+  --radius-md: 0.9375rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+  --radius-full: 9999px;
+
+  --shadow-card: 0 1.125rem 3.4375rem rgb(0 0 0 / 26%);
+  --shadow-float: 0 1.875rem 5.625rem rgb(0 0 0 / 42%);
+  --blur-glass: 1.125rem;
+
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-expo: var(--ease-expo-out);
+  --dur-fast: 150ms;
+  --dur-hover: 250ms;
+  --dur-enter: 600ms;
+
+  --z-header: 30;
+  --z-dropdown: 40;
+  --z-backdrop: 50;
+  --z-modal: 51;
+  --z-mobile-nav: 30;
+}

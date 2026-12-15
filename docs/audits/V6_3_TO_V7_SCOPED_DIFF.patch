@@ -1,0 +1,2113 @@
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/.env.example /mnt/data/nexora-review/patch-base-v7/.env.example
+--- /mnt/data/nexora-review/patch-base-v6-3/.env.example	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/.env.example	2026-12-10 01:52:49.091178862 +0000
+@@ -0,0 +1,13 @@
++# Public application origin used for OAuth callback and canonical redirects.
++NEXT_PUBLIC_APP_URL=https://nexora-xi-pied.vercel.app
++
++# Supabase public project URL and publishable/anon client key.
++NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
++NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
++
++# Appwrite server-side media storage. Keep APPWRITE_API_KEY secret and never
++# rename it to a NEXT_PUBLIC_* variable.
++APPWRITE_ENDPOINT=https://sgp.cloud.appwrite.io/v1
++APPWRITE_PROJECT_ID=69f4c0c3002facef0299
++APPWRITE_MEDIA_BUCKET_ID=nexora-media
++APPWRITE_API_KEY=
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/.gitignore /mnt/data/nexora-review/patch-base-v7/.gitignore
+--- /mnt/data/nexora-review/patch-base-v6-3/.gitignore	2026-12-10 01:37:39.373159695 +0000
++++ /mnt/data/nexora-review/patch-base-v7/.gitignore	2026-12-10 01:53:31.786705839 +0000
+@@ -10,3 +10,5 @@
+ .vercel/
+ .DS_Store
+ *.log
++
++*.tsbuildinfo
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/.vercelignore /mnt/data/nexora-review/patch-base-v7/.vercelignore
+--- /mnt/data/nexora-review/patch-base-v6-3/.vercelignore	2026-12-10 01:37:39.373398884 +0000
++++ /mnt/data/nexora-review/patch-base-v7/.vercelignore	2026-12-10 01:53:31.786705839 +0000
+@@ -7,3 +7,5 @@
+ *.zip
+ *.log
+ source-references
++
++*.tsbuildinfo
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/ASSETS.md /mnt/data/nexora-review/patch-base-v7/ASSETS.md
+--- /mnt/data/nexora-review/patch-base-v6-3/ASSETS.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/ASSETS.md	2026-12-10 01:52:25.115478784 +0000
+@@ -0,0 +1,21 @@
++# Nexora V7 assets
++
++All assets are self-hosted. No third-party image or font hotlink is introduced.
++
++| Asset | Dimensions / format | Purpose |
++|---|---|---|
++| `public/nexora-hero-orbit.webp` | 1672×941 WebP, ~180 KB | Homepage LCP hero; source artwork already present in the project |
++| `public/nexora-hero-orbit.png` | 1672×941 PNG | High-quality source/master artwork |
++| `public/og-nexora.jpg` | 1200×630 JPEG | Open Graph and Twitter large-image card, composed from the existing brand artwork and mark |
++| `public/nexora-mark.png` | 499×499 PNG | Nexora logo mark |
++| `public/favicon.ico` | multi-size ICO | Browser favicon derived from Nexora mark |
++| `public/icon-192.png` | 192×192 PNG | Installable web-app icon |
++| `public/icon-512.png` | 512×512 PNG | Installable web-app icon and maskable icon source |
++| `public/apple-touch-icon.png` | 180×180 PNG | iOS home-screen icon |
++| `public/fonts/lato-regular-subset.woff2` | WOFF2 | Local body/UI font |
++| `public/fonts/lato-bold-subset.woff2` | WOFF2 | Local bold UI font |
++| `public/fonts/noto-naskh-arabic-subset.woff2` | WOFF2 | Arabic/Urdu script support |
++
++No extra AI image generation was performed for this release. The existing orbit image was reused; the social card and small install icons were composed/resized from that existing image and logo to provide correct platform dimensions.
++
++Font license files remain beside the local font assets.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/BUILD_STATUS.md /mnt/data/nexora-review/patch-base-v7/BUILD_STATUS.md
+--- /mnt/data/nexora-review/patch-base-v6-3/BUILD_STATUS.md	2026-12-10 01:37:39.373835274 +0000
++++ /mnt/data/nexora-review/patch-base-v7/BUILD_STATUS.md	2026-12-10 01:55:08.122252636 +0000
+@@ -1,45 +1,42 @@
+-# Nexora V6.3 build status
++# Nexora V7 build status
+ 
+-Date: 3 December 2026
++Date: 10 December 2026  
++Canonical URL: `https://nexora-xi-pied.vercel.app`
+ 
+-## Source changes
++## Implemented in V7
+ 
+-- Added `/privacy` and `/terms` public routes. Both use a shared legal document layout, are linked from the common footer, and cross-link to each other and support. The copy does not invent an operating legal entity, governing-law clause, age-verification capability, account-deletion tool, or fixed retention schedule.
+-- Expanded personal and public profile screens. New profile fields are optional HTTPS website and broad location label; the profile now shows cover artwork, social counts, interests, visibility, and a completion meter. The edit page adds a cover preview and file picker.
+-- Added cover upload and delivery API routes. Uploads are authenticated, signature-checked (JPG/PNG/WebP), capped at 8 MB, stored through the private Appwrite bucket, and bound to the user's ID prefix in the database. Existing cover files are removed after a successful replacement where cleanup succeeds. If the database attach fails, the newly uploaded file is cleaned up.
+-- The cover read route checks the source profile through Supabase RLS before the server accesses Appwrite. Private profiles remain limited to the owner; friends-only profiles depend on the existing accepted-friend RLS rule; public profiles are available to signed-in Nexora members.
+-- Replaced `public/nexora-hero-orbit.webp` with the newly generated Nexora orb/network artwork already referenced by the home page and profile fallback. Retained the source PNG (`1672×941`) and optimized WebP (`~180 KB`). No additional AI images were generated after the user requested reuse of the existing image.
+-- Fixed own-profile behavior: when a member views their own `/profile/[username]` route, they see an Edit profile action rather than Add friend / Message / Follow / Block controls against themselves.
+-- Changed cover preview URL creation/revocation to happen in the file-select event and component cleanup, avoiding a state update inside an effect.
++- Public topic hub and six editorial topic pages based on verified Nexora functionality.
++- Canonical metadata, page-specific Open Graph/Twitter cards, JSON-LD, breadcrumbs, related topic links and internal topic tags.
++- `robots.txt` with explicit private-route exclusions, public sitemap and image-sitemap declarations.
++- `sitemap.xml` includes homepage, topic hub, six guides, support, privacy and terms only.
++- `image-sitemap.xml` exposes the existing hero and share image; `rss.xml` publishes the topic-guide feed.
++- Search crawler exclusion via Proxy `X-Robots-Tag` on authenticated/member/API routes.
++- Homepage LCP image uses the Next 16 `preload` API; removed GSAP dependency and JS-only reveal hiding; corrected sample heading order; added Supabase preconnect and skip link.
++- Added nonce-based script CSP with `strict-dynamic` and Trusted Types; no `unsafe-inline` in `script-src`.
++- Added 192px and 512px PWA icons with accurate dimensions, and OG/Twitter share artwork derived from the existing image asset.
+ 
+-## Live Supabase work completed
++## Original screenshot baseline
+ 
+-Migrations successfully applied and read-back verified:
++The uploaded PageSpeed captures report mobile Performance 91–93, Accessibility 98, Best Practices 100 and SEO 100. LCP measured 3.5 s then 3.2 s; FCP 0.9 s; TBT 60 ms then 40 ms; CLS 0; Speed Index 1.8 s then 1.4 s. Issues include image fetch priority, render-blocking CSS, connection chain/preconnect, unused/legacy JS, one long task, a heading-level jump and unsafe script CSP.
+ 
+-1. `20261203022845_profile_expansion_v1` — nullable `website_url`, `location_label`, `cover_file_id` plus validation checks and private update functions/public invoker wrappers.
+-2. `20261203022944_private_definer_rpc_wrappers` — profile settings, blocking and friend-group privileged implementations moved to `private`; public RPC names are invoker-only wrappers.
+-3. `20261203023351_profile_cover_owner_binding` — `private.update_profile_cover` validates that a cover file reference is bound to the authenticated user's ID prefix.
+-
+-Read-back confirms all three profile fields exist. The private functions use an empty `search_path`; only authenticated users can execute the intended functions; anon cannot. The Supabase security advisor no longer reports the four earlier Nexora public SECURITY DEFINER RPC warnings.
+-
+-## Appwrite asset storage check
+-
+-The live `nexora-media` bucket is private (`$permissions: []`, file security enabled), maximum file size 20 MiB, with encryption, antivirus and metadata stripping enabled. JPG/JPEG/PNG/WebP are in the extension allowlist. Nexora cover upload has a stricter 8 MiB application limit. The API key remains server-only.
++V7 addresses the code-side items listed above. **No post-change PageSpeed run was available, so the supplied values remain baseline measurements.**
+ 
+ ## Fresh verification
+ 
+-- `node --test tests/*.test.mjs`: **47 passed, 0 failed**.
+-- `node --test tests/legal-profile.test.mjs`: **5 passed, 0 failed**.
+-- TypeScript 5.8.3 `transpileModule` syntax pass: **74 `.ts`/`.tsx` files, 0 syntax diagnostics**. This is parsing/transpilation only, not semantic `tsc --noEmit`.
+-- `file` and a visual inspection of the generated WebP confirmed an image at 1672×941. The release test verifies RIFF/WEBP signature and <250 KB size.
+-- `.github`, `.env`, `.env.local`, `node_modules`, `.next` and `.vercel` are absent from the source archive.
+-
+-## Not completed / not deployed
+-
+-- Local `npm install --offline --no-audit --no-fund` failed with `ENOTCACHED` for `@playwright/test`; the online npm registry attempt had previously timed out. Therefore `next build`, semantic `tsc --noEmit`, ESLint and Playwright browser E2E have not run in this runtime.
+-- No browser screenshot/responsive/keyboard capture was available during this pass.
+-- V6.3 has not been deployed. The last verified Vercel production deployment remains V5. The Nexora project has no accessible Git source, and the earlier source upload was rejected by Vercel's digest validation.
+-- Vercel Appwrite server variables are not verified. Until set, profile cover upload returns 503 with a support message rather than exposing a secret or failing silently.
+-- Supabase Auth redirect allow-list and leaked-password protection need dashboard review. Security advisor remaining warnings: legacy `public.polls` and `public.room_analytics` RLS tables with no policies (not part of Nexora schema), plus `auth_leaked_password_protection` disabled.
++- `node --test tests/*.test.mjs`: **55 passed, 0 failed**.
++- SEO-specific test file: **8 passed, 0 failed**.
++- Global TypeScript 5.8.3 syntax transpilation: **85 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only; semantic typecheck not run).
++- Both user-uploaded archives passed ZIP integrity tests; 145 project files and 9 PageSpeed images were inventoried/reviewed.
++- PNG icon dimensions/signatures and OG image dimensions were verified.
++- Source scan found no listed placeholder strings, `transition: all`, very high z-index values, `dangerouslySetInnerHTML`, or direct backend `error.message` presentation in application source.
++
++## Not verified in this workspace
++
++- `npm install --ignore-scripts --no-audit --no-fund` timed out.
++- Offline package-lock generation failed with `ENOTCACHED` for `@playwright/test`.
++- Therefore full Next.js build, semantic project TypeScript check, ESLint, Playwright E2E, browser responsive/keyboard tests and post-change PageSpeed measurements did not run.
++- A global `tsc --noEmit` attempt cannot resolve Next/React/Supabase/Node types because the project dependencies are absent. Do not treat its missing-module diagnostics as project-source type errors or as a passing semantic typecheck.
++
++## Deployment status
+ 
+-See `TEST_RESULTS.md`, `DEPLOYMENT.md`, and `docs/audits/V6_3_PRIVACY_PROFILE_MEDIA_ASSETS.md`.
++**V7 is not deployed.** The release archive contains source only. The live Vercel project remains on its previous deployment until V7 is uploaded/deployed and reports READY. See `DEPLOYMENT.md` and `docs/SEO_INDEXING_GUIDE.md`.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/DEPLOYMENT.md /mnt/data/nexora-review/patch-base-v7/DEPLOYMENT.md
+--- /mnt/data/nexora-review/patch-base-v6-3/DEPLOYMENT.md	2026-12-10 01:37:39.374213630 +0000
++++ /mnt/data/nexora-review/patch-base-v7/DEPLOYMENT.md	2026-12-10 01:55:08.122592892 +0000
+@@ -1,4 +1,4 @@
+-# Nexora deployment notes — V6.3
++# Nexora deployment notes — V7
+ 
+ ## Canonical production origin
+ 
+@@ -58,8 +58,25 @@
+ 
+ Run `npm install`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`, then `npm run test:e2e`. A deployment must show `READY`, then verify `/`, `/login`, `/dashboard` (authenticated test session), `/profile`, `/profile/edit`, `/privacy`, `/terms`, `/support`, and the OAuth callback.
+ 
+-The current V6.3 unit suite passes, and a 74-file TypeScript/TSX syntax transpilation pass reported no syntax diagnostics. A full Next build, semantic typecheck, ESLint and browser E2E have not run because dependencies could not be installed in this workspace (`npm install --offline` failed `ENOTCACHED`; online npm registry had earlier timed out).
++The V7 Node test suite passes 55/55; focused SEO/indexing tests pass 8/8. Global TypeScript 5.8.3 syntax transpilation reported 0 syntax diagnostics across 85 `.ts`/`.tsx` files. A full Next build, semantic typecheck, ESLint and browser E2E have not run because dependencies could not be installed in this workspace (`npm install --offline` failed `ENOTCACHED`; online npm registry timed out).
+ 
+-## Current deployment state — 3 December 2026
++## Historical deployment state — 3 December 2026
+ 
+-**V6.3 has not been deployed.** The last verified Vercel production deployment remains V5 `dpl_7R5bNCvRFF9hR1Lam4JEm6M4QM4v` (`READY`). The Vercel project has no accessible connected Nexora Git repository; a previous direct source-upload attempt failed Vercel's file-digest validation. Do not represent this source ZIP as live until a fresh Vercel deployment is `READY` and the live routes are checked.
++At the last recorded Vercel inspection on 3 December, the production deployment was V5 `dpl_7R5bNCvRFF9hR1Lam4JEm6M4QM4v` (`READY`). V6.3 had not been deployed then. The Vercel project had no accessible connected Nexora Git repository, and a previous direct source-upload attempt failed Vercel's file-digest validation. This historical record is not a live deployment check for 10 December.
++
++## V7 SEO/discovery deployment checklist — 10 December 2026
++
++V7 updates source metadata and public crawlable content for the canonical host `https://nexora-xi-pied.vercel.app`. It does not require a new Supabase database migration.
++
++After V7 is deployed:
++
++1. Verify `https://nexora-xi-pied.vercel.app/robots.txt` lists both `sitemap.xml` and `image-sitemap.xml`.
++2. Verify `https://nexora-xi-pied.vercel.app/sitemap.xml`, `/image-sitemap.xml`, `/rss.xml`, `/topics`, each of the six topic guide routes, `/support`, `/privacy` and `/terms` return HTTP 200.
++3. Confirm `/dashboard`, `/profile`, `/messages`, `/campaigns`, `/community`, `/settings` and `/api/*` are still protected and return `X-Robots-Tag: noindex, nofollow, noarchive` when fetched.
++4. In Google Search Console, use the verified URL-prefix property for the canonical origin and submit `sitemap.xml` from the Sitemaps screen. The existing verification HTML file is `public/googlecf8169c152969783.html`; keep it in the public release unless Search Console instructs otherwise.
++5. Inspect `/` and `/topics` with URL Inspection. Request indexing for those public URLs after live testing succeeds. Google can take time to crawl; submission is not a ranking/indexing guarantee.
++6. Run PageSpeed Insights on mobile again after deployment. Compare LCP, FCP, TBT, CLS, Accessibility and Best Practices against the supplied 4 December baseline; do not report the old 91–93 score as a V7 score.
++
++V7 currently changes `app/robots.ts`, `app/sitemap.ts`, `app/image-sitemap.xml/route.ts`, `app/rss.xml/route.ts`, `app/topics/*`, `lib/seo-topics.ts`, `lib/site.ts`, `components/json-ld.tsx`, metadata and security headers. Public pages are crawlable; authenticated/member areas are intentionally excluded. See `docs/SEO_INDEXING_GUIDE.md` and `docs/audits/NEXORA_V7_COMPLETE_REVIEW.md`.
++
++**V7 deployment status: not deployed from this workspace.** No V7 deployment was created during this audit. Create a Vercel deployment from this source and confirm `READY` before treating the new SEO endpoints as live. The current live deployment was not re-queried during this source-only audit.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/README.md /mnt/data/nexora-review/patch-base-v7/README.md
+--- /mnt/data/nexora-review/patch-base-v6-3/README.md	2026-12-10 01:37:39.374590631 +0000
++++ /mnt/data/nexora-review/patch-base-v7/README.md	2026-12-10 01:55:08.121819060 +0000
+@@ -1,53 +1,43 @@
+-# Nexora — V6.3
++# Nexora — V7 SEO and discovery release
+ 
+ Nexora is a social quiz/campaign platform built with Next.js App Router, React, Supabase Auth/Postgres/Realtime and Appwrite media storage.
+ 
+-## Production target and deployment state
++## Canonical website and release state
+ 
+ - Main URL: https://nexora-xi-pied.vercel.app
+-- **Release state (3 Dec 2026): V6.3 source and database migrations are prepared/applied, but this release has not been deployed.** The production alias remains on the last verified V5 deployment until a new Vercel deployment reports `READY` and live routes are verified.
+ - Support: Waheed786dar@gmail.com
+-- Required runtime: Node.js 22.x
++- Runtime: Node.js 22.x
+ - Build: `npm run build`
+-- Tests: `npm test`
++- Unit/contract tests: `npm test`
++- **V7 is a source-only release. It has not been deployed to Vercel.** Do not treat the live site as updated until a new deployment reports `READY` and its routes are verified.
+ 
+-## V6.3 additions
++## V7 changes
+ 
+-- Added public `/privacy` and `/terms` routes, linked from the shared footer and cross-linked on each legal page. The draft accurately states that the operating legal entity and governing law are not yet specified; obtain local legal review before treating these drafts as final legal terms.
+-- Expanded profiles with HTTPS website, broad optional location label, cover art, follower/following/friend counts, interest summary, profile visibility and completion status.
+-- Added authenticated profile-cover upload and delivery routes. Upload accepts JPG/PNG/WebP up to 8 MB, checks file signatures, uses the private Appwrite media bucket, attaches files through a Supabase RPC, cleans up replaced/orphaned files where possible, and serves covers only after the profile row passes existing RLS visibility checks.
+-- Bound Appwrite cover IDs to the authenticated user's ID prefix in the private database function, preventing cross-profile cover reference reuse.
+-- Added matching Supabase migrations for profile fields, invoker-only public RPC wrappers, and owner-bound cover IDs.
+-- Moved privileged implementations for profile settings, blocking and friend-group creation into the non-exposed `private` schema; public RPC names are now `SECURITY INVOKER` wrappers. The Supabase security advisor no longer reports the four Nexora public SECURITY DEFINER RPC warnings.
+-- Replaced the old hero image at the exact path already used by the homepage and profile fallbacks. The newly generated 1672×941 PNG is retained as the master asset and an optimized ~180 KB WebP is used in the rendered UI.
+-- Improved profile editor cover-preview cleanup, own-profile actions, legal document navigation and image alternative text.
+-- `.github` remains excluded. `.env`, `.env.local`, `.vercel`, `node_modules` and `.next` are excluded from the release archive.
++- Added public `/topics` index and six feature-specific topic pages with unique metadata, canonical URLs, breadcrumbs, related tags and JSON-LD.
++- Added `/robots.txt`, `/sitemap.xml`, `/image-sitemap.xml` and `/rss.xml`. Search sitemaps include public routes only; all authenticated/account/API areas remain blocked from indexing.
++- Added canonical metadata, Open Graph/Twitter cards, Organization/WebSite/WebApplication structured data, a skip link and Supabase preconnect.
++- Improved homepage LCP handling with Next.js 16 Image `preload`, removed the GSAP dependency and removed the JS-only hidden reveal behaviour. The sample-card heading hierarchy is corrected.
++- Replaced static script CSP with a per-request nonce, `strict-dynamic` and Trusted Types enforcement; the script policy no longer has `unsafe-inline`.
++- Added exact 192×192 and 512×512 app icons and 1200×630 share art using existing Nexora artwork. No new AI image was generated.
++- Existing support, privacy, terms, profile expansion, authentication and backend contracts remain part of the source baseline.
+ 
+ ## Local setup
+ 
+-1. Copy `.env.example` to `.env.local` and set the Supabase public URL/publishable key and canonical app URL.
+-2. Set Appwrite server configuration for media uploads: `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_MEDIA_BUCKET_ID`, and server-only `APPWRITE_API_KEY`.
+-3. Install dependencies with `npm install`.
++1. Copy `.env.example` to `.env.local` and provide `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_APP_URL`.
++2. For media uploads, set Appwrite server-side values: `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_MEDIA_BUCKET_ID` and `APPWRITE_API_KEY`. The API key must never use a `NEXT_PUBLIC_` prefix.
++3. Install dependencies: `npm install`.
+ 4. Run `npm run dev`.
++5. Before deployment, run `npm run build`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run test:e2e`.
+ 
+-Never expose `APPWRITE_API_KEY` or Supabase secret/service-role keys through `NEXT_PUBLIC_*` variables. Secret environment files are excluded from release archives.
++## Search engine submission
+ 
+-## Production database migrations added in V6.3
++After V7 is deployed, check `/robots.txt`, `/sitemap.xml`, `/image-sitemap.xml`, `/rss.xml` and `/topics`. Submit `https://nexora-xi-pied.vercel.app/sitemap.xml` in Google Search Console. The existing Google verification HTML file is kept under `public/`. Indexing and ranking are not guaranteed; see `docs/SEO_INDEXING_GUIDE.md`.
+ 
+-- `20261203022845_profile_expansion_v1`
+-- `20261203022944_private_definer_rpc_wrappers`
+-- `20261203023351_profile_cover_owner_binding`
++## Verification in this workspace
+ 
+-These migrations were applied to the active Supabase project and read-back verified. The profile columns and function permissions are documented in `BUILD_STATUS.md` and `DEPLOYMENT.md`.
++- Node test suite: 55/55 passed.
++- SEO indexing tests: 8/8 passed.
++- TypeScript 5.8.3 syntax-transpilation pass: 85 TS/TSX files, 0 syntax diagnostics (not a semantic typecheck).
++- Full Next build, semantic typecheck, ESLint, browser E2E and fresh PageSpeed tests remain pending because npm registry access timed out and project dependencies could not be installed in this workspace.
+ 
+-## Verification and remaining gates
+-
+-- Latest full Node test suite: **47/47 passed**.
+-- TypeScript/TSX syntax transpilation: **74 files, 0 syntax diagnostics**. This is not a semantic type-check.
+-- PNG/WebP signature, dimensions and deployed source references checked; WebP is under 250 KB.
+-- The Appwrite bucket settings were read back: private/file-secured, encrypted, antivirus-enabled, metadata stripping enabled, and JPG/JPEG/PNG/WebP allowed.
+-- **Full Next.js production build, semantic `tsc --noEmit`, ESLint, Playwright/browser rendering and live route checks remain pending.** `npm install --offline` failed because the npm cache does not contain `@playwright/test`; the earlier online registry request timed out.
+-- **V6.3 is not deployed to Vercel.** The current Vercel project still has no connected Nexora Git repository and the earlier direct source-upload flow failed digest validation. Appwrite runtime environment variables are also not confirmed on Vercel; cover uploads will return a safe setup error until they are configured.
+-- Supabase Auth URL allow-list and leaked-password protection still need dashboard review. The current security advisor's remaining findings are two unrelated legacy tables (`polls`, `room_analytics`) without policies and leaked-password protection disabled; no Nexora public SECURITY DEFINER RPC warning remains.
+-
+-See `BUILD_STATUS.md`, `DEPLOYMENT.md`, `TEST_RESULTS.md`, `TYPESCRIPT_BUILD_FIX_2026-12-03.md`, `ROUTING_FIXES_2026-12-03.md`, and `docs/audits/V6_3_PRIVACY_PROFILE_MEDIA_ASSETS.md`.
++See `BUILD_STATUS.md`, `TEST_RESULTS.md`, `DEPLOYMENT.md`, `ASSETS.md`, `docs/SEO_INDEXING_GUIDE.md` and `docs/audits/NEXORA_V7_COMPLETE_REVIEW.md`.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/TEST_RESULTS.md /mnt/data/nexora-review/patch-base-v7/TEST_RESULTS.md
+--- /mnt/data/nexora-review/patch-base-v6-3/TEST_RESULTS.md	2026-12-10 01:37:39.375085257 +0000
++++ /mnt/data/nexora-review/patch-base-v7/TEST_RESULTS.md	2026-12-10 01:55:08.122977776 +0000
+@@ -1,33 +1,32 @@
+-# Nexora V6.3 verification report
++# Nexora V7 verification report
+ 
+-Date: 3 December 2026
++Date: 10 December 2026
+ 
+ ## Fresh checks executed
+ 
+-- `node --test tests/*.test.mjs`: **47 passed, 0 failed**.
+-- `node --test tests/legal-profile.test.mjs`: **5 passed, 0 failed**.
+-- TypeScript 5.8.3 `transpileModule` syntax verification: **74 `.ts`/`.tsx` files, 0 syntax diagnostics**. This is syntax parsing/transpilation only; it is not `tsc --noEmit` or semantic type-checking.
+-- `file public/nexora-hero-orbit.png public/nexora-hero-orbit.webp`: PNG and WebP recognized as valid 1672×941 images. The full WebP was visually inspected; it contains the generated violet/gold Nexora network-orb artwork. The test verifies WebP RIFF/WEBP header and a file size below 250 KB.
+-- Appwrite `nexora-media` bucket read-back: private, file security on, 20 MiB limit, encryption and antivirus enabled, metadata stripping enabled, and JPG/JPEG/PNG/WebP extensions allowed.
+-- Supabase production read-back: the three profile columns exist; profile RPC permissions and private functions verified; migration history includes the three V6.3 changes. Security advisor no longer reports the four Nexora public SECURITY DEFINER RPC warnings.
+-- Release scan: `.github`, `.env`, `.env.local`, `.vercel`, `node_modules` and `.next` excluded.
+-
+-## Tests added/strengthened
+-
+-- Privacy and Terms routes exist, provider and age-restriction content is reflected, footer and legal cross-links exist.
+-- The homepage/profile reference the same valid generated WebP; original PNG retained.
+-- Profile editor exposes website, location and cover upload; upload route uses Supabase RPC, cleans a newly uploaded file on DB failure, and removes replaced covers where cleanup succeeds.
+-- Own public profile renders Edit profile rather than social actions against itself.
+-- Privileged RPC implementations live in the private schema, with public invoker wrappers.
+-- Existing authentication, route guards, database contracts, private answer/score data, teen messaging, campaign access rules, and security regression tests remain green.
+-
+-## Not verified in this workspace
+-
+-- `npm install --offline --no-audit --no-fund` failed with `ENOTCACHED` for `@playwright/test`; this workspace does not have project `node_modules`. Previous online npm registry access had timed out.
+-- Therefore full `next build`, semantic `tsc --noEmit`, ESLint and Playwright E2E did not run. The successful 74-file transpile is not a substitute.
+-- No browser rendering, 320/375/768/1200 px screenshots, 200% zoom, or keyboard/screen-reader pass was run.
+-- V6.3 is not deployed to Vercel. The current production alias remains on the prior V5 deployment. The Vercel project lacks an accessible connected Nexora Git repository and a previous upload attempt failed digest validation.
+-- Vercel Appwrite server environment variables are not yet verified. Cover uploads return a safe 503 setup message until configured.
+-- Supabase Auth Site URL/redirect allow-list and Auth leaked-password protection need dashboard verification. Remaining security advisor items are unrelated legacy RLS tables without policies (`polls`, `room_analytics`) and leaked-password protection disabled.
++- `node --test tests/*.test.mjs`: **55 passed, 0 failed**.
++- `node --test tests/seo-indexing.test.mjs`: **8 passed, 0 failed**.
++- TypeScript 5.8.3 `transpileModule` syntax pass: **85 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only, not semantic type checking). This does not perform semantic type checking.
++- Uploaded `jj-project.zip` and `bugs.zip`: `unzip -t` reports no compressed-data errors. The project ZIP contains 145 files; the bug ZIP contains 9 PageSpeed screenshots.
++- New PWA icons: PNG signature verified and dimensions checked at 192×192 and 512×512.
++- OG card: JPEG 1200×630; existing hero image remains WebP 1672×941, approximately 180 KB.
++- Source scan: no `transition: all`, z-index values with four or more digits, `dangerouslySetInnerHTML`, specified placeholder strings, or direct raw backend `error.message` JSX leak pattern in app/components/lib.
++- `.github`, `.env`, `.env.local`, `.vercel`, `node_modules`, `.next`, coverage and Playwright reports are excluded from the V7 release ZIP.
++
++## New regression checks
++
++- Public-only sitemap; private routes in robots exclusions.
++- Image sitemap and RSS feed route declarations.
++- Canonical metadata, six topic guide static params, OG/Twitter cards and installable icon sizes.
++- Private-route `X-Robots-Tag` handling.
++- Hero `preload` and no GSAP-only hidden-first content.
++- JSON-LD output escaping, nonce propagation and strict nonce-based script CSP.
++
++## Not verified
++
++- Online `npm install` timed out and offline install failed `ENOTCACHED` because the dependency metadata for `@playwright/test` was not cached.
++- `next build`, project semantic `tsc --noEmit`, ESLint and Playwright E2E were not run.
++- No new Lighthouse/PageSpeed result or browser screenshot was captured after changes.
++- V7 is not deployed, so Search Console indexing and live HTTP status of new routes are pending.
+ 
+-Do not use this report to infer that a full Next.js production build has passed.
++No build, deployment, indexing, ranking or visual QA result is claimed beyond the checks above.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/globals.css /mnt/data/nexora-review/patch-base-v7/app/globals.css
+--- /mnt/data/nexora-review/patch-base-v6-3/app/globals.css	2026-12-10 01:37:39.301663647 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/globals.css	2026-12-10 01:53:01.770819553 +0000
+@@ -28,7 +28,7 @@
+ .btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(0) scale(.985)}.btn-primary{background:var(--gold-400);color:#1a0a2e;box-shadow:0 8px 26px rgba(255,215,0,.13)}.btn-primary:hover{background:#ffe34c;box-shadow:0 12px 34px rgba(255,215,0,.2)}.btn-secondary{background:rgba(255,255,255,.035);border-color:var(--color-border);color:var(--ink-50)}.btn-secondary:hover{border-color:rgba(255,215,0,.42);background:rgba(255,215,0,.06)}.btn-ghost{background:transparent;color:var(--ink-300);padding-inline:10px}.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+ .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--gold-400);font-size:11px;letter-spacing:.19em;text-transform:uppercase;font-weight:700}.eyebrow:before{content:"";width:22px;height:1px;background:currentColor}
+ .hero{padding:104px 0 82px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:54px;align-items:center;min-height:650px}.hero h1{font-size:clamp(3.5rem,7vw,6.8rem);max-width:760px;margin:22px 0 25px}.hero h1 em{font-style:normal;color:var(--gold-400)}.hero-copy{max-width:580px;color:var(--ink-300);font-size:18px;line-height:1.75}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}.hero-note{margin-top:25px;color:var(--ink-500);font-size:12px;letter-spacing:.04em}
+-.hero-art{position:relative;min-height:420px;display:grid;place-items:center;isolation:isolate}.orbit{position:absolute;border:1px solid rgba(255,215,0,.18);border-radius:50%;transform:rotate(-22deg)}.orbit.one{width:390px;height:270px}.orbit.two{width:300px;height:420px;transform:rotate(48deg);border-color:rgba(198,169,255,.17)}.orbit:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--gold-400);box-shadow:0 0 20px rgba(255,215,0,.7);top:12%;left:20%}.core-card{width:min(100%,330px);padding:25px;border:1px solid rgba(255,255,255,.15);border-radius:24px;background:linear-gradient(145deg,rgba(54,34,78,.94),rgba(25,13,41,.92));box-shadow:var(--shadow-float),inset 0 1px rgba(255,255,255,.12);transform:rotate(4deg);position:relative;z-index:2}.core-card:before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,rgba(255,215,0,.08),transparent 36%);pointer-events:none}.core-top{display:flex;justify-content:space-between;color:var(--ink-500);font-size:10px;letter-spacing:.14em;text-transform:uppercase}.core-card h3{font-family:var(--font-display);font-size:29px;line-height:1.12;font-weight:400;margin:24px 0}.answer-line{height:40px;border:1px solid rgba(255,255,255,.12);border-radius:9px;margin-top:10px;display:flex;align-items:center;padding:0 12px;color:var(--ink-300);font-size:12px}.answer-line.active{border-color:rgba(255,215,0,.55);background:rgba(255,215,0,.07);color:var(--ink-50)}.answer-line span{width:17px;height:17px;border-radius:50%;border:1px solid var(--ink-500);margin-right:10px}.answer-line.active span{background:var(--gold-400);border-color:var(--gold-400);box-shadow:inset 0 0 0 4px #34244a}
++.hero-art{position:relative;min-height:420px;display:grid;place-items:center;isolation:isolate}.orbit{position:absolute;border:1px solid rgba(255,215,0,.18);border-radius:50%;transform:rotate(-22deg)}.orbit.one{width:390px;height:270px}.orbit.two{width:300px;height:420px;transform:rotate(48deg);border-color:rgba(198,169,255,.17)}.orbit:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--gold-400);box-shadow:0 0 20px rgba(255,215,0,.7);top:12%;left:20%}.core-card{width:min(100%,330px);padding:25px;border:1px solid rgba(255,255,255,.15);border-radius:24px;background:linear-gradient(145deg,rgba(54,34,78,.94),rgba(25,13,41,.92));box-shadow:var(--shadow-float),inset 0 1px rgba(255,255,255,.12);transform:rotate(4deg);position:relative;z-index:2}.core-card:before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,rgba(255,215,0,.08),transparent 36%);pointer-events:none}.core-top{display:flex;justify-content:space-between;color:var(--ink-500);font-size:10px;letter-spacing:.14em;text-transform:uppercase}.core-card-question{font-family:var(--font-display);font-size:29px;line-height:1.12;font-weight:400;margin:24px 0}.answer-line{height:40px;border:1px solid rgba(255,255,255,.12);border-radius:9px;margin-top:10px;display:flex;align-items:center;padding:0 12px;color:var(--ink-300);font-size:12px}.answer-line.active{border-color:rgba(255,215,0,.55);background:rgba(255,215,0,.07);color:var(--ink-50)}.answer-line span{width:17px;height:17px;border-radius:50%;border:1px solid var(--ink-500);margin-right:10px}.answer-line.active span{background:var(--gold-400);border-color:var(--gold-400);box-shadow:inset 0 0 0 4px #34244a}
+ .hero-float{position:absolute;z-index:3;border:1px solid var(--color-border);background:rgba(32,18,49,.92);backdrop-filter:blur(16px);padding:13px 16px;border-radius:13px;box-shadow:var(--shadow-card);font-size:12px;color:var(--ink-300)}.hero-float strong{display:block;color:var(--ink-50);font-size:17px}.float-a{top:43px;right:-4px}.float-b{bottom:42px;left:-12px}
+ .section{padding:82px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:28px;margin-bottom:30px}.section-head h2{font-size:clamp(2.2rem,4vw,3.7rem);margin:14px 0 0}.section-head p{max-width:390px;color:var(--ink-300);margin:0}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{min-height:215px;padding:25px;border:1px solid var(--color-border);border-radius:var(--radius-lg);background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012));position:relative;overflow:hidden}.feature:after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;border:1px solid rgba(255,215,0,.1);right:-80px;bottom:-80px}.feature-index{color:var(--gold-400);font-size:11px;letter-spacing:.16em}.feature h3{font-family:var(--font-display);font-size:25px;font-weight:400;margin:35px 0 8px}.feature p{color:var(--ink-300);font-size:14px;max-width:310px;margin:0}
+ .cta-panel{padding:45px;border:1px solid rgba(255,215,0,.22);border-radius:var(--radius-xl);background:radial-gradient(ellipse at 100% 0,rgba(255,215,0,.09),transparent 45%),linear-gradient(140deg,#281743,#1a0d2b);display:flex;justify-content:space-between;align-items:center;gap:24px}.cta-panel h2{font-size:clamp(2rem,4vw,3.2rem);margin:10px 0}.cta-panel p{color:var(--ink-300);margin:0}
+@@ -55,7 +55,7 @@
+ [dir="rtl"] body { font-family: var(--font-arabic); }
+ .display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.09; overflow-wrap: anywhere; }
+ .hero h1 { font-size: clamp(2.65rem, 5.9vw, 5.8rem); line-height: 1.04; letter-spacing: -0.038em; text-wrap: balance; }
+-.core-card h3, .feature h3, .stat strong, .empty-state h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.18; letter-spacing: -0.02em; }
++.core-card-question, .feature h3, .stat strong, .empty-state h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.18; letter-spacing: -0.02em; }
+ .brand-mark-image { display: block; width: 36px; height: 36px; object-fit: contain; flex: 0 0 auto; }
+ .header-controls { display: flex; align-items: center; gap: 10px; min-width: 0; }
+ .header-controls select { max-width: 118px; background: #1d102e; border: 1px solid var(--color-border); color: var(--ink-200); padding: 8px 9px; border-radius: 8px; font-size: 12px; }
+@@ -125,7 +125,7 @@
+   .hero-art { min-height: 320px; width: 100%; margin: 0; transform: none; }
+   .hero-art-image { opacity: .75; }
+   .core-card { width: min(82vw, 290px); padding: 18px; }
+-  .core-card h3 { font-size: clamp(21px, 6vw, 27px); line-height: 1.22; }
++  .core-card-question { font-size: clamp(21px, 6vw, 27px); line-height: 1.22; }
+   .float-a { right: 0; top: 14px; }
+   .float-b { left: 0; bottom: 14px; }
+   .support-contact-row, .support-bottom-cta { align-items: stretch; flex-direction: column; }
+@@ -436,3 +436,205 @@
+ @media (prefers-reduced-motion: reduce) {
+   .profile-progress-track span { transition: none; }
+ }
++
++
++/* V7 search-indexable editorial surfaces and visible-first motion. */
++.skip-link {
++  position: fixed;
++  z-index: 100;
++  top: 0.75rem;
++  left: 0.75rem;
++  transform: translateY(-160%);
++  padding: 0.75rem 1rem;
++  border: 1px solid var(--gold-400);
++  border-radius: var(--radius-sm);
++  color: var(--purple-950);
++  background: var(--gold-400);
++  font-weight: 700;
++  transition: transform var(--dur-fast) var(--ease-smooth);
++}
++.skip-link:focus { transform: translateY(0); }
++
++.core-card-question {
++  position: relative;
++  margin: 1.5rem 0;
++  color: var(--ink-50);
++  font-family: var(--font-display);
++  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
++  font-weight: 700;
++  line-height: 1.22;
++  letter-spacing: -0.02em;
++  text-wrap: balance;
++}
++
++@keyframes section-reveal {
++  from { opacity: .82; transform: translateY(0.75rem); }
++  to { opacity: 1; transform: translateY(0); }
++}
++@supports (animation-timeline: view()) {
++  .scroll-reveal {
++    animation: section-reveal auto var(--ease-smooth) both;
++    animation-timeline: view();
++    animation-range: entry 0% cover 28%;
++  }
++}
++@media (prefers-reduced-motion: reduce) {
++  .scroll-reveal { animation: none; }
++  .skip-link { transition: none; }
++}
++
++.home-topic-tags, .seo-tag-cloud {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 0.65rem;
++}
++.home-topic-tags .tag, .seo-tag-cloud .tag {
++  min-height: 44px;
++  padding: 0.7rem 1rem;
++  justify-content: center;
++  font-size: 0.75rem;
++  letter-spacing: 0.04em;
++  user-select: none;
++  -webkit-user-select: none;
++  -webkit-touch-callout: none;
++  touch-action: manipulation;
++}
++.home-topics-all {
++  display: inline-flex;
++  min-height: 44px;
++  align-items: center;
++  gap: 0.5rem;
++  padding-inline: 0.5rem;
++  color: var(--gold-400);
++  font-size: 0.85rem;
++  font-weight: 700;
++}
++.home-topics-all:hover { text-decoration: underline; text-underline-offset: 0.2em; }
++
++.seo-hub, .seo-article-page { width: min(100%, 1040px); margin-inline: auto; }
++.seo-hub-hero {
++  position: relative;
++  overflow: hidden;
++  padding: clamp(1.5rem, 5vw, 3.75rem);
++  border: 1px solid rgba(255,215,0,.18);
++  border-radius: var(--radius-xl);
++  background:
++    radial-gradient(ellipse at 90% 0%, rgba(255,215,0,.11), transparent 42%),
++    linear-gradient(145deg, rgba(52,31,77,.94), rgba(23,12,37,.96));
++}
++.seo-hub-hero .page-title { max-width: 14ch; margin-block: 1rem; }
++.seo-lead {
++  max-width: 68ch;
++  color: var(--ink-200);
++  font-size: clamp(1rem, 2vw, 1.15rem);
++  line-height: 1.75;
++  text-wrap: pretty;
++}
++.seo-hub-hero .seo-tag-cloud { margin-top: 1.75rem; }
++.seo-topic-grid {
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 1rem;
++  margin-top: 2rem;
++}
++.seo-topic-card {
++  display: flex;
++  min-width: 0;
++  flex-direction: column;
++  align-items: flex-start;
++  gap: 0.8rem;
++  padding: clamp(1.25rem, 3vw, 1.75rem);
++  border: 1px solid var(--color-border);
++  border-radius: var(--radius-lg);
++  background: linear-gradient(145deg, rgba(255,255,255,.04), rgba(255,255,255,.012));
++}
++.seo-topic-index {
++  color: var(--ink-500);
++  font-size: 0.68rem;
++  font-weight: 700;
++  letter-spacing: .14em;
++}
++.seo-topic-card h2 {
++  margin: 0;
++  font-size: clamp(1.25rem, 2.3vw, 1.6rem);
++  line-height: 1.25;
++  text-wrap: balance;
++}
++.seo-topic-card h2 a:hover { color: var(--gold-400); }
++.seo-topic-card p {
++  flex: 1;
++  margin: 0;
++  color: var(--ink-300);
++  font-size: 0.9rem;
++  line-height: 1.7;
++  overflow-wrap: anywhere;
++}
++.seo-topic-link {
++  display: inline-flex;
++  min-height: 44px;
++  align-items: center;
++  gap: .55rem;
++  color: var(--gold-400);
++  font-size: .85rem;
++  font-weight: 700;
++}
++.seo-topic-link:hover { text-decoration: underline; text-underline-offset: .2em; }
++.seo-bottom-note { margin-top: 1.5rem; }
++.seo-bottom-note h2 { margin: .55rem 0; font-size: clamp(1.35rem, 3vw, 2rem); }
++.seo-bottom-note p { margin: 0; max-width: 70ch; color: var(--ink-300); }
++.seo-bottom-note p a { color: var(--gold-400); text-decoration: underline; text-underline-offset: .2em; }
++
++.seo-breadcrumbs {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: .6rem;
++  margin: 0 0 1.5rem;
++  color: var(--ink-500);
++  font-size: .8rem;
++}
++.seo-breadcrumbs a { color: var(--ink-200); }
++.seo-breadcrumbs a:hover { color: var(--gold-400); }
++.seo-article { width: min(100%, 780px); margin-inline: auto; }
++.seo-article-header {
++  display: grid;
++  justify-items: start;
++  gap: 1rem;
++  padding-bottom: 2rem;
++  border-bottom: 1px solid var(--color-border);
++}
++.seo-article-header .page-title { margin: 0; }
++.seo-article-section { padding: 1.7rem 0; border-bottom: 1px solid var(--color-border); }
++.seo-article-section h2, .seo-faq > h2, .seo-related h2 {
++  margin: 0 0 .8rem;
++  font-size: clamp(1.25rem, 2.6vw, 1.65rem);
++  line-height: 1.25;
++}
++.seo-article-section p, .seo-faq-item p {
++  max-width: 70ch;
++  margin: .75rem 0 0;
++  color: var(--ink-200);
++  line-height: 1.8;
++  overflow-wrap: anywhere;
++  text-wrap: pretty;
++}
++.seo-faq, .seo-related { padding-top: 1.8rem; }
++.seo-faq-item { padding: 1rem 0; border-bottom: 1px solid var(--color-border); }
++.seo-faq-item h3 { margin: 0; font-size: 1rem; line-height: 1.4; }
++.seo-faq-item p { margin-top: .45rem; font-size: .92rem; }
++.seo-related .seo-tag-cloud { margin-bottom: 1.5rem; }
++
++button, .btn, .nav-links a, .footer-links a {
++  -webkit-user-select: none;
++  user-select: none;
++  -webkit-touch-callout: none;
++  touch-action: manipulation;
++}
++
++@media (max-width: 620px) {
++  .seo-topic-grid { grid-template-columns: minmax(0, 1fr); }
++  .seo-hub-hero { border-radius: var(--radius-lg); }
++  .seo-article-header .page-title { font-size: clamp(2.15rem, 10vw, 3.2rem); line-height: 1.12; }
++  .home-topic-tags .tag, .seo-tag-cloud .tag { flex: 0 1 auto; }
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/home-client.tsx /mnt/data/nexora-review/patch-base-v7/app/home-client.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/home-client.tsx	2026-12-10 01:37:39.301186172 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/home-client.tsx	2026-12-10 01:45:33.746321841 +0000
+@@ -2,58 +2,80 @@
+ 
+ import Image from 'next/image';
+ import Link from 'next/link';
+-import { useEffect, useRef } from 'react';
+-import gsap from 'gsap';
+ import { useLanguage } from '@/lib/i18n';
+ 
+ export default function HomePage() {
+   const { t } = useLanguage();
+-  const rootRef = useRef<HTMLElement>(null);
+-  useEffect(() => {
+-    const root = rootRef.current;
+-    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+-    const observer = new IntersectionObserver(entries => {
+-      entries.forEach(entry => {
+-        if (!entry.isIntersecting) return;
+-        gsap.fromTo(entry.target, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power2.out' });
+-        observer.unobserve(entry.target);
+-      });
+-    }, { threshold: 0.12 });
+-    const context = gsap.context(() => {
+-      gsap.fromTo('.hero .reveal', { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.72, stagger: 0.12, ease: 'power3.out' });
+-      const items = root.querySelectorAll('.scroll-reveal');
+-      items.forEach(item => observer.observe(item));
+-    }, root);
+-    return () => { observer.disconnect(); context.revert(); };
+-  }, []);
++
+   return (
+-    <main ref={rootRef}>
++    <main>
+       <section className="hero">
+         <div className="reveal">
+           <span className="eyebrow">A NEW WAY TO CONNECT</span>
+           <h1 className="display">{t('welcome')}</h1>
+           <p className="hero-copy">{t('tagline')}</p>
+-          <div className="hero-actions"><Link href="/login" className="btn btn-primary">{t('startFree')} <span aria-hidden="true">↗</span></Link><Link href="/#how" className="btn btn-secondary">{t('seeHow')}</Link></div>
++          <div className="hero-actions">
++            <Link href="/login" className="btn btn-primary">{t('startFree')} <span aria-hidden="true">↗</span></Link>
++            <Link href="/#how" className="btn btn-secondary">{t('seeHow')}</Link>
++          </div>
+           <p className="hero-note">{t('noCard')}</p>
+         </div>
+-        <div className="hero-art reveal reveal-delay-2" aria-label="Illustrative campaign preview">
+-          <Image src="/nexora-hero-orbit.webp" alt="Violet network orb with gold orbit rings and profile, quiz and message symbols" fill priority sizes="(max-width: 900px) 100vw, 45vw" className="hero-art-image" />
+-          <div className="orbit one"/><div className="orbit two"/>
++        <div className="hero-art reveal reveal-delay-2">
++          <Image
++            src="/nexora-hero-orbit.webp"
++            alt="Violet network sphere with gold orbit rings connecting people and quiz cards"
++            fill
++            preload
++            sizes="(max-width: 900px) 100vw, 45vw"
++            className="hero-art-image"
++          />
++          <div className="orbit one" aria-hidden="true" />
++          <div className="orbit two" aria-hidden="true" />
+           <div className="hero-float float-a"><strong>CAMPAIGN PREVIEW</strong>Knowledge quiz</div>
+           <div className="hero-float float-b"><strong>ONE QUESTION</strong>Ready for your circle</div>
+-          <div className="core-card"><div className="core-top"><span>NEXORA / SAMPLE QUIZ</span><span>PREVIEW</span></div><h3>What makes a good idea last?</h3><div className="answer-line"><span/>Curiosity</div><div className="answer-line active"><span/>Consistency</div><div className="answer-line"><span/>A little bit of luck</div></div>
++          <div className="core-card">
++            <div className="core-top"><span>NEXORA / SAMPLE QUIZ</span><span>PREVIEW</span></div>
++            <p className="core-card-question">What makes a good idea last?</p>
++            <div className="answer-line"><span aria-hidden="true" />Curiosity</div>
++            <div className="answer-line active"><span aria-hidden="true" />Consistency</div>
++            <div className="answer-line"><span aria-hidden="true" />A little bit of luck</div>
++          </div>
+         </div>
+       </section>
++
+       <section className="section" id="explore">
+-        <div className="section-head"><div><span className="eyebrow">BUILT FOR CONNECTION</span><h2 className="display">{t('builtFor')}</h2></div><p>{t('builtForText')}</p></div>
++        <div className="section-head">
++          <div><span className="eyebrow">BUILT FOR CONNECTION</span><h2 className="display">{t('builtFor')}</h2></div>
++          <p>{t('builtForText')}</p>
++        </div>
+         <div className="feature-grid">
+           <article className="feature scroll-reveal"><span className="feature-index">01 / CREATE</span><h3>{t('createTitle')}</h3><p>{t('createText')}</p></article>
+           <article className="feature scroll-reveal"><span className="feature-index">02 / CONNECT</span><h3>{t('circleTitle')}</h3><p>{t('circleText')}</p></article>
+           <article className="feature scroll-reveal"><span className="feature-index">03 / REVEAL</span><h3>{t('revealTitle')}</h3><p>{t('revealText')}</p></article>
+         </div>
+       </section>
++
++      <section className="section home-topics" aria-labelledby="home-topics-title">
++        <div className="section-head">
++          <div><span className="eyebrow">EXPLORE IDEAS</span><h2 id="home-topics-title" className="display">Find your next question.</h2></div>
++          <p>Explore practical guides to quizzes, campaigns, friends, community challenges and privacy controls.</p>
++        </div>
++        <div className="home-topic-tags" aria-label="Nexora topics">
++          <Link className="tag" href="/topics/social-quiz-platform">Social quizzes</Link>
++          <Link className="tag" href="/topics/quiz-campaigns">Quiz campaigns</Link>
++          <Link className="tag" href="/topics/friend-quiz">Friend quizzes</Link>
++          <Link className="tag" href="/topics/community-challenges">Community challenges</Link>
++          <Link className="tag" href="/topics/quiz-results-and-leaderboards">Results & leaderboards</Link>
++          <Link className="tag" href="/topics/private-results">Privacy controls</Link>
++          <Link className="home-topics-all" href="/topics">All topics <span aria-hidden="true">↗</span></Link>
++        </div>
++      </section>
++
+       <section className="section" id="how">
+-        <div className="cta-panel"><div><span className="eyebrow">YOUR NEXT CHAPTER</span><h2 className="display">{t('begin')}</h2><p>{t('beginText')}</p></div><Link href="/login" className="btn btn-primary">{t('getStarted')} <span aria-hidden="true">↗</span></Link></div>
++        <div className="cta-panel">
++          <div><span className="eyebrow">YOUR NEXT CHAPTER</span><h2 className="display">{t('begin')}</h2><p>{t('beginText')}</p></div>
++          <Link href="/login" className="btn btn-primary">{t('getStarted')} <span aria-hidden="true">↗</span></Link>
++        </div>
+       </section>
+     </main>
+   );
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/image-sitemap.xml/route.ts /mnt/data/nexora-review/patch-base-v7/app/image-sitemap.xml/route.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/app/image-sitemap.xml/route.ts	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/image-sitemap.xml/route.ts	2026-12-10 01:50:52.644445075 +0000
+@@ -0,0 +1,24 @@
++import { absoluteUrl } from '@/lib/site';
++
++function xmlEscape(value: string) {
++  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
++}
++
++export function GET() {
++  const pageUrl = absoluteUrl('/');
++  const images = [
++    { url: absoluteUrl('/nexora-hero-orbit.webp'), title: 'Nexora social quiz campaigns visual', caption: 'Violet network sphere with gold orbit rings representing connections and shared quiz campaigns.' },
++    { url: absoluteUrl('/og-nexora.jpg'), title: 'Nexora social quiz campaigns', caption: 'Nexora — your people, your questions, your moment.' },
++  ];
++
++  const imageEntries = images.map((image) => `\n    <image:image>\n      <image:loc>${xmlEscape(image.url)}</image:loc>\n      <image:title>${xmlEscape(image.title)}</image:title>\n      <image:caption>${xmlEscape(image.caption)}</image:caption>\n    </image:image>`).join('');
++  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n  <url>\n    <loc>${xmlEscape(pageUrl)}</loc>${imageEntries}\n  </url>\n</urlset>`;
++
++  return new Response(xml, {
++    headers: {
++      'Content-Type': 'application/xml; charset=utf-8',
++      'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
++      'X-Content-Type-Options': 'nosniff',
++    },
++  });
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/layout.tsx /mnt/data/nexora-review/patch-base-v7/app/layout.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/layout.tsx	2026-12-10 01:37:39.300077831 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/layout.tsx	2026-12-10 01:50:53.647684202 +0000
+@@ -1,30 +1,123 @@
+ import type { Metadata, Viewport } from 'next';
+ import localFont from 'next/font/local';
+ import type { ReactNode } from 'react';
++import { preconnect } from 'react-dom';
+ import './globals.css';
+ import { LanguageProvider } from '@/lib/i18n';
+ import { SiteHeader } from '@/components/site-header';
+ import { SiteFooter } from '@/components/site-footer';
++import { JsonLd } from '@/components/json-ld';
++import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/site';
+ import { createSupabaseServerClient } from '@/lib/supabase/server';
+ 
+ const lato = localFont({ src: [{ path: '../public/fonts/lato-regular-subset.woff2', weight: '400', style: 'normal' }, { path: '../public/fonts/lato-bold-subset.woff2', weight: '700', style: 'normal' }], variable: '--font-lato', display: 'swap' });
+ const notoNaskhArabic = localFont({ src: '../public/fonts/noto-naskh-arabic-subset.woff2', variable: '--font-noto-naskh', display: 'swap', weight: '400' });
+ 
+ export const metadata: Metadata = {
+-  title: { default: 'Nexora — Your people. Your questions.', template: '%s · Nexora' },
+-  description: 'Create thoughtful quizzes, connect with your circle, and reveal results on your terms.',
++  metadataBase: new URL(SITE_URL),
++  title: { default: 'Nexora — Social quiz campaigns', template: '%s | Nexora' },
++  description: DEFAULT_DESCRIPTION,
+   applicationName: 'Nexora',
+-  icons: { icon: '/nexora-mark.png', apple: '/nexora-mark.png' },
+-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://nexora-xi-pied.vercel.app'),
+-  openGraph: { title: 'Nexora', description: 'Your people. Your questions. Your moment.', type: 'website', images: [{ url: '/nexora-hero-orbit.webp', width: 1672, height: 941, alt: 'Nexora branded visual' }] },
+-  twitter: { card: 'summary_large_image', title: 'Nexora', description: 'Your people. Your questions. Your moment.', images: ['/nexora-hero-orbit.webp'] },
++  category: 'social networking',
++  keywords: ['Nexora', 'social quizzes', 'quiz campaigns', 'friend quizzes', 'community challenges'],
++  alternates: { canonical: absoluteUrl('/'), types: { 'application/rss+xml': absoluteUrl('/rss.xml') } },
++  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
++  icons: {
++    icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }, { url: '/icon-512.png', type: 'image/png', sizes: '512x512' }],
++    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
++  },
++  openGraph: {
++    title: 'Nexora — Social quiz campaigns',
++    description: DEFAULT_DESCRIPTION,
++    url: SITE_URL,
++    siteName: 'Nexora',
++    type: 'website',
++    locale: 'en_US',
++    images: [{ url: '/og-nexora.jpg', width: 1200, height: 630, alt: 'Nexora — social quiz campaigns' }],
++  },
++  twitter: {
++    card: 'summary_large_image',
++    title: 'Nexora — Social quiz campaigns',
++    description: DEFAULT_DESCRIPTION,
++    images: ['/og-nexora.jpg'],
++  },
+ };
+-export const viewport: Viewport = { themeColor: '#13091f', width: 'device-width', initialScale: 1 };
++
++export const viewport: Viewport = { themeColor: '#13091f', width: 'device-width', initialScale: 1, colorScheme: 'dark' };
+ 
+ export const dynamic = 'force-dynamic';
+ 
++function getSupabaseOrigin() {
++  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  if (!configuredUrl) return undefined;
++  try {
++    return new URL(configuredUrl).origin;
++  } catch {
++    return undefined;
++  }
++}
++
++const structuredData = {
++  '@context': 'https://schema.org',
++  '@graph': [
++    {
++      '@type': 'Organization',
++      '@id': `${SITE_URL}/#organization`,
++      name: 'Nexora',
++      url: SITE_URL,
++      logo: absoluteUrl('/nexora-mark.png'),
++      email: 'Waheed786dar@gmail.com',
++      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'Waheed786dar@gmail.com', url: absoluteUrl('/support') },
++    },
++    {
++      '@type': 'WebSite',
++      '@id': `${SITE_URL}/#website`,
++      name: 'Nexora',
++      url: SITE_URL,
++      description: DEFAULT_DESCRIPTION,
++      publisher: { '@id': `${SITE_URL}/#organization` },
++      inLanguage: ['en', 'ur'],
++    },
++    {
++      '@type': 'WebApplication',
++      '@id': `${SITE_URL}/#application`,
++      name: 'Nexora',
++      url: SITE_URL,
++      applicationCategory: 'SocialNetworkingApplication',
++      operatingSystem: 'Web',
++      description: DEFAULT_DESCRIPTION,
++      publisher: { '@id': `${SITE_URL}/#organization` },
++      featureList: [
++        'Create quiz campaigns and question sets',
++        'Choose public, friends-only or code-only campaign access',
++        'Connect through mutual friendships and one-way follows',
++        'Choose campaign result-release and leaderboard visibility settings',
++        'Use direct and group messaging with available privacy controls',
++      ],
++    },
++  ],
++};
++
+ export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+   const supabase = await createSupabaseServerClient();
+   const { data: { user } } = await supabase.auth.getUser();
+-  return <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}><body><LanguageProvider><div className="app-shell"><SiteHeader initialSignedIn={Boolean(user)} />{children}<SiteFooter initialSignedIn={Boolean(user)} /></div></LanguageProvider></body></html>;
++
++  const supabaseOrigin = getSupabaseOrigin();
++  if (supabaseOrigin) preconnect(supabaseOrigin, { crossOrigin: 'anonymous' });
++
++  return (
++    <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
++      <body>
++        <JsonLd data={structuredData} />
++        <LanguageProvider>
++          <div className="app-shell">
++            <a href="#main-content" className="skip-link">Skip to content</a>
++            <SiteHeader initialSignedIn={Boolean(user)} />
++            <div id="main-content">{children}</div>
++            <SiteFooter initialSignedIn={Boolean(user)} />
++          </div>
++        </LanguageProvider>
++      </body>
++    </html>
++  );
+ }
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/login/page.tsx /mnt/data/nexora-review/patch-base-v7/app/login/page.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/login/page.tsx	2026-12-10 01:37:39.299372865 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/login/page.tsx	2026-12-10 01:46:07.335502161 +0000
+@@ -3,6 +3,13 @@
+ import { createSupabaseServerClient } from '@/lib/supabase/server';
+ import { signInWithGoogle } from './actions';
+ import { AuthPendingButton } from '@/components/auth-pending-button';
++import type { Metadata } from 'next';
++
++export const metadata: Metadata = {
++  title: 'Sign in',
++  description: 'Sign in to your Nexora account.',
++  robots: { index: false, follow: false, noarchive: true },
++};
+ 
+ const messages: Record<string, string> = {
+   oauth_callback: 'Google sign-in could not be completed. Please try again.',
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/manifest.ts /mnt/data/nexora-review/patch-base-v7/app/manifest.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/app/manifest.ts	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/manifest.ts	2026-12-10 01:51:33.982836213 +0000
+@@ -0,0 +1,23 @@
++import type { MetadataRoute } from 'next';
++
++export default function manifest(): MetadataRoute.Manifest {
++  return {
++    id: '/',
++    name: 'Nexora — Social quiz campaigns',
++    short_name: 'Nexora',
++    description: 'Create quiz campaigns, connect with friends and share challenges on Nexora.',
++    start_url: '/',
++    scope: '/',
++    display: 'standalone',
++    background_color: '#13091f',
++    theme_color: '#13091f',
++    icons: [
++      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
++      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
++      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
++      { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
++    ],
++    categories: ['social', 'education'],
++    lang: 'en',
++  };
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/privacy/page.tsx /mnt/data/nexora-review/patch-base-v7/app/privacy/page.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/privacy/page.tsx	2026-12-10 01:37:39.295719565 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/privacy/page.tsx	2026-12-10 01:50:00.148619987 +0000
+@@ -1,9 +1,13 @@
+ import type { Metadata } from 'next';
+ import { LegalDocument, type LegalSection } from '@/components/legal-document';
++import { absoluteUrl } from '@/lib/site';
+ 
+ export const metadata: Metadata = {
+   title: 'Privacy Policy',
+   description: 'How Nexora handles account, profile, campaign, messaging and media information.',
++  alternates: { canonical: absoluteUrl('/privacy') },
++  openGraph: { title: 'Nexora Privacy Policy', description: 'How Nexora handles account, profile, campaign, messaging and media information.', url: absoluteUrl('/privacy'), type: 'website', images: ['/og-nexora.jpg'] },
++  twitter: { card: 'summary_large_image', title: 'Nexora Privacy Policy', description: 'How Nexora handles account, profile, campaign, messaging and media information.', images: ['/og-nexora.jpg'] },
+ };
+ 
+ const sections: LegalSection[] = [
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/robots.ts /mnt/data/nexora-review/patch-base-v7/app/robots.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/app/robots.ts	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/robots.ts	2026-12-10 01:51:50.635672032 +0000
+@@ -0,0 +1,27 @@
++import type { MetadataRoute } from 'next';
++import { absoluteUrl } from '@/lib/site';
++
++export default function robots(): MetadataRoute.Robots {
++  return {
++    rules: {
++      userAgent: '*',
++      allow: ['/'],
++      disallow: [
++        '/api/',
++        '/auth',
++        '/login',
++        '/dashboard',
++        '/messages',
++        '/friends',
++        '/notifications',
++        '/onboarding',
++        '/settings',
++        '/profile',
++        '/campaigns',
++        '/community',
++        '/join',
++      ],
++    },
++    sitemap: [absoluteUrl('/sitemap.xml'), absoluteUrl('/image-sitemap.xml')],
++  };
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/rss.xml/route.ts /mnt/data/nexora-review/patch-base-v7/app/rss.xml/route.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/app/rss.xml/route.ts	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/rss.xml/route.ts	2026-12-10 01:50:52.648095620 +0000
+@@ -0,0 +1,20 @@
++import { SEO_TOPICS } from '@/lib/seo-topics';
++import { absoluteUrl, SITE_URL } from '@/lib/site';
++
++function xmlEscape(value: string) {
++  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
++}
++
++export function GET() {
++  const updatedAt = '2026-12-10T00:00:00.000Z';
++  const items = SEO_TOPICS.map((topic) => `\n    <item>\n      <title>${xmlEscape(topic.title)}</title>\n      <link>${xmlEscape(absoluteUrl(`/topics/${topic.slug}`))}</link>\n      <guid isPermaLink="true">${xmlEscape(absoluteUrl(`/topics/${topic.slug}`))}</guid>\n      <description>${xmlEscape(topic.description)}</description>\n      <category>${xmlEscape(topic.tag)}</category>\n      <pubDate>${new Date(updatedAt).toUTCString()}</pubDate>\n    </item>`).join('');
++  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>Nexora Guides</title>\n    <link>${xmlEscape(SITE_URL)}</link>\n    <description>Practical guides to social quizzes, quiz campaigns, friendships, community challenges and privacy controls on Nexora.</description>\n    <language>en</language>\n    <lastBuildDate>${new Date(updatedAt).toUTCString()}</lastBuildDate>${items}\n  </channel>\n</rss>`;
++
++  return new Response(xml, {
++    headers: {
++      'Content-Type': 'application/rss+xml; charset=utf-8',
++      'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
++      'X-Content-Type-Options': 'nosniff',
++    },
++  });
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/sitemap.ts /mnt/data/nexora-review/patch-base-v7/app/sitemap.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/app/sitemap.ts	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/sitemap.ts	2026-12-10 01:44:52.278100322 +0000
+@@ -0,0 +1,49 @@
++import type { MetadataRoute } from 'next';
++import { SEO_TOPICS } from '@/lib/seo-topics';
++import { absoluteUrl } from '@/lib/site';
++
++const lastModified = new Date('2026-12-10T00:00:00.000Z');
++
++export default function sitemap(): MetadataRoute.Sitemap {
++  const publicPages: MetadataRoute.Sitemap = [
++    {
++      url: absoluteUrl('/'),
++      lastModified,
++      changeFrequency: 'weekly',
++      priority: 1,
++    },
++    {
++      url: absoluteUrl('/topics'),
++      lastModified,
++      changeFrequency: 'weekly',
++      priority: 0.9,
++    },
++    {
++      url: absoluteUrl('/support'),
++      lastModified,
++      changeFrequency: 'monthly',
++      priority: 0.6,
++    },
++    {
++      url: absoluteUrl('/privacy'),
++      lastModified,
++      changeFrequency: 'yearly',
++      priority: 0.3,
++    },
++    {
++      url: absoluteUrl('/terms'),
++      lastModified,
++      changeFrequency: 'yearly',
++      priority: 0.3,
++    },
++  ];
++
++  const topicPages: MetadataRoute.Sitemap = SEO_TOPICS.map((topic) => ({
++    url: absoluteUrl(`/topics/${topic.slug}`),
++    lastModified,
++    changeFrequency: 'monthly',
++    priority: 0.75,
++  }));
++
++  return [...publicPages, ...topicPages];
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/support/page.tsx /mnt/data/nexora-review/patch-base-v7/app/support/page.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/support/page.tsx	2026-12-10 01:37:39.291334995 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/support/page.tsx	2026-12-10 01:50:00.148985371 +0000
+@@ -1,9 +1,13 @@
+ import type { Metadata } from 'next';
+ import Link from 'next/link';
++import { absoluteUrl } from '@/lib/site';
+ 
+ export const metadata: Metadata = {
+   title: 'Support',
+   description: 'Get help with your Nexora account, campaigns, messages and privacy settings.',
++  alternates: { canonical: absoluteUrl('/support') },
++  openGraph: { title: 'Nexora Support', description: 'Get help with your Nexora account, campaigns, messages and privacy settings.', url: absoluteUrl('/support'), type: 'website', images: ['/og-nexora.jpg'] },
++  twitter: { card: 'summary_large_image', title: 'Nexora Support', description: 'Get help with your Nexora account, campaigns, messages and privacy settings.', images: ['/og-nexora.jpg'] },
+ };
+ 
+ const supportAddress = 'Waheed786dar@gmail.com';
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/tags/page.tsx /mnt/data/nexora-review/patch-base-v7/app/tags/page.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/tags/page.tsx	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/tags/page.tsx	2026-12-10 01:45:03.216902834 +0000
+@@ -0,0 +1,5 @@
++import { permanentRedirect } from 'next/navigation';
++
++export default function TagsPage(): never {
++  permanentRedirect('/topics');
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/terms/page.tsx /mnt/data/nexora-review/patch-base-v7/app/terms/page.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/terms/page.tsx	2026-12-10 01:37:39.290735062 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/terms/page.tsx	2026-12-10 01:50:00.148804501 +0000
+@@ -1,9 +1,13 @@
+ import type { Metadata } from 'next';
+ import { LegalDocument, type LegalSection } from '@/components/legal-document';
++import { absoluteUrl } from '@/lib/site';
+ 
+ export const metadata: Metadata = {
+   title: 'Terms of Service',
+   description: 'Terms for using Nexora accounts, campaigns, profiles and messaging features.',
++  alternates: { canonical: absoluteUrl('/terms') },
++  openGraph: { title: 'Nexora Terms of Service', description: 'Terms for using Nexora accounts, campaigns, profiles and messaging features.', url: absoluteUrl('/terms'), type: 'website', images: ['/og-nexora.jpg'] },
++  twitter: { card: 'summary_large_image', title: 'Nexora Terms of Service', description: 'Terms for using Nexora accounts, campaigns, profiles and messaging features.', images: ['/og-nexora.jpg'] },
+ };
+ 
+ const sections: LegalSection[] = [
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/topics/[slug]/page.tsx /mnt/data/nexora-review/patch-base-v7/app/topics/[slug]/page.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/topics/[slug]/page.tsx	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/topics/[slug]/page.tsx	2026-12-10 01:45:03.216611777 +0000
+@@ -0,0 +1,104 @@
++import type { Metadata } from 'next';
++import Link from 'next/link';
++import { notFound } from 'next/navigation';
++import { JsonLd } from '@/components/json-ld';
++import { getSeoTopic, SEO_TOPICS } from '@/lib/seo-topics';
++import { absoluteUrl } from '@/lib/site';
++
++type TopicPageProps = { params: Promise<{ slug: string }> };
++
++export function generateStaticParams() {
++  return SEO_TOPICS.map((topic) => ({ slug: topic.slug }));
++}
++
++export async function generateMetadata({ params }: TopicPageProps): Promise<Metadata> {
++  const { slug } = await params;
++  const topic = getSeoTopic(slug);
++  if (!topic) return { title: 'Topic not found', robots: { index: false, follow: false } };
++
++  const canonical = absoluteUrl(`/topics/${topic.slug}`);
++  return {
++    title: topic.title,
++    description: topic.description,
++    keywords: [topic.tag, 'Nexora', 'social quizzes', 'quiz campaigns'],
++    alternates: { canonical },
++    openGraph: {
++      title: topic.title,
++      description: topic.description,
++      url: canonical,
++      type: 'article',
++      images: [{ url: '/og-nexora.jpg', width: 1200, height: 630, alt: `Nexora guide: ${topic.tag}` }],
++    },
++    twitter: {
++      card: 'summary_large_image',
++      title: topic.title,
++      description: topic.description,
++      images: ['/og-nexora.jpg'],
++    },
++  };
++}
++
++export default async function TopicDetailPage({ params }: TopicPageProps) {
++  const { slug } = await params;
++  const topic = getSeoTopic(slug);
++  if (!topic) notFound();
++
++  const canonical = absoluteUrl(`/topics/${topic.slug}`);
++  const structuredData = {
++    '@context': 'https://schema.org',
++    '@type': 'WebPage',
++    name: topic.title,
++    description: topic.description,
++    url: canonical,
++    isPartOf: { '@type': 'WebSite', name: 'Nexora', url: absoluteUrl('/') },
++    breadcrumb: {
++      '@type': 'BreadcrumbList',
++      itemListElement: [
++        { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
++        { '@type': 'ListItem', position: 2, name: 'Topics', item: absoluteUrl('/topics') },
++        { '@type': 'ListItem', position: 3, name: topic.tag, item: canonical },
++      ],
++    },
++  };
++
++  const related = topic.related.map((relatedSlug) => getSeoTopic(relatedSlug)).filter((item): item is NonNullable<typeof item> => Boolean(item));
++
++  return (
++    <main className="page-main seo-article-page">
++      <JsonLd data={structuredData} />
++      <nav className="seo-breadcrumbs" aria-label="Breadcrumb">
++        <Link href="/">Home</Link><span aria-hidden="true">/</span><Link href="/topics">Topics</Link><span aria-hidden="true">/</span><span aria-current="page">{topic.tag}</span>
++      </nav>
++      <article className="seo-article">
++        <header className="seo-article-header">
++          <span className="eyebrow">NEXORA GUIDE</span>
++          <span className="tag">{topic.tag}</span>
++          <h1 className="display page-title">{topic.title}</h1>
++          <p className="seo-lead">{topic.intro}</p>
++        </header>
++        {topic.sections.map((section) => (
++          <section className="seo-article-section" key={section.heading}>
++            <h2>{section.heading}</h2>
++            {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
++          </section>
++        ))}
++        <section className="seo-faq" aria-labelledby="seo-faq-heading">
++          <h2 id="seo-faq-heading">Frequently asked questions</h2>
++          {topic.faqs.map((faq) => (
++            <article className="seo-faq-item" key={faq.question}>
++              <h3>{faq.question}</h3>
++              <p>{faq.answer}</p>
++            </article>
++          ))}
++        </section>
++        <section className="seo-related" aria-labelledby="seo-related-heading">
++          <h2 id="seo-related-heading">Related topics</h2>
++          <div className="seo-tag-cloud">
++            {related.map((item) => <Link href={`/topics/${item.slug}`} className="tag" key={item.slug}>{item.tag}</Link>)}
++          </div>
++          <Link href="/topics" className="btn btn-secondary">Explore all topics</Link>
++        </section>
++      </article>
++    </main>
++  );
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/app/topics/page.tsx /mnt/data/nexora-review/patch-base-v7/app/topics/page.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/app/topics/page.tsx	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/app/topics/page.tsx	2026-12-10 01:50:00.149115855 +0000
+@@ -0,0 +1,69 @@
++import type { Metadata } from 'next';
++import Link from 'next/link';
++import { SEO_TOPICS } from '@/lib/seo-topics';
++import { absoluteUrl, DEFAULT_DESCRIPTION } from '@/lib/site';
++import { JsonLd } from '@/components/json-ld';
++
++export const metadata: Metadata = {
++  title: 'Topics & tags',
++  description: DEFAULT_DESCRIPTION,
++  alternates: { canonical: absoluteUrl('/topics') },
++  openGraph: {
++    title: 'Nexora topics and guides',
++    description: 'Explore social quizzes, campaign creation, friends, community challenges and result controls on Nexora.',
++    url: absoluteUrl('/topics'),
++    type: 'website',
++    images: [{ url: '/og-nexora.jpg', width: 1200, height: 630, alt: 'Nexora — social quiz campaigns' }],
++  },
++  twitter: { card: 'summary_large_image', title: 'Nexora topics and guides', description: 'Explore social quizzes, campaign creation, friends, community challenges and result controls on Nexora.', images: ['/og-nexora.jpg'] },
++};
++
++export default function TopicsPage() {
++  const structuredData = {
++    '@context': 'https://schema.org',
++    '@type': 'CollectionPage',
++    name: 'Nexora topics and guides',
++    description: DEFAULT_DESCRIPTION,
++    url: absoluteUrl('/topics'),
++    isPartOf: { '@type': 'WebSite', name: 'Nexora', url: absoluteUrl('/') },
++    mainEntity: {
++      '@type': 'ItemList',
++      itemListElement: SEO_TOPICS.map((topic, index) => ({
++        '@type': 'ListItem',
++        position: index + 1,
++        name: topic.title,
++        url: absoluteUrl(`/topics/${topic.slug}`),
++      })),
++    },
++  };
++
++  return (
++    <main className="page-main seo-hub">
++      <JsonLd data={structuredData} />
++      <section className="seo-hub-hero">
++        <span className="eyebrow">EXPLORE NEXORA</span>
++        <h1 className="display page-title">Questions worth sharing.</h1>
++        <p className="seo-lead">Guides to social quizzes, campaign creation, friend challenges and the privacy controls that shape every Nexora experience.</p>
++        <div className="seo-tag-cloud" aria-label="Nexora topic tags">
++          {SEO_TOPICS.map((topic) => <Link className="tag" href={`/topics/${topic.slug}`} key={topic.slug}>{topic.tag}</Link>)}
++        </div>
++      </section>
++      <section className="seo-topic-grid" aria-label="Nexora topic guides">
++        {SEO_TOPICS.map((topic, index) => (
++          <article className="seo-topic-card" key={topic.slug}>
++            <span className="seo-topic-index">{String(index + 1).padStart(2, '0')} / GUIDE</span>
++            <span className="tag">{topic.tag}</span>
++            <h2><Link href={`/topics/${topic.slug}`}>{topic.title}</Link></h2>
++            <p>{topic.description}</p>
++            <Link className="seo-topic-link" href={`/topics/${topic.slug}`}>Read guide <span aria-hidden="true">↗</span></Link>
++          </article>
++        ))}
++      </section>
++      <section className="seo-bottom-note panel panel-pad">
++        <span className="eyebrow">A NOTE ON PRIVACY</span>
++        <h2>Public guides. Private account spaces.</h2>
++        <p>These guides explain Nexora features without exposing member profiles, private campaigns, messages or account data to search engines. Read the <Link href="/privacy">Privacy Policy</Link> for information about data and privacy controls.</p>
++      </section>
++    </main>
++  );
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/components/json-ld.tsx /mnt/data/nexora-review/patch-base-v7/components/json-ld.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/components/json-ld.tsx	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/components/json-ld.tsx	2026-12-10 01:44:52.277381816 +0000
+@@ -0,0 +1,11 @@
++import { headers } from 'next/headers';
++
++type JsonLdProps = { data: Record<string, unknown> };
++
++export async function JsonLd({ data }: JsonLdProps) {
++  const requestHeaders = await headers();
++  const nonce = requestHeaders.get('x-nonce') ?? undefined;
++  const serialized = JSON.stringify(data).replace(/</g, '\\u003c');
++
++  return <script type="application/ld+json" nonce={nonce}>{serialized}</script>;
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/components/site-footer.tsx /mnt/data/nexora-review/patch-base-v7/components/site-footer.tsx
+--- /mnt/data/nexora-review/patch-base-v6-3/components/site-footer.tsx	2026-12-10 01:37:39.320391685 +0000
++++ /mnt/data/nexora-review/patch-base-v7/components/site-footer.tsx	2026-12-10 01:46:07.335153676 +0000
+@@ -9,6 +9,7 @@
+         <p className="footer-tagline">Knowledge is better when it brings people together.</p>
+       </div>
+       <nav className="footer-links" aria-label="Footer navigation">
++        <Link href="/topics">Topics</Link>
+         <Link href="/community">Community</Link>
+         <Link href="/support">Support</Link>
+         <Link href="/privacy">Privacy</Link>
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/docs/SEO_INDEXING_GUIDE.md /mnt/data/nexora-review/patch-base-v7/docs/SEO_INDEXING_GUIDE.md
+--- /mnt/data/nexora-review/patch-base-v6-3/docs/SEO_INDEXING_GUIDE.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/docs/SEO_INDEXING_GUIDE.md	2026-12-10 01:52:25.112877014 +0000
+@@ -0,0 +1,57 @@
++# Nexora — SEO and Search Console Setup (V7)
++
++Canonical origin: `https://nexora-xi-pied.vercel.app`
++
++## What this release publishes
++
++Public, indexable pages:
++
++- `/`
++- `/topics`
++- `/topics/social-quiz-platform`
++- `/topics/quiz-campaigns`
++- `/topics/friend-quiz`
++- `/topics/community-challenges`
++- `/topics/quiz-results-and-leaderboards`
++- `/topics/private-results`
++- `/support`
++- `/privacy`
++- `/terms`
++
++The regular sitemap is served at `/sitemap.xml`. Public image discovery is served at `/image-sitemap.xml`. Robots instructions are served at `/robots.txt`. Topic-guide syndication is served at `/rss.xml`.
++
++## Private routes intentionally excluded
++
++`/api/`, `/auth`, `/login`, `/dashboard`, `/messages`, `/friends`, `/notifications`, `/onboarding`, `/settings`, `/profile`, `/campaigns`, `/community`, and `/join` are disallowed in robots.txt. The Proxy also sends `X-Robots-Tag: noindex, nofollow, noarchive` for these route roots.
++
++These routes require authentication or return personal/member-specific information. Do not make them crawlable simply to increase indexed URL count. If the product later adds genuinely public campaign or profile pages, build a separate public read-only route with the corresponding RLS rules, canonical URL, metadata and tests before adding it to the sitemap.
++
++## Post-deployment steps
++
++1. Deploy this source to the canonical Vercel project and verify that `/robots.txt`, `/sitemap.xml`, `/image-sitemap.xml`, `/rss.xml`, `/topics` and all six topic URLs return HTTP 200.
++2. Open Google Search Console and select the URL-prefix property `https://nexora-xi-pied.vercel.app/`. The supplied source archive already contains `public/googlecf8169c152969783.html`; after deployment it should be reachable at `/googlecf8169c152969783.html` if this is the verification token for the property you control. Do not delete or rewrite it unless Search Console tells you to use another verification method.
++3. In Search Console → Sitemaps, submit `sitemap.xml`. Google can also discover the image sitemap through the `Sitemap:` entries in robots.txt.
++4. Use URL Inspection for the homepage and `/topics`, run the live test, and request indexing. For the other public pages, rely on the sitemap first; request individual indexing only when there is a specific reason.
++5. Recheck Page indexing, HTTPS, Core Web Vitals, and image indexing after the crawler has revisited the site. Review actual Search Console query, impression, click and position data before changing titles or copy.
++
++## Important limits
++
++Code cannot guarantee indexing, ranking position, traffic, or a specific indexing date. A sitemap helps search engines discover canonical URLs; it is not a ranking guarantee. Rankings depend on relevance, content quality, competition, links, site reputation and other external signals. The 6 guides are intentionally factual descriptions of existing Nexora behaviour, not fabricated reviews, testimonials, usage figures or feature claims.
++
++`meta keywords` are included only as descriptive metadata; do not treat them as a ranking shortcut. Do not add keyword-stuffed copy, doorway pages, fake structured data, or private account URLs to the sitemap.
++
++## Technical implementation
++
++- `lib/site.ts`: canonical origin and absolute URL helper.
++- `app/robots.ts`: crawler rules and both sitemap locations.
++- `app/sitemap.ts`: public HTML routes and six topic guides only.
++- `app/image-sitemap.xml/route.ts`: hero and Open Graph image entries.
++- `app/rss.xml/route.ts`: feed for the editorial topic guides.
++- `app/topics/page.tsx`, `app/topics/[slug]/page.tsx`, `lib/seo-topics.ts`: topic index, detail pages, tags, canonical metadata, internal links, breadcrumbs and JSON-LD.
++- `components/json-ld.tsx`: JSON-LD serialization with `<` escaping and CSP nonce.
++- `app/layout.tsx`: canonical root metadata, Open Graph/Twitter card, organization/site/app structured data, app icons, skip link, and Supabase preconnect.
++- `lib/supabase/middleware.ts`: per-request nonce CSP and noindex response headers for private routes.
++
++## Update protocol
++
++When the domain changes, update `SITE_URL` in `lib/site.ts`, the Google Search Console property, OAuth callback allow-list, and deployment environment variables. When a topic guide changes materially, update the `lastModified` date in `app/sitemap.ts` and `app/rss.xml/route.ts`. Keep canonical URLs and sitemap entries in sync.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/docs/audits/NEXORA_V7_COMPLETE_REVIEW.md /mnt/data/nexora-review/patch-base-v7/docs/audits/NEXORA_V7_COMPLETE_REVIEW.md
+--- /mnt/data/nexora-review/patch-base-v6-3/docs/audits/NEXORA_V7_COMPLETE_REVIEW.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/docs/audits/NEXORA_V7_COMPLETE_REVIEW.md	2026-12-10 01:55:08.122807682 +0000
+@@ -0,0 +1,92 @@
++# Nexora V7 — Full uploaded-project and PageSpeed review
++
++Date: 10 December 2026  
++Canonical production target: `https://nexora-xi-pied.vercel.app`
++
++## Input packages reviewed
++
++- `jj-project.zip`: 211 ZIP entries, 145 files. Contains 43 TSX files, 32 TypeScript files, 12 MJS scripts/tests, 13 SQL migrations, 19 Markdown files, asset/font files, a nested reference ZIP and deployment metadata.
++- `bugs.zip`: 9 PNG screenshots. All 9 are PageSpeed Insights captures for the canonical Nexora URL.
++- The project source files, migration history, configuration, test files, local reference guides and full master website brief were inspected. The PageSpeed screenshots were viewed as a set and individually; they are performance/accessibility/SEO reports, not nine independent application screenshots.
++
++## PageSpeed evidence from the supplied screenshots
++
++The supplied baseline reports show approximately:
++
++| Audit | Baseline evidence |
++|---|---:|
++| Mobile Performance | 91, then 93 in the later capture |
++| Accessibility | 98 |
++| Best Practices | 100 |
++| SEO | 100 |
++| LCP | 3.5 s, later 3.2 s |
++| FCP | 0.9 s |
++| TBT | 60 ms, later 40 ms |
++| CLS | 0 |
++| Speed Index | 1.8 s, later 1.4 s |
++
++Reported opportunities/findings included: hero LCP image without high fetch priority, render-blocking CSS, an approximately 805 ms then 503 ms dependency chain, no preconnect candidate, legacy/unused JS, one long task, homepage heading-order issue, and a script CSP using `unsafe-inline` without Trusted Types enforcement.
++
++These are baseline screenshots. No new Lighthouse/PageSpeed run was performed after the V7 code changes, so no improved score is claimed.
++
++## Implemented source changes
++
++### Crawlability and indexing
++
++- Added a canonical origin constant and absolute URL helper for `https://nexora-xi-pied.vercel.app`.
++- Added generated `robots.txt` with a public allow rule, explicit exclusions for authenticated/member routes, and both regular and image sitemap declarations.
++- Added `sitemap.xml` for the homepage, topic hub, six editorial topic pages, support, privacy and terms only.
++- Added `image-sitemap.xml` for the existing hero and Open Graph images.
++- Added `rss.xml` with the six topic guides and linked it as an alternate feed.
++- Added `/topics` as an editorial hub and `/topics/[slug]` as six crawlable topic guides with unique titles/descriptions, canonical URLs, breadcrumb links, related topic tags and JSON-LD.
++- Kept `/tags` as a permanent redirect to `/topics`.
++- Kept authenticated, personalized and API routes out of the sitemap; robots.txt disallows them and the Proxy sends `X-Robots-Tag: noindex, nofollow, noarchive`.
++- Added organization, website and web-application JSON-LD using existing product features only. JSON is escaped against closing-script injection and receives the nonce from the request CSP.
++- Added homepage and page-level canonical/Open Graph/Twitter metadata; kept the supplied Google Search Console verification HTML asset.
++
++### Performance and accessibility changes related to screenshots
++
++- Changed the homepage's LCP hero image from `priority` to the Next 16 `preload` property.
++- Removed the GSAP-only homepage reveal implementation and removed its now-unused package dependency. The homepage content is visible in the initial HTML/render; native scroll-timeline motion is progressive enhancement only and respects reduced-motion.
++- Fixed the homepage sample question's heading level so it no longer inserts an `h3` between the main `h1` and section `h2` hierarchy.
++- Added a skip-to-content link.
++- Added a Supabase origin preconnect based on the configured public Supabase URL.
++- Replaced a static unsafe-inline script CSP with a per-request nonce-based CSP, `strict-dynamic`, Trusted Types enforcement and explicit policy names. Style inline allowances remain because the current UI/framework may need style attributes; the script policy contains no `unsafe-inline`.
++- Cloned forwarded request headers when adding the nonce and CSP before `NextResponse.next`, rather than mutating the inbound Headers object directly.
++
++### Assets
++
++- Reused existing Nexora orbit artwork; no new AI image was generated.
++- Added 1200×630 Open Graph/Twitter preview JPG from the existing art and Nexora mark.
++- Added 192×192 and 512×512 real-size PWA icons. Corrected the manifest so it no longer advertises a 499×499 source mark as 512×512.
++- Added derived favicon and 180×180 Apple touch icon; all are self-hosted.
++
++## Security and privacy decisions
++
++The app's current profile, campaign, community, message and account routes require authentication or expose member-specific data. They are intentionally not indexed. Public campaign visibility inside the app does not automatically make the current campaign route crawlable, because the route itself requires authentication. Do not weaken route auth or RLS to increase SEO coverage.
++
++No database migration was added for V7; this release is a source/config/content/asset change. Existing Supabase migrations remain unchanged.
++
++## Verification results from this environment
++
++- `node --test tests/*.test.mjs`: **55 passed, 0 failed**.
++- Focused `node --test tests/seo-indexing.test.mjs`: **8 passed, 0 failed**.
++- TypeScript 5.8.3 `transpileModule` parsing pass: **85 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only, not semantic type-checking). This is syntax parsing/transpilation only, not semantic type-checking.
++- Both uploaded ZIPs passed `unzip -t`: no compressed-data errors.
++- Generated PNG icons were checked for PNG signatures and exact 192×192 / 512×512 dimensions in the new tests.
++- `og-nexora.jpg` is a 1200×630 JPEG; the hero WebP remains 1672×941 and approximately 180 KB.
++- Source scan found no `transition: all`, five-digit z-index stacking, direct `dangerouslySetInnerHTML`, raw `error.message` JSX pattern, or the listed placeholder strings in shipping app/components/lib code.
++- `.github` is not present. Release archives also exclude `.env*` except `.env.example`, `.vercel`, `node_modules`, `.next`, `coverage`, Playwright output and ZIP files.
++
++## Checks blocked by package registry access
++
++- `npm install --ignore-scripts --no-audit --no-fund` timed out.
++- `npm install --package-lock-only --ignore-scripts --no-audit --no-fund --offline` failed with `ENOTCACHED` for `@playwright/test`.
++- Consequently `next build`, project-version semantic `tsc --noEmit`, ESLint and Playwright browser tests could not run. A standalone global `tsc --noEmit` attempt also fails because project `next`, `react`, Supabase and Node type packages are not installed in this workspace; its missing-module diagnostics are not a semantic validation of source code.
++- No new PageSpeed score, browser screenshot, or 320/375/768/1200 px visual pass is claimed.
++
++## Production status and required operator action
++
++This ZIP is a source release only. It has **not** been deployed to Vercel, and this task did not alter or re-query the live deployment. After deployment, confirm HTTP 200 responses for `/robots.txt`, `/sitemap.xml`, `/image-sitemap.xml`, `/rss.xml`, `/topics`, all six topic guides, `/support`, `/privacy` and `/terms`. Then submit `sitemap.xml` in Search Console.
++
++Search indexing and ranking are not guaranteed by metadata or sitemap submission. Keep private/member routes private. See `docs/SEO_INDEXING_GUIDE.md` for the deployment and Search Console checklist.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/docs/audits/UPLOAD_FILE_INVENTORY.md /mnt/data/nexora-review/patch-base-v7/docs/audits/UPLOAD_FILE_INVENTORY.md
+--- /mnt/data/nexora-review/patch-base-v6-3/docs/audits/UPLOAD_FILE_INVENTORY.md	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/docs/audits/UPLOAD_FILE_INVENTORY.md	2026-12-10 01:53:48.513678570 +0000
+@@ -0,0 +1,177 @@
++# Uploaded ZIP inventory
++
++Project ZIP: `jj-project.zip`
++Project ZIP SHA-256: `f88ad26907733a1ff16a0ee710a843c38c57e66f7f3c191c5139e2c569d92b0c`
++
++Bug ZIP: `bugs.zip`
++Bug ZIP SHA-256: `c8dc5668a4a6721fb6f6fd260fdb95f785ca827b3e46c09c840e32d887297413`
++
++Project archive entries: 211
++Project files: 145
++Archive extension counts: `{'.css': 1, '.html': 1, '.json': 4, '.md': 19, '.mjs': 12, '.mts': 1, '.patch': 3, '.png': 2, '.sh': 1, '.sql': 13, '.toml': 1, '.ts': 32, '.tsx': 43, '.txt': 3, '.webp': 1, '.woff2': 4, '.zip': 1, '[no extension]': 3}`
++
++## Project archive files
++
++- `jj-project/.gitignore` — 120 bytes
++- `jj-project/.nvmrc` — 8 bytes
++- `jj-project/.vercel/project.json` — 111 bytes
++- `jj-project/.vercel/README.txt` — 520 bytes
++- `jj-project/.vercelignore` — 80 bytes
++- `jj-project/app/api/appwrite/campaign-cover/route.ts` — 2,403 bytes
++- `jj-project/app/api/appwrite/upload/route.ts` — 2,926 bytes
++- `jj-project/app/api/campaign-cover/[fileId]/route.ts` — 1,913 bytes
++- `jj-project/app/api/campaigns/[id]/answers/route.ts` — 1,415 bytes
++- `jj-project/app/api/campaigns/[id]/attempt/route.ts` — 1,136 bytes
++- `jj-project/app/api/campaigns/[id]/leaderboard/route.ts` — 950 bytes
++- `jj-project/app/api/campaigns/[id]/release/route.ts` — 942 bytes
++- `jj-project/app/api/campaigns/[id]/review/route.ts` — 1,025 bytes
++- `jj-project/app/api/campaigns/[id]/submit/route.ts` — 1,050 bytes
++- `jj-project/app/api/campaigns/route.ts` — 1,309 bytes
++- `jj-project/app/api/conversations/route.ts` — 3,237 bytes
++- `jj-project/app/api/friend-groups/route.ts` — 2,631 bytes
++- `jj-project/app/api/friends/route.ts` — 8,503 bytes
++- `jj-project/app/api/join/route.ts` — 1,166 bytes
++- `jj-project/app/api/media/[fileId]/route.ts` — 2,076 bytes
++- `jj-project/app/api/message-requests/route.ts` — 1,643 bytes
++- `jj-project/app/api/notifications/route.ts` — 2,113 bytes
++- `jj-project/app/api/profile/cover/[fileId]/route.ts` — 2,714 bytes
++- `jj-project/app/api/profile/cover/route.ts` — 4,489 bytes
++- `jj-project/app/api/profile/route.ts` — 4,038 bytes
++- `jj-project/app/api/profile/settings/route.ts` — 2,302 bytes
++- `jj-project/app/api/reports/route.ts` — 1,785 bytes
++- `jj-project/app/auth/callback/route.ts` — 2,059 bytes
++- `jj-project/app/campaigns/[id]/components/campaign-player.tsx` — 14,607 bytes
++- `jj-project/app/campaigns/[id]/components/start-attempt.tsx` — 908 bytes
++- `jj-project/app/campaigns/[id]/page.tsx` — 8,756 bytes
++- `jj-project/app/campaigns/new/campaign-builder.tsx` — 15,834 bytes
++- `jj-project/app/campaigns/new/page.tsx` — 954 bytes
++- `jj-project/app/community/page.tsx` — 2,618 bytes
++- `jj-project/app/dashboard/page.tsx` — 5,834 bytes
++- `jj-project/app/error.tsx` — 749 bytes
++- `jj-project/app/friends/friends-client.tsx` — 8,868 bytes
++- `jj-project/app/friends/page.tsx` — 949 bytes
++- `jj-project/app/globals.css` — 42,100 bytes
++- `jj-project/app/home-client.tsx` — 3,821 bytes
++- `jj-project/app/join/join-form.tsx` — 1,909 bytes
++- `jj-project/app/join/page.tsx` — 978 bytes
++- `jj-project/app/layout.tsx` — 2,219 bytes
++- `jj-project/app/loading.tsx` — 361 bytes
++- `jj-project/app/login/actions.ts` — 957 bytes
++- `jj-project/app/login/page.tsx` — 1,743 bytes
++- `jj-project/app/messages/chat-panel.tsx` — 17,785 bytes
++- `jj-project/app/messages/messages-client.tsx` — 7,028 bytes
++- `jj-project/app/messages/page.tsx` — 4,426 bytes
++- `jj-project/app/not-found.tsx` — 813 bytes
++- `jj-project/app/notifications/notifications-client.tsx` — 3,523 bytes
++- `jj-project/app/notifications/page.tsx` — 938 bytes
++- `jj-project/app/onboarding/onboarding-form.tsx` — 7,594 bytes
++- `jj-project/app/onboarding/page.tsx` — 1,208 bytes
++- `jj-project/app/page.tsx` — 423 bytes
++- `jj-project/app/privacy/page.tsx` — 8,188 bytes
++- `jj-project/app/profile/[username]/page.tsx` — 5,890 bytes
++- `jj-project/app/profile/[username]/profile-actions.tsx` — 5,487 bytes
++- `jj-project/app/profile/edit/page.tsx` — 1,799 bytes
++- `jj-project/app/profile/edit/profile-edit-form.tsx` — 9,851 bytes
++- `jj-project/app/profile/page.tsx` — 8,323 bytes
++- `jj-project/app/settings/page.tsx` — 2,131 bytes
++- `jj-project/app/settings/settings-form.tsx` — 8,269 bytes
++- `jj-project/app/support/page.tsx` — 3,557 bytes
++- `jj-project/app/terms/page.tsx` — 8,270 bytes
++- `jj-project/ARCHITECTURE.md` — 2,674 bytes
++- `jj-project/BUILD_STATUS.md` — 4,978 bytes
++- `jj-project/components/auth-pending-button.tsx` — 439 bytes
++- `jj-project/components/copy-button.tsx` — 1,280 bytes
++- `jj-project/components/error-notice.tsx` — 433 bytes
++- `jj-project/components/legal-document.tsx` — 2,148 bytes
++- `jj-project/components/report-button.tsx` — 2,822 bytes
++- `jj-project/components/site-footer.tsx` — 931 bytes
++- `jj-project/components/site-header.tsx` — 3,105 bytes
++- `jj-project/DEPLOYMENT.md` — 4,846 bytes
++- `jj-project/docs/audits/DATABASE_CONTRACT_MATRIX_V6.md` — 7,660 bytes
++- `jj-project/docs/audits/NEXORA_FULL_AUDIT_V6.md` — 11,870 bytes
++- `jj-project/docs/audits/V5_TO_V6_1_SCOPED_DIFF.patch` — 1,587,529 bytes
++- `jj-project/docs/audits/V5_TO_V6_SCOPED_DIFF.patch` — 407,652 bytes
++- `jj-project/docs/audits/V6_3_PRIVACY_PROFILE_MEDIA_ASSETS.md` — 3,035 bytes
++- `jj-project/docs/FREE_TIER_LIMITS.md` — 1,440 bytes
++- `jj-project/docs/LOCALIZATION.md` — 2,089 bytes
++- `jj-project/eslint.config.mjs` — 316 bytes
++- `jj-project/lib/contracts.d.mts` — 606 bytes
++- `jj-project/lib/contracts.mjs` — 9,548 bytes
++- `jj-project/lib/domain.mjs` — 988 bytes
++- `jj-project/lib/i18n.tsx` — 6,157 bytes
++- `jj-project/lib/supabase/browser.ts` — 475 bytes
++- `jj-project/lib/supabase/middleware.ts` — 1,693 bytes
++- `jj-project/lib/supabase/server.ts` — 797 bytes
++- `jj-project/next-env.d.ts` — 122 bytes
++- `jj-project/next.config.ts` — 1,447 bytes
++- `jj-project/package.json` — 1,039 bytes
++- `jj-project/playwright.config.ts` — 465 bytes
++- `jj-project/postcss.config.mjs` — 70 bytes
++- `jj-project/PRODUCTION_FIX_2026-12-02.md` — 1,319 bytes
++- `jj-project/proxy.ts` — 345 bytes
++- `jj-project/public/fonts/lato-bold-subset.woff2` — 73,796 bytes
++- `jj-project/public/fonts/LATO-LICENSE.txt` — 5,157 bytes
++- `jj-project/public/fonts/lato-regular-subset.woff2` — 75,260 bytes
++- `jj-project/public/fonts/NOTO-LICENSE.txt` — 5,208 bytes
++- `jj-project/public/fonts/noto-naskh-arabic-subset.woff2` — 55,900 bytes
++- `jj-project/public/fonts/noto-serif-display-subset.woff2` — 45,340 bytes
++- `jj-project/public/googlecf8169c152969783.html` — 53 bytes
++- `jj-project/public/nexora-hero-orbit.png` — 2,089,622 bytes
++- `jj-project/public/nexora-hero-orbit.webp` — 179,738 bytes
++- `jj-project/public/nexora-mark.png` — 63,069 bytes
++- `jj-project/README.md` — 4,933 bytes
++- `jj-project/scripts/verify-appwrite.mjs` — 2,561 bytes
++- `jj-project/scripts/verify.sh` — 81 bytes
++- `jj-project/SECURITY.md` — 1,525 bytes
++- `jj-project/source-references/01-design-css-mistakes.md` — 6,603 bytes
++- `jj-project/source-references/02-mobile-touch-ui-mistakes.md` — 8,294 bytes
++- `jj-project/source-references/03-animation-mistakes.md` — 5,222 bytes
++- `jj-project/source-references/04-general-coding-discipline.md` — 7,447 bytes
++- `jj-project/source-references/ai-mistakes-guardrails.zip` — 13,623 bytes
++- `jj-project/source-references/MASTER_WEBSITE_PROMPT-1-original.md` — 49,005 bytes
++- `jj-project/source-references/MASTER_WEBSITE_PROMPT-1.md` — 49,005 bytes
++- `jj-project/supabase/config.toml` — 183 bytes
++- `jj-project/supabase/migrations/20261130105316_nexora_core_20261130.sql` — 87,011 bytes
++- `jj-project/supabase/migrations/20261130110014_nexora_performance_hardening_20261130.sql` — 5,163 bytes
++- `jj-project/supabase/migrations/20261130110239_nexora_realtime_authorization_20261130.sql` — 911 bytes
++- `jj-project/supabase/migrations/20261202110812_allow_message_requests_policy.sql` — 672 bytes
++- `jj-project/supabase/migrations/20261202115649_profile_settings_atomic.sql` — 2,516 bytes
++- `jj-project/supabase/migrations/20261202120358_profile_settings_atomic.sql` — 2,516 bytes
++- `jj-project/supabase/migrations/20261202120845_block_profile_atomic.sql` — 1,098 bytes
++- `jj-project/supabase/migrations/20261202121547_profile_settings_effective_policy.sql` — 1,105 bytes
++- `jj-project/supabase/migrations/20261202121901_create_friend_group_atomic.sql` — 2,071 bytes
++- `jj-project/supabase/migrations/20261203022845_profile_expansion_v1.sql` — 4,124 bytes
++- `jj-project/supabase/migrations/20261203022944_private_definer_rpc_wrappers.sql` — 8,995 bytes
++- `jj-project/supabase/migrations/20261203023351_profile_cover_owner_binding.sql` — 954 bytes
++- `jj-project/supabase/tests/verify_security.sql` — 3,164 bytes
++- `jj-project/TEST_RESULTS.md` — 3,226 bytes
++- `jj-project/tests/auth-routing.test.mjs` — 4,603 bytes
++- `jj-project/tests/contracts.test.mjs` — 2,987 bytes
++- `jj-project/tests/database-contracts.test.mjs` — 2,801 bytes
++- `jj-project/tests/domain.test.mjs` — 1,694 bytes
++- `jj-project/tests/e2e/home.spec.ts` — 582 bytes
++- `jj-project/tests/guardrails.test.mjs` — 7,664 bytes
++- `jj-project/tests/legal-profile.test.mjs` — 3,776 bytes
++- `jj-project/tests/security.test.mjs` — 5,589 bytes
++- `jj-project/tsconfig.json` — 563 bytes
++- `jj-project/TYPESCRIPT_BUILD_FIX_2026-12-03.md` — 2,474 bytes
++- `jj-project/TYPESCRIPT_BUILD_FIX_2026-12-03.patch` — 1,845 bytes
++- `jj-project/vercel.json` — 121 bytes
++
++Bug archive entries/files: 9/9
++
++## PageSpeed screenshot files
++
++- `Screenshot_20261204_071226_Chrome Beta.png` — 372,199 bytes
++- `Screenshot_20261204_071237_Chrome Beta.png` — 356,472 bytes
++- `Screenshot_20261204_071246_Chrome Beta.png` — 199,849 bytes
++- `Screenshot_20261204_072625_Chrome Beta.png` — 377,544 bytes
++- `Screenshot_20261204_072633_Chrome Beta.png` — 146,915 bytes
++- `Screenshot_20261204_072711_Chrome Beta.png` — 425,321 bytes
++- `Screenshot_20261204_072719_Chrome Beta.png` — 403,489 bytes
++- `Screenshot_20261204_072728_Chrome Beta.png` — 289,591 bytes
++- `Screenshot_20261204_072733_Chrome Beta.png` — 196,776 bytes
++
++## Review interpretation
++
++The project ZIP contains application code, database migrations, tests, assets, fonts, documentation, deployment configuration and a nested set of design/coding guardrail references. The bug ZIP contains nine PageSpeed Insights PNG screenshots, not source-code patch files. The screenshots were reviewed as performance/accessibility/SEO evidence; the project tree was extracted and scanned as source. Binary images/fonts were validated by format and dimensions where applicable.
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/lib/seo-topics.ts /mnt/data/nexora-review/patch-base-v7/lib/seo-topics.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/lib/seo-topics.ts	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/lib/seo-topics.ts	2026-12-10 01:44:38.783673997 +0000
+@@ -0,0 +1,222 @@
++export type SeoTopic = {
++  slug: string;
++  tag: string;
++  title: string;
++  description: string;
++  intro: string;
++  sections: { heading: string; paragraphs: string[] }[];
++  faqs: { question: string; answer: string }[];
++  related: string[];
++};
++
++export const SEO_TOPICS: SeoTopic[] = [
++  {
++    slug: 'social-quiz-platform',
++    tag: 'Social quizzes',
++    title: 'Social quizzes that bring people together',
++    description: 'Explore social quizzes on Nexora: create question-led campaigns, share them with your circle and reveal results on your terms.',
++    intro: 'A social quiz is more than a score. It gives friends, groups and communities a shared question to think about, answer and discuss. Nexora brings quiz campaigns and social connections into one place.',
++    sections: [
++      {
++        heading: 'What makes a quiz social?',
++        paragraphs: [
++          'A social quiz creates a shared experience. Instead of answering questions alone, people can take part in the same campaign, compare results when the creator releases them and continue the conversation with their circle.',
++          'Nexora combines campaign creation with profiles, friend connections, followers and messaging. That gives a quiz a place to live beyond a single result screen.',
++        ],
++      },
++      {
++        heading: 'Create a campaign for your circle',
++        paragraphs: [
++          'A creator can prepare questions, choose who can access a campaign and decide how results are released. Public, friends-only and code-only visibility support different kinds of participation; an invitation code does not bypass a friends-only requirement.',
++          'Use a focused topic and clear instructions. A short campaign with a consistent theme is easier for participants to understand and discuss.',
++        ],
++      },
++      {
++        heading: 'Keep participation respectful',
++        paragraphs: [
++          'A social quiz should be enjoyable without pressuring people to reveal private information. Avoid sensitive questions, respect profile and messaging controls, and share results only with the audience allowed by the campaign settings.',
++        ],
++      },
++    ],
++    faqs: [
++      { question: 'Can I make a quiz just for friends?', answer: 'Yes. Campaign creators can choose friends-only visibility. Participants still need the required accepted friendship; a join code does not bypass that rule.' },
++      { question: 'Can I choose when people see results?', answer: 'Yes. Campaign creators can choose an available results-release setting, subject to the options shown when creating the campaign.' },
++    ],
++    related: ['quiz-campaigns', 'friend-quiz', 'quiz-results-and-leaderboards'],
++  },
++  {
++    slug: 'quiz-campaigns',
++    tag: 'Quiz campaigns',
++    title: 'Create and share quiz campaigns',
++    description: 'Learn how Nexora quiz campaigns work, from writing questions and setting access to choosing result-release options.',
++    intro: 'A quiz campaign is a structured set of questions that people can complete as one shared activity. Nexora lets creators shape a campaign, choose its audience and control how results become visible.',
++    sections: [
++      {
++        heading: 'Plan the purpose before writing questions',
++        paragraphs: [
++          'Start with one clear goal: check knowledge, spark discussion or run a friendly challenge. Give the campaign a descriptive title and explain what participants should expect before they begin.',
++          'Keep each prompt focused. Use answer choices that are distinct, avoid ambiguous wording and review the campaign from a participant’s point of view before publishing.',
++        ],
++      },
++      {
++        heading: 'Choose the right access setting',
++        paragraphs: [
++          'Nexora supports public, friends-only and code-only campaign visibility. Public campaigns are intended for broader discovery within the product. Friends-only campaigns require an accepted friendship. Code-only campaigns are accessed with an invitation code.',
++          'Access settings matter: sharing a code does not turn a friends-only campaign into an open campaign. Keep the invitation audience aligned with the visibility you selected.',
++        ],
++      },
++      {
++        heading: 'Set expectations for results',
++        paragraphs: [
++          'Creators can choose when results are released and how result information is presented, using the options available for the campaign. Explain the timing in the campaign description so participants know whether they should expect an immediate result or a later release.',
++        ],
++      },
++    ],
++    faqs: [
++      { question: 'Can a campaign be private?', answer: 'Yes. Choose friends-only or code-only visibility when those options fit the audience. Friends-only access still requires an accepted friendship.' },
++      { question: 'Can I edit questions after participants begin?', answer: 'Campaign questions lock after the first participant starts, which helps preserve a consistent attempt for everyone.' },
++    ],
++    related: ['social-quiz-platform', 'community-challenges', 'quiz-results-and-leaderboards'],
++  },
++  {
++    slug: 'friend-quiz',
++    tag: 'Friend quizzes',
++    title: 'Quiz challenges for friends and your circle',
++    description: 'Use Nexora to create friendly quiz campaigns, connect with people and share question-led challenges with your circle.',
++    intro: 'Friend quizzes work best when the questions create a shared moment rather than putting someone on the spot. Nexora connects quiz campaigns with mutual friendships and one-way follows, so people can build a circle around shared interests.',
++    sections: [
++      {
++        heading: 'Build a circle before you invite people',
++        paragraphs: [
++          'Nexora distinguishes friends from followers. Friendships require acceptance from both people; following is one-way. That distinction helps make campaign access and social interactions easier to understand.',
++          'Send friend requests to people you know and use profile controls to decide what details you share. You can also create friend groups to organise connections.',
++        ],
++      },
++      {
++        heading: 'Make the challenge easy to join',
++        paragraphs: [
++          'Use a campaign title that explains the theme, a short description and questions that suit the intended participants. For a friends-only campaign, invite accepted friends. For a code-only campaign, share the code only with the intended audience.',
++          'Do not use a quiz to collect passwords, contact details, health information or other sensitive personal data. Keep the questions appropriate for the people you invite.',
++        ],
++      },
++      {
++        heading: 'Turn answers into conversation',
++        paragraphs: [
++          'A quiz can be a starting point for a discussion. Once results are available under the campaign settings, use Nexora messaging to talk about the questions and compare perspectives without sharing another member’s private content.',
++        ],
++      },
++    ],
++    faqs: [
++      { question: 'Do both people need to accept a friendship?', answer: 'Yes. A Nexora friendship is mutual and becomes active after the request is accepted.' },
++      { question: 'Can someone follow me without becoming a friend?', answer: 'Yes. Following is one-way and is separate from a mutual friendship.' },
++    ],
++    related: ['social-quiz-platform', 'quiz-campaigns', 'private-results'],
++  },
++  {
++    slug: 'community-challenges',
++    tag: 'Community challenges',
++    title: 'Community quiz challenges and shared learning',
++    description: 'Discover how public quiz campaigns can create community challenges on Nexora, with clear participation rules and creator-controlled results.',
++    intro: 'A community challenge gives people a common topic and a clear way to participate. On Nexora, creators can publish public campaigns, while members can discover and take part in challenges inside the product.',
++    sections: [
++      {
++        heading: 'Choose a topic with a clear audience',
++        paragraphs: [
++          'Good community campaigns focus on a topic people can understand quickly: a general-knowledge round, a learning check or a themed set of questions. The title and description should explain the subject, difficulty and intended audience.',
++          'A public campaign is different from a friends-only or code-only campaign. Choose public visibility only when the campaign is genuinely intended for a wider audience.',
++        ],
++      },
++      {
++        heading: 'Make the challenge fair',
++        paragraphs: [
++          'Use consistent rules, readable questions and answer choices that do not rely on hidden context. Nexora locks campaign questions after the first participant begins, helping preserve the same question set during participation.',
++          'Avoid collecting sensitive information and do not publish another person’s content without permission. Use the available report and moderation tools if a campaign creates a safety concern.',
++        ],
++      },
++      {
++        heading: 'Share results responsibly',
++        paragraphs: [
++          'Creators control result-release options and leaderboard visibility. Explain those settings before people join, and avoid presenting a leaderboard as a measure of a person’s overall ability or worth.',
++        ],
++      },
++    ],
++    faqs: [
++      { question: 'Are public campaigns visible to everyone on the web?', answer: 'Public campaigns are part of Nexora’s in-product discovery experience. Campaign and profile pages currently require sign-in, so they are not included in the public search sitemap.' },
++      { question: 'Can a public challenge include a leaderboard?', answer: 'Creators can select a leaderboard result mode and choose the visibility option available in the campaign settings.' },
++    ],
++    related: ['quiz-campaigns', 'social-quiz-platform', 'quiz-results-and-leaderboards'],
++  },
++  {
++    slug: 'quiz-results-and-leaderboards',
++    tag: 'Results & leaderboards',
++    title: 'Quiz results and leaderboards on your terms',
++    description: 'Understand Nexora campaign result-release settings, review modes and leaderboard visibility before participants begin.',
++    intro: 'The way results are shared can shape the experience as much as the questions. Nexora gives campaign creators options for result timing and visibility, so they can set expectations before a campaign starts.',
++    sections: [
++      {
++        heading: 'Choose a release approach',
++        paragraphs: [
++          'Depending on the campaign configuration, results can be released instantly, after all participants finish, manually or at a scheduled time. The creator should choose the approach that matches the challenge and communicate it clearly.',
++          'Correct answers and scoring are kept out of participant-facing attempt data until the campaign’s result rules allow them to be shown.',
++        ],
++      },
++      {
++        heading: 'Choose how results are presented',
++        paragraphs: [
++          'Nexora supports score-only results, full review and leaderboard modes. A full review is useful when the goal is learning from each answer. A leaderboard can suit a friendly competition, but should be used with a clear audience and reasonable expectations.',
++          'Leaderboard visibility can be limited to the creator, participants, public view or hidden, according to the campaign options.',
++        ],
++      },
++      {
++        heading: 'Protect participant privacy',
++        paragraphs: [
++          'Do not use names or results to shame participants. Consider whether a public leaderboard is appropriate for the age and context of the audience, and choose a less exposed setting when in doubt.',
++        ],
++      },
++    ],
++    faqs: [
++      { question: 'Are correct answers always visible immediately?', answer: 'No. Result visibility depends on the release settings selected by the campaign creator.' },
++      { question: 'Can a leaderboard be hidden?', answer: 'Yes. Hidden is one of the available leaderboard-visibility settings.' },
++    ],
++    related: ['quiz-campaigns', 'community-challenges', 'private-results'],
++  },
++  {
++    slug: 'private-results',
++    tag: 'Privacy controls',
++    title: 'Privacy controls for quiz participation',
++    description: 'Explore how Nexora separates campaign access, profile privacy and result visibility to help members manage their participation.',
++    intro: 'Privacy is not one switch. A campaign can have its own audience, a profile has visibility settings and results follow creator-selected release rules. Nexora treats these as separate controls because they answer different questions.',
++    sections: [
++      {
++        heading: 'Campaign access and profile visibility are different',
++        paragraphs: [
++          'Campaign visibility determines who can access a quiz campaign. Profile visibility determines who can see profile information. Setting one to public does not automatically make every other part of an account public.',
++          'Friends-only campaigns require an accepted friendship even when an invitation code is shared. Code-only campaigns use an invitation code as their access method.',
++        ],
++      },
++      {
++        heading: 'Messaging and social boundaries',
++        paragraphs: [
++          'Members can manage available profile and stranger-message settings. Teen accounts use stricter default messaging controls. A member should not assume that a public profile means unrestricted access to direct messages.',
++          'Block and report features are available to help members respond to unwanted contact or suspected misuse.',
++        ],
++      },
++      {
++        heading: 'Keep sensitive details out of quiz prompts',
++        paragraphs: [
++          'Do not ask participants for passwords, home addresses, phone numbers, government identifiers or other sensitive details. A quiz should collect answers needed for the activity, not extra personal data.',
++          'For more detail, read the Nexora Privacy Policy and Terms of Service or contact support with a specific question about a setting.',
++        ],
++      },
++    ],
++    faqs: [
++      { question: 'Does a public profile make my messages public?', answer: 'No. Profile visibility and message access are separate controls. Direct and group conversations are intended for their participants.' },
++      { question: 'Where can I read Nexora’s privacy information?', answer: 'The public Privacy Policy explains the data categories and controls currently described by the product.' },
++    ],
++    related: ['friend-quiz', 'social-quiz-platform', 'quiz-results-and-leaderboards'],
++  },
++];
++
++export function getSeoTopic(slug: string) {
++  return SEO_TOPICS.find((topic) => topic.slug === slug);
++}
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/lib/site.ts /mnt/data/nexora-review/patch-base-v7/lib/site.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/lib/site.ts	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/lib/site.ts	2026-12-10 01:44:38.780950944 +0000
+@@ -0,0 +1,8 @@
++export const SITE_URL = 'https://nexora-xi-pied.vercel.app';
++
++export function absoluteUrl(path = '/') {
++  return new URL(path, SITE_URL).toString();
++}
++
++export const DEFAULT_DESCRIPTION =
++  'Create quiz campaigns, challenge your circle, connect with friends and control when results are revealed on Nexora.';
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/lib/supabase/middleware.ts /mnt/data/nexora-review/patch-base-v7/lib/supabase/middleware.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/lib/supabase/middleware.ts	2026-12-10 01:37:39.336612994 +0000
++++ /mnt/data/nexora-review/patch-base-v7/lib/supabase/middleware.ts	2026-12-10 01:48:21.856054767 +0000
+@@ -1,8 +1,65 @@
+ import { createServerClient } from '@supabase/ssr';
+ import { NextResponse, type NextRequest } from 'next/server';
+ 
++function buildContentSecurityPolicy(nonce: string) {
++  const isDevelopment = process.env.NODE_ENV !== 'production';
++  const directives = [
++    "default-src 'self'",
++    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'report-sample'${isDevelopment ? " 'unsafe-eval'" : ''}`,
++    `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
++    "style-src-attr 'unsafe-inline'",
++    "img-src 'self' data: blob:",
++    "font-src 'self' data:",
++    "media-src 'self' blob:",
++    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cloud.appwrite.io https://accounts.google.com https://oauth2.googleapis.com${isDevelopment ? ' ws:' : ''}`,
++    "frame-src https://accounts.google.com",
++    "form-action 'self' https://accounts.google.com",
++    "base-uri 'self'",
++    "frame-ancestors 'none'",
++    "object-src 'none'",
++    "trusted-types nextjs nextjs#bundler",
++    "require-trusted-types-for 'script'",
++    ...(isDevelopment ? [] : ['upgrade-insecure-requests']),
++  ];
++  return directives.join('; ');
++}
++
++function applyPrivateRobotsHeader(response: NextResponse, pathname: string) {
++  const privateRoots = [
++    '/api',
++    '/auth',
++    '/login',
++    '/dashboard',
++    '/messages',
++    '/friends',
++    '/notifications',
++    '/onboarding',
++    '/settings',
++    '/profile',
++    '/campaigns',
++    '/community',
++    '/join',
++  ];
++  if (privateRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`))) {
++    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
++  }
++}
++
+ export async function refreshSupabaseSession(request: NextRequest) {
+-  let response = NextResponse.next({ request });
++  const nonce = btoa(crypto.randomUUID());
++  const csp = buildContentSecurityPolicy(nonce);
++
++  const nextResponse = () => {
++    const forwardedHeaders = new Headers(request.headers);
++    forwardedHeaders.set('x-nonce', nonce);
++    forwardedHeaders.set('Content-Security-Policy', csp);
++    const response = NextResponse.next({ request: { headers: forwardedHeaders } });
++    response.headers.set('Content-Security-Policy', csp);
++    applyPrivateRobotsHeader(response, request.nextUrl.pathname);
++    return response;
++  };
++
++  let response = nextResponse();
+   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+   if (!url || !key) return response;
+@@ -12,7 +69,7 @@
+       getAll: () => request.cookies.getAll(),
+       setAll(cookiesToSet, headers) {
+         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+-        response = NextResponse.next({ request });
++        response = nextResponse();
+         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+         Object.entries(headers ?? {}).forEach(([name, value]) => response.headers.set(name, value));
+       },
+@@ -22,13 +79,14 @@
+   const { data: claimsData } = await supabase.auth.getClaims();
+   const claims = claimsData?.claims;
+   const pathname = request.nextUrl.pathname;
++
+   if (claims?.sub && (pathname === '/' || pathname === '/login')) {
+     const redirectUrl = request.nextUrl.clone();
+     redirectUrl.pathname = '/dashboard';
+     redirectUrl.search = '';
+     const redirectResponse = NextResponse.redirect(redirectUrl);
+     response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+-    for (const name of ['cache-control', 'expires', 'pragma']) {
++    for (const name of ['cache-control', 'expires', 'pragma', 'content-security-policy']) {
+       const value = response.headers.get(name);
+       if (value) redirectResponse.headers.set(name, value);
+     }
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/next.config.ts /mnt/data/nexora-review/patch-base-v7/next.config.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/next.config.ts	2026-12-10 01:37:39.376182312 +0000
++++ /mnt/data/nexora-review/patch-base-v7/next.config.ts	2026-12-10 01:46:21.738578682 +0000
+@@ -1,28 +1,9 @@
+ import type { NextConfig } from 'next';
+ 
+-const isDev = process.env.NODE_ENV !== 'production';
+-const contentSecurityPolicy = [
+-  "default-src 'self'",
+-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+-  "style-src 'self' 'unsafe-inline'",
+-  "img-src 'self' data: blob:",
+-  "font-src 'self' data:",
+-  "media-src 'self' blob:",
+-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cloud.appwrite.io https://accounts.google.com https://oauth2.googleapis.com ws:",
+-  "frame-src https://accounts.google.com",
+-  "form-action 'self' https://accounts.google.com",
+-  "base-uri 'self'",
+-  "frame-ancestors 'none'",
+-  "object-src 'none'",
+-].join('; ');
+-
+ const nextConfig: NextConfig = {
+   poweredByHeader: false,
+   reactStrictMode: true,
+   compress: true,
+-  experimental: {
+-    optimizePackageImports: ['gsap'],
+-  },
+   async headers() {
+     return [
+       {
+@@ -32,7 +13,6 @@
+           { key: 'X-Frame-Options', value: 'DENY' },
+           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+           { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+-          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+         ],
+       },
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/package.json /mnt/data/nexora-review/patch-base-v7/package.json
+--- /mnt/data/nexora-review/patch-base-v6-3/package.json	2026-12-10 01:37:39.376490599 +0000
++++ /mnt/data/nexora-review/patch-base-v7/package.json	2026-12-10 01:46:21.740713818 +0000
+@@ -20,7 +20,6 @@
+   "dependencies": {
+     "@supabase/ssr": "0.12.7",
+     "@supabase/supabase-js": "2.119.2",
+-    "gsap": "3.15.1",
+     "next": "16.4.6",
+     "react": "19.3.1",
+     "react-dom": "19.3.1"
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/proxy.ts /mnt/data/nexora-review/patch-base-v7/proxy.ts
+--- /mnt/data/nexora-review/patch-base-v6-3/proxy.ts	2026-12-10 01:37:39.376596047 +0000
++++ /mnt/data/nexora-review/patch-base-v7/proxy.ts	2026-12-10 01:50:53.647548404 +0000
+@@ -6,5 +6,5 @@
+ }
+ 
+ export const config = {
+-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2)$).*)'],
++  matcher: ['/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|image-sitemap.xml|rss.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|txt)$).*)'],
+ };
+Binary files /mnt/data/nexora-review/patch-base-v6-3/public/apple-touch-icon.png and /mnt/data/nexora-review/patch-base-v7/public/apple-touch-icon.png differ
+Binary files /mnt/data/nexora-review/patch-base-v6-3/public/favicon.ico and /mnt/data/nexora-review/patch-base-v7/public/favicon.ico differ
+Binary files /mnt/data/nexora-review/patch-base-v6-3/public/icon-192.png and /mnt/data/nexora-review/patch-base-v7/public/icon-192.png differ
+Binary files /mnt/data/nexora-review/patch-base-v6-3/public/icon-512.png and /mnt/data/nexora-review/patch-base-v7/public/icon-512.png differ
+Binary files /mnt/data/nexora-review/patch-base-v6-3/public/og-nexora.jpg and /mnt/data/nexora-review/patch-base-v7/public/og-nexora.jpg differ
+diff -ruN /mnt/data/nexora-review/patch-base-v6-3/tests/seo-indexing.test.mjs /mnt/data/nexora-review/patch-base-v7/tests/seo-indexing.test.mjs
+--- /mnt/data/nexora-review/patch-base-v6-3/tests/seo-indexing.test.mjs	1970-01-01 00:00:00.000000000 +0000
++++ /mnt/data/nexora-review/patch-base-v7/tests/seo-indexing.test.mjs	2026-12-10 01:53:08.102968277 +0000
+@@ -0,0 +1,117 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFile, stat } from 'node:fs/promises';
++
++const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
++
++const privatePaths = [
++  '/api/', '/auth', '/login', '/dashboard', '/messages', '/friends', '/notifications',
++  '/onboarding', '/settings', '/profile', '/campaigns', '/community', '/join',
++];
++
++ test('robots and sitemap expose only public Nexora routes to search engines', async () => {
++  const robots = await read('app/robots.ts');
++  const sitemap = await read('app/sitemap.ts');
++  const imageSitemap = await read('app/image-sitemap.xml/route.ts');
++  for (const path of privatePaths) assert.ok(robots.includes(`'${path}'`), `robots must disallow ${path}`);
++  for (const path of ['/topics', '/support', '/privacy', '/terms']) {
++    assert.ok(sitemap.includes(`absoluteUrl('${path}')`), `sitemap must include ${path}`);
++  }
++  assert.match(sitemap, /SEO_TOPICS\.map/);
++  for (const path of privatePaths) assert.doesNotMatch(sitemap, new RegExp(path.replaceAll('/', '\\/')));
++  assert.match(robots, /absoluteUrl\('\/sitemap\.xml'\)/);
++  assert.match(robots, /absoluteUrl\('\/image-sitemap\.xml'\)/);
++  assert.match(imageSitemap, /nexora-hero-orbit\.webp/);
++  assert.match(imageSitemap, /xmlns:image=/);
++});
++
++test('SEO guide pages have canonical metadata and deterministic static route parameters', async () => {
++  const topicRoute = await read('app/topics/[slug]/page.tsx');
++  const topicData = await read('lib/seo-topics.ts');
++  const hub = await read('app/topics/page.tsx');
++  assert.match(topicRoute, /generateStaticParams/);
++  assert.match(topicRoute, /alternates:\s*\{\s*canonical/);
++  assert.match(topicRoute, /generateMetadata/);
++  assert.match(topicRoute, /notFound\(\)/);
++  assert.match(hub, /CollectionPage/);
++  assert.match(hub, /SEO_TOPICS\.map/);
++  assert.equal((topicData.match(/slug: '/g) ?? []).length, 6, 'expected six editorial topics');
++  assert.match(topicData, /public campaigns are part of Nexora.s in-product discovery/i);
++});
++
++test('private routes receive noindex headers and public content is not blanket-blocked', async () => {
++  const middleware = await read('lib/supabase/middleware.ts');
++  assert.match(middleware, /X-Robots-Tag/);
++  for (const path of privatePaths) assert.ok(middleware.includes(`'${path.replace(/\/$/, '')}'`) || path === '/api/', `private route ${path} must be noindex`);
++  assert.doesNotMatch(middleware, /pathname\.startsWith\(['"]\/topics/);
++});
++
++test('homepage LCP image uses the Next 16 preload API and stays visible without JavaScript', async () => {
++  const home = await read('app/home-client.tsx');
++  const layout = await read('app/layout.tsx');
++  assert.match(home, /src="\/nexora-hero-orbit\.webp"[\s\S]*?preload/);
++  assert.doesNotMatch(home, /priority\s*=/);
++  assert.doesNotMatch(home, /from ['"]gsap['"]/);
++  assert.doesNotMatch(home, /useEffect\(/);
++  assert.match(layout, /skip-link/);
++  assert.match(layout, /preconnect\(supabaseOrigin/);
++  const css = await read('app/globals.css');
++  assert.doesNotMatch(css, /\.reveal\s*\{[^}]*opacity:\s*0/s);
++});
++
++test('metadata includes canonical domain, social preview and web application icons', async () => {
++  const site = await read('lib/site.ts');
++  const layout = await read('app/layout.tsx');
++  const feed = await read('app/rss.xml/route.ts');
++  const manifest = await read('app/manifest.ts');
++  assert.match(site, /https:\/\/nexora-xi-pied\.vercel\.app/);
++  assert.match(layout, /alternates:\s*\{\s*canonical/);
++  assert.match(layout, /og-nexora\.jpg/);
++  assert.match(layout, /twitter:/);
++  assert.match(layout, /applicationName:\s*'Nexora'/);
++  assert.match(layout, /application\/rss\+xml/);
++  assert.match(feed, /SEO_TOPICS\.map/);
++  assert.match(feed, /application\/rss\+xml/);
++  assert.match(manifest, /icon-192\.png/);
++  assert.match(manifest, /icon-512\.png/);
++  assert.match(manifest, /purpose: 'maskable'/);
++  assert.match(manifest, /purpose: 'any'/);
++  for (const [file, size] of [['public/icon-192.png', 192], ['public/icon-512.png', 512]]) {
++    const bytes = await readFile(new URL(`../${file}`, import.meta.url));
++    assert.equal(bytes.subarray(1, 4).toString('ascii'), 'PNG');
++    assert.equal(bytes.readUInt32BE(16), size);
++    assert.equal(bytes.readUInt32BE(20), size);
++  }
++  assert.ok((await stat(new URL('../public/og-nexora.jpg', import.meta.url))).size > 20_000);
++});
++
++test('structured data is safely serialized and CSP is nonce-based in production', async () => {
++  const jsonLd = await read('components/json-ld.tsx');
++  const middleware = await read('lib/supabase/middleware.ts');
++  assert.match(jsonLd, /replace\(\/</);
++  assert.match(jsonLd, /nonce=\{nonce\}/);
++  assert.match(middleware, /nonce-\$\{nonce\}/);
++  assert.match(middleware, /strict-dynamic/);
++  assert.match(middleware, /trusted-types nextjs nextjs#bundler/);
++  assert.match(middleware, /require-trusted-types-for 'script'/);
++  assert.doesNotMatch(middleware, /script-src[^\n]*unsafe-inline/);
++  assert.match(middleware, /new Headers\(request\.headers\)/);
++  assert.match(middleware, /NextResponse\.next\(\{ request: \{ headers: forwardedHeaders \} \}\)/);
++});
++
++test('deployment environment example documents required public and server-only variables', async () => {
++  const example = await read('.env.example');
++  for (const key of [
++    'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
++    'APPWRITE_ENDPOINT', 'APPWRITE_PROJECT_ID', 'APPWRITE_MEDIA_BUCKET_ID', 'APPWRITE_API_KEY',
++  ]) assert.match(example, new RegExp(`^${key}=`, 'm'), `${key} must be documented for deployment`);
++  assert.doesNotMatch(example, /^(?:SUPABASE_SERVICE_ROLE_KEY|NEXT_PUBLIC_APPWRITE_API_KEY)=/m);
++});
++
++test('homepage sample card text styles follow the corrected paragraph semantic element', async () => {
++  const home = await read('app/home-client.tsx');
++  const css = await read('app/globals.css');
++  assert.match(home, /<p className="core-card-question">/);
++  assert.match(css, /\.core-card-question\s*\{/);
++  assert.doesNotMatch(css, /\.core-card h3/);
++});

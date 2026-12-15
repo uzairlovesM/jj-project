@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" fill="none">
+  <defs>
+    <radialGradient id="cs-glow" cx="0" cy="0" r="1" gradientTransform="matrix(140 110 -110 140 240 180)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8A63D2" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#1A0A2E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cs-gold" x1="80" y1="70" x2="400" y2="290" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF0A0"/>
+      <stop offset=".5" stop-color="#FFD700"/>
+      <stop offset="1" stop-color="#A98216"/>
+    </linearGradient>
+    <linearGradient id="cs-cyan" x1="140" y1="90" x2="340" y2="270" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#65DDF0"/>
+      <stop offset="1" stop-color="#6E4BB5"/>
+    </linearGradient>
+  </defs>
+  <circle cx="240" cy="180" r="150" fill="url(#cs-glow)"/>
+  <ellipse cx="240" cy="180" rx="176" ry="74" stroke="url(#cs-gold)" stroke-opacity=".55" stroke-width="1.5" transform="rotate(-14 240 180)"/>
+  <ellipse cx="240" cy="180" rx="134" ry="56" stroke="#C4A9FF" stroke-opacity=".32" stroke-width="1.4" stroke-dasharray="4 8" transform="rotate(16 240 180)"/>
+  <rect x="148" y="106" width="184" height="148" rx="22" fill="#211331" stroke="#C4A9FF" stroke-opacity=".35" stroke-width="1.5"/>
+  <rect x="168" y="128" width="66" height="10" rx="5" fill="#FFD700" fill-opacity=".85"/>
+  <rect x="168" y="150" width="144" height="12" rx="6" fill="#F8F5FF" fill-opacity=".2"/>
+  <rect x="168" y="172" width="114" height="10" rx="5" fill="#B9AED3" fill-opacity=".22"/>
+  <rect x="168" y="200" width="68" height="32" rx="10" fill="url(#cs-gold)" fill-opacity=".22" stroke="url(#cs-gold)" stroke-width="1.2"/>
+  <rect x="246" y="200" width="66" height="32" rx="10" fill="#6E4BB5" fill-opacity=".28" stroke="url(#cs-cyan)" stroke-opacity=".6" stroke-width="1.2"/>
+  <circle cx="96" cy="138" r="14" fill="#2B1748" stroke="#65DDF0" stroke-width="1.8"/>
+  <circle cx="386" cy="126" r="16" fill="#2B1748" stroke="#FFD700" stroke-width="1.8"/>
+  <circle cx="378" cy="244" r="12" fill="#2B1748" stroke="#C4A9FF" stroke-width="1.6"/>
+  <circle cx="106" cy="242" r="10" fill="#2B1748" stroke="#6DD7AD" stroke-width="1.6"/>
+  <path d="M110 142l38 14M370 132l-38 18M366 238l-34-18M116 236l32-16" stroke="#C4A9FF" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="3 5"/>
+</svg>

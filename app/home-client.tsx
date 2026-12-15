@@ -1,0 +1,235 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useLanguage } from '@/lib/i18n';
+import { NexoraIcon } from '@/components/ui/nexora-icon';
+
+const sampleOptions = [
+  { id: 'curiosity', label: 'Curiosity', note: 'Sparks the first question.' },
+  { id: 'consistency', label: 'Consistency', note: 'Turns ideas into habits.' },
+  { id: 'luck', label: 'A little bit of luck', note: 'Always welcome at the right moment.' },
+] as const;
+
+const arenaModes = [
+  {
+    id: 'creator-studio',
+    title: 'Creator Studio',
+    badge: 'Live now',
+    statusTone: 'live',
+    art: '/art/creator-studio.svg',
+    alt: 'Creator Studio geometric canvas artwork',
+    description: 'Build multi-format quizzes, save reusable items to your private Question Vault, and control result release.',
+    href: '/login',
+    cta: 'Open studio',
+  },
+  {
+    id: 'community-square',
+    title: 'Public Square',
+    badge: 'Live now',
+    statusTone: 'live',
+    art: '/art/community-square.svg',
+    alt: 'Community Square orbital amphitheater artwork',
+    description: 'Browse public challenges by topic, test your knowledge, and join with a single tap or invite code.',
+    href: '/topics',
+    cta: 'Browse topics',
+  },
+  {
+    id: 'daily-pulse',
+    title: 'Daily Pulse',
+    badge: 'Design preview',
+    statusTone: 'preview',
+    art: '/art/daily-pulse.svg',
+    alt: 'Daily Pulse signal waveform artwork',
+    description: 'A focused daily challenge rhythm designed around account-anchored resets and clean, spoiler-free reveals.',
+    href: '/topics/community-challenges',
+    cta: 'Read guide',
+  },
+  {
+    id: 'duel-signal',
+    title: 'Friend Duels',
+    badge: 'Design preview',
+    statusTone: 'preview',
+    art: '/art/duel-signal.svg',
+    alt: 'Friend Duels geometric clash artwork',
+    description: 'Head-to-head challenges built for accepted friends and private groups without noisy public leaderboards.',
+    href: '/topics/friend-quiz',
+    cta: 'Read guide',
+  },
+  {
+    id: 'league-crown',
+    title: 'Arena Leagues',
+    badge: 'Design preview',
+    statusTone: 'preview',
+    art: '/art/league-crown.svg',
+    alt: 'Arena Leagues crown artwork',
+    description: 'Structured seasonal standings for recurring quiz circles with transparent, creator-verified scoring.',
+    href: '/topics/quiz-results-and-leaderboards',
+    cta: 'Read guide',
+  },
+  {
+    id: 'party-room',
+    title: 'Party Rooms',
+    badge: 'Design preview',
+    statusTone: 'preview',
+    art: '/art/party-room.svg',
+    alt: 'Party Rooms portal artwork',
+    description: 'Synchronized live rooms where everyone answers together and celebrates the final reveal in real time.',
+    href: '/topics/quiz-campaigns',
+    cta: 'Read guide',
+  },
+] as const;
+
+export default function HomePage() {
+  const { t } = useLanguage();
+  const [selectedOption, setSelectedOption] = useState<string>('consistency');
+  const activeSample = sampleOptions.find(option => option.id === selectedOption) ?? sampleOptions[1];
+
+  return (
+    <main>
+      <section className="hero">
+        <div className="reveal">
+          <span className="eyebrow">A NEW WAY TO CONNECT</span>
+          <h1 className="display">{t('welcome')}</h1>
+          <p className="hero-copy">{t('tagline')}</p>
+          <div className="hero-actions">
+            <Link href="/login" className="btn btn-primary">{t('startFree')} <span aria-hidden="true">↗</span></Link>
+            <Link href="/#how" className="btn btn-secondary">{t('seeHow')}</Link>
+          </div>
+          <p className="hero-note">{t('noCard')}</p>
+        </div>
+        <div className="hero-art reveal reveal-delay-2">
+          <Image
+            src="/nexora-hero-orbit.webp"
+            alt="Violet network sphere with gold orbit rings connecting people, quiz questions and campaign cards"
+            fill
+            preload
+            sizes="(max-width: 900px) 100vw, 45vw"
+            className="hero-art-image"
+          />
+          <div className="orbit one" aria-hidden="true" />
+          <div className="orbit two" aria-hidden="true" />
+          <div className="hero-float float-a"><strong>CAMPAIGN PREVIEW</strong>Knowledge quiz</div>
+          <div className="hero-float float-b"><strong>ONE QUESTION</strong>Ready for your circle</div>
+          <div className="core-card">
+            <div className="core-top"><span>NEXORA / SAMPLE QUIZ</span><span>INTERACTIVE PREVIEW</span></div>
+            <p className="core-card-question">What makes a good idea last?</p>
+            <div className="core-card-options" role="radiogroup" aria-label="Sample quiz question">
+              {sampleOptions.map(option => {
+                const isActive = selectedOption === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isActive}
+                    onClick={() => setSelectedOption(option.id)}
+                    className={`answer-line answer-line-button${isActive ? ' active' : ''}`}
+                  >
+                    <span className="answer-dot" aria-hidden="true" />
+                    <span className="answer-label">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="core-card-feedback" aria-live="polite">
+              <NexoraIcon name="shield" size={14} />
+              <span>{activeSample.note} Results stay locked until the creator releases them.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" id="explore">
+        <div className="section-head">
+          <div><span className="eyebrow">BUILT FOR CONNECTION</span><h2 className="display">{t('builtFor')}</h2></div>
+          <p>{t('builtForText')}</p>
+        </div>
+        <div className="feature-grid">
+          <article className="feature feature-forge scroll-reveal"><span className="feature-index">01 / CREATE</span><Image src="/art/campaign-forge.svg" alt="Layered quiz cards representing a campaign builder" width={420} height={320} className="feature-art"/><div className="feature-copy"><h3>{t('createTitle')}</h3><p>{t('createText')}</p></div></article>
+          <article className="feature feature-circle scroll-reveal"><span className="feature-index">02 / CONNECT</span><Image src="/art/friend-network.svg" alt="Connected profile nodes representing a friend network" width={420} height={320} className="feature-art"/><div className="feature-copy"><h3>{t('circleTitle')}</h3><p>{t('circleText')}</p></div></article>
+          <article className="feature feature-reveal scroll-reveal"><span className="feature-index">03 / REVEAL</span><Image src="/art/result-reveal.webp" alt="Gold verification badge surrounded by glass leaderboard cards representing a campaign result reveal" width={720} height={405} className="feature-art"/><div className="feature-copy"><h3>{t('revealTitle')}</h3><p>{t('revealText')}</p></div></article>
+        </div>
+      </section>
+
+      <section className="section" id="how" aria-labelledby="workflow-title">
+        <div className="section-head">
+          <div><span className="eyebrow">{t('workflowEyebrow')}</span><h2 id="workflow-title" className="display">{t('workflowTitle')}</h2></div>
+          <p>{t('workflowText')}</p>
+        </div>
+        <div className="workflow-grid">
+          <article className="workflow-step">
+            <div className="workflow-step-top">
+              <span className="workflow-step-num">01</span>
+              <span className="workflow-step-icon"><NexoraIcon name="layers" size={18} /></span>
+            </div>
+            <h3>{t('step1Title')}</h3>
+            <p>{t('step1Text')}</p>
+          </article>
+          <article className="workflow-step">
+            <div className="workflow-step-top">
+              <span className="workflow-step-num">02</span>
+              <span className="workflow-step-icon"><NexoraIcon name="share" size={18} /></span>
+            </div>
+            <h3>{t('step2Title')}</h3>
+            <p>{t('step2Text')}</p>
+          </article>
+          <article className="workflow-step">
+            <div className="workflow-step-top">
+              <span className="workflow-step-num">03</span>
+              <span className="workflow-step-icon"><NexoraIcon name="trophy" size={18} /></span>
+            </div>
+            <h3>{t('step3Title')}</h3>
+            <p>{t('step3Text')}</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="section" id="arena-modes" aria-labelledby="arena-modes-title">
+        <div className="section-head">
+          <div><span className="eyebrow">{t('arenaEyebrow')}</span><h2 id="arena-modes-title" className="display">{t('arenaTitle')}</h2></div>
+          <p>{t('arenaText')}</p>
+        </div>
+        <div className="arena-modes-grid">
+          {arenaModes.map(mode => (
+            <article className="arena-mode-card" key={mode.id}>
+              <div className="arena-mode-media">
+                <Image src={mode.art} alt={mode.alt} width={480} height={360} className="arena-mode-image" />
+                <span className={`arena-mode-badge${mode.statusTone === 'live' ? ' is-live' : ''}`}>{mode.badge}</span>
+              </div>
+              <div className="arena-mode-body">
+                <h3>{mode.title}</h3>
+                <p>{mode.description}</p>
+                <Link href={mode.href} className="text-action">{mode.cta} <NexoraIcon name="arrow-up-right" size={15} /></Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="section home-topics" aria-labelledby="home-topics-title">
+        <div className="section-head">
+          <div><span className="eyebrow">EXPLORE IDEAS</span><h2 id="home-topics-title" className="display">Find your next question.</h2></div>
+          <p>Explore practical guides to quizzes, campaigns, friends, community challenges and privacy controls.</p>
+        </div>
+        <div className="home-topic-tags" aria-label="Nexora topics">
+          <Link className="tag" href="/topics/social-quiz-platform">Social quizzes</Link>
+          <Link className="tag" href="/topics/quiz-campaigns">Quiz campaigns</Link>
+          <Link className="tag" href="/topics/friend-quiz">Friend quizzes</Link>
+          <Link className="tag" href="/topics/community-challenges">Community challenges</Link>
+          <Link className="tag" href="/topics/quiz-results-and-leaderboards">Results & leaderboards</Link>
+          <Link className="tag" href="/topics/private-results">Privacy controls</Link>
+          <Link className="home-topics-all" href="/topics">All topics <span aria-hidden="true">↗</span></Link>
+        </div>
+      </section>
+
+      <section className="section" id="get-started">
+        <div className="cta-panel">
+          <div><span className="eyebrow">YOUR NEXT CHAPTER</span><h2 className="display">{t('begin')}</h2><p>{t('beginText')}</p></div>
+          <Link href="/login" className="btn btn-primary">{t('getStarted')} <span aria-hidden="true">↗</span></Link>
+        </div>
+      </section>
+    </main>
+  );
+}

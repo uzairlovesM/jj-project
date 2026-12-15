@@ -1,0 +1,1395 @@
+--- a/BUILD_STATUS.md
++++ b/BUILD_STATUS.md
+@@ -23,9 +23,9 @@
+ 
+ ## Fresh verification
+ 
+-- `node --test tests/*.test.mjs`: **55 passed, 0 failed**.
++- `node --test tests/*.test.mjs`: **59 passed, 0 failed**.
+ - SEO-specific test file: **8 passed, 0 failed**.
+-- Global TypeScript 5.8.3 syntax transpilation: **85 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only; semantic typecheck not run).
++- Global TypeScript 5.9.3 syntax transpilation: **87 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only; semantic typecheck not run).
+ - Both user-uploaded archives passed ZIP integrity tests; 145 project files and 9 PageSpeed images were inventoried/reviewed.
+ - PNG icon dimensions/signatures and OG image dimensions were verified.
+ - Source scan found no listed placeholder strings, `transition: all`, very high z-index values, `dangerouslySetInnerHTML`, or direct backend `error.message` presentation in application source.
+@@ -39,4 +39,19 @@
+ 
+ ## Deployment status
+ 
+-**V7 is not deployed.** The release archive contains source only. The live Vercel project remains on its previous deployment until V7 is uploaded/deployed and reports READY. See `DEPLOYMENT.md` and `docs/SEO_INDEXING_GUIDE.md`.
++**V7 base release is deployed to production.** On 10 December 2026, Vercel production deployment `dpl_ADxmVZAzXKGfWq1Qnn5v86pnM7Z2` reached `READY` and owns the canonical alias `https://nexora-xi-pied.vercel.app`. The live homepage returned HTTP 200 and contained V7 canonical metadata, topic links, structured data, icons and nonce-based CSP.
++
++**V7.1 Analytics is not part of that deployment yet.** The latest production source file inventory still reflects V7 (no `appwrite` dependency or analytics bootstrap). The Appwrite integration exists in this working source only until a V7.1 deployment reports READY. See `DEPLOYMENT.md`.
++
++
++## V7.1 — Appwrite Analytics (10 December 2026)
++
++- Added `appwrite@30.0.0` Web SDK and a root browser-only analytics bootstrap.
++- Reuses a single module-scoped Web SDK Client and Tracking instance; the existing media integration remains server-side REST and its secret key is never exposed.
++- Configured tracking ID `6b1a09910015016ca6c5` on project `69f4c0c3002facef0299`, production hostname `nexora-xi-pied.vercel.app`.
++- Enabled automatic pageviews, outbound links, scroll depth, engagement time and file downloads.
++- Added product events after successful onboarding, campaign, friendship, messaging and profile operations.
++- Kept Appwrite's default Do Not Track behavior; added analytics disclosure to `/privacy`.
++- Appwrite dashboard read-back verified the property is enabled, the matching Web platform hostname is registered, Identify signed-in users is off, and `allowedOrigins` was tightened to the single production origin.
++- `npm test`: 59/59 tests passing after V7.1 integration.
++- Full `next build`, semantic TypeScript, ESLint and browser first-event verification remain pending because npm dependency installation is not available in this workspace. V7.1 remains source-only until a separate Vercel deployment is created and confirmed READY.
+--- a/DEPLOYMENT.md
++++ b/DEPLOYMENT.md
+@@ -19,6 +19,24 @@
+ | `APPWRITE_API_KEY` | Production, Preview, Development | Sensitive | Existing scoped server key; server-only, never `NEXT_PUBLIC_` |
+ 
+ The first three variables have been set and verified on the Vercel project. Appwrite values/key are not confirmed on Vercel. Do not paste the secret into source or project docs. Use a Sensitive environment value and rotate the key if it has been exposed previously.
++
++
++## Appwrite Analytics — V7.1
++
++- Web SDK dependency: `appwrite@30.0.0`.
++- Analytics endpoint: `https://sgp.cloud.appwrite.io/v1`.
++- Project ID: `69f4c0c3002facef0299`.
++- Enabled Web property: `Nexora` / `6b1a09910015016ca6c5`.
++- Registered browser platform: `nexora-xi-pied.vercel.app`.
++- Tracker bootstrap: root-level `AppwriteAnalytics` component; one module-scoped browser client and `Tracking` instance.
++- Automatic events: `pageview`, `outbound_link`, `scroll_depth`, `engagement_time`, and explicitly enabled `file_download`.
++- App-specific events: `signup_completed`, `campaign_published`, `campaign_joined`, `campaign_attempt_started`, `campaign_attempt_submitted`, `friend_request_sent`, `message_sent`, `message_attachment_sent`, `profile_updated`, and `profile_cover_uploaded`.
++- Default Do Not Track behavior is retained. Analytics is hostname-gated to the exact production host. No Appwrite server API key is shipped to the browser.
++- Privacy disclosure added to `/privacy`. Property read-back confirmed `identifyUsers: false`.
++
++No Vercel environment variable is needed for browser Analytics. The server-only Appwrite media variables remain separate. After deployment, open the production homepage in a normal browser (not Playwright) with Do Not Track disabled and check the Appwrite property dashboard for the first `pageview`. A source change is not live until Vercel deploys it; verify the deployment is `READY` first.
++
++See `docs/ANALYTICS_SETUP.md` for implementation, event semantics, property read-back and verification steps.
+ 
+ ## Supabase Auth redirect settings
+ 
+@@ -58,7 +76,7 @@
+ 
+ Run `npm install`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`, then `npm run test:e2e`. A deployment must show `READY`, then verify `/`, `/login`, `/dashboard` (authenticated test session), `/profile`, `/profile/edit`, `/privacy`, `/terms`, `/support`, and the OAuth callback.
+ 
+-The V7 Node test suite passes 55/55; focused SEO/indexing tests pass 8/8. Global TypeScript 5.8.3 syntax transpilation reported 0 syntax diagnostics across 85 `.ts`/`.tsx` files. A full Next build, semantic typecheck, ESLint and browser E2E have not run because dependencies could not be installed in this workspace (`npm install --offline` failed `ENOTCACHED`; online npm registry timed out).
++The V7.1 Node test suite passes 59/59; focused SEO/indexing tests pass 8/8; analytics tests pass 4/4. Global TypeScript 5.9.3 syntax transpilation reported 0 syntax diagnostics across 87 `.ts`/`.tsx` files. A full Next build, semantic typecheck, ESLint and browser E2E have not run because dependencies could not be installed in this workspace (`npm install --offline` failed `ENOTCACHED`; online npm registry timed out).
+ 
+ ## Historical deployment state — 3 December 2026
+ 
+@@ -68,7 +86,7 @@
+ 
+ V7 updates source metadata and public crawlable content for the canonical host `https://nexora-xi-pied.vercel.app`. It does not require a new Supabase database migration.
+ 
+-After V7 is deployed:
++V7 SEO routes have been verified in the production HTML. After the next V7.1 deployment:
+ 
+ 1. Verify `https://nexora-xi-pied.vercel.app/robots.txt` lists both `sitemap.xml` and `image-sitemap.xml`.
+ 2. Verify `https://nexora-xi-pied.vercel.app/sitemap.xml`, `/image-sitemap.xml`, `/rss.xml`, `/topics`, each of the six topic guide routes, `/support`, `/privacy` and `/terms` return HTTP 200.
+@@ -79,4 +97,4 @@
+ 
+ V7 currently changes `app/robots.ts`, `app/sitemap.ts`, `app/image-sitemap.xml/route.ts`, `app/rss.xml/route.ts`, `app/topics/*`, `lib/seo-topics.ts`, `lib/site.ts`, `components/json-ld.tsx`, metadata and security headers. Public pages are crawlable; authenticated/member areas are intentionally excluded. See `docs/SEO_INDEXING_GUIDE.md` and `docs/audits/NEXORA_V7_COMPLETE_REVIEW.md`.
+ 
+-**V7 deployment status: not deployed from this workspace.** No V7 deployment was created during this audit. Create a Vercel deployment from this source and confirm `READY` before treating the new SEO endpoints as live. The current live deployment was not re-queried during this source-only audit.
++**V7 deployment status: production READY.** The canonical production alias is currently on `dpl_ADxmVZAzXKGfWq1Qnn5v86pnM7Z2`, whose live homepage returned HTTP 200 with the V7 SEO metadata and topic links. **V7.1 Analytics is not included in that deployment yet.** Create a separate V7.1 deployment and confirm `READY` before expecting Appwrite to receive browser events.
+--- a/README.md
++++ b/README.md
+@@ -1,4 +1,4 @@
+-# Nexora — V7 SEO and discovery release
++# Nexora — V7.1 Analytics + SEO discovery release
+ 
+ Nexora is a social quiz/campaign platform built with Next.js App Router, React, Supabase Auth/Postgres/Realtime and Appwrite media storage.
+ 
+@@ -9,7 +9,7 @@
+ - Runtime: Node.js 22.x
+ - Build: `npm run build`
+ - Unit/contract tests: `npm test`
+-- **V7 is a source-only release. It has not been deployed to Vercel.** Do not treat the live site as updated until a new deployment reports `READY` and its routes are verified.
++- **V7 base release is live on Vercel production. V7.1 Analytics is a separate source update and is not yet in the live deployment. Do not expect Appwrite events until V7.1 reports `READY` and a normal browser visit is recorded by Appwrite.**
+ 
+ ## V7 changes
+ 
+@@ -21,6 +21,15 @@
+ - Added exact 192×192 and 512×512 app icons and 1200×630 share art using existing Nexora artwork. No new AI image was generated.
+ - Existing support, privacy, terms, profile expansion, authentication and backend contracts remain part of the source baseline.
+ 
++## Appwrite Analytics (V7.1)
++
++- Uses `appwrite@30.0.0` with property ID `6b1a09910015016ca6c5` in project `69f4c0c3002facef0299`.
++- The browser tracker starts once from the root app layout on `nexora-xi-pied.vercel.app` only.
++- Automatic events: pageviews, outbound links, downloads, scroll depth and engagement time.
++- Custom events cover onboarding completion, campaign publication and participation, friend requests, messages, attachments and profile updates.
++- Do Not Track stays enabled; the property origin allow-list is restricted to the exact production origin; there is no Appwrite API key in the browser bundle. The existing media API key remains server-only.
++- See `docs/ANALYTICS_SETUP.md` and `/privacy` for the event catalogue and disclosure.
++
+ ## Local setup
+ 
+ 1. Copy `.env.example` to `.env.local` and provide `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_APP_URL`.
+@@ -31,13 +40,13 @@
+ 
+ ## Search engine submission
+ 
+-After V7 is deployed, check `/robots.txt`, `/sitemap.xml`, `/image-sitemap.xml`, `/rss.xml` and `/topics`. Submit `https://nexora-xi-pied.vercel.app/sitemap.xml` in Google Search Console. The existing Google verification HTML file is kept under `public/`. Indexing and ranking are not guaranteed; see `docs/SEO_INDEXING_GUIDE.md`.
++V7 SEO routes are already present in production. After V7.1 is deployed, check `/robots.txt`, `/sitemap.xml`, `/image-sitemap.xml`, `/rss.xml` and `/topics`. Submit `https://nexora-xi-pied.vercel.app/sitemap.xml` in Google Search Console. The existing Google verification HTML file is kept under `public/`. Indexing and ranking are not guaranteed; see `docs/SEO_INDEXING_GUIDE.md`.
+ 
+ ## Verification in this workspace
+ 
+-- Node test suite: 55/55 passed.
++- Node test suite: 59/59 passed.
+ - SEO indexing tests: 8/8 passed.
+-- TypeScript 5.8.3 syntax-transpilation pass: 85 TS/TSX files, 0 syntax diagnostics (not a semantic typecheck).
+-- Full Next build, semantic typecheck, ESLint, browser E2E and fresh PageSpeed tests remain pending because npm registry access timed out and project dependencies could not be installed in this workspace.
++- TypeScript 5.9.3 syntax-transpilation pass: 87 TS/TSX files, 0 syntax diagnostics (not a semantic typecheck).
++- Full Next build, semantic typecheck, ESLint, browser E2E, first-event confirmation and fresh PageSpeed tests remain pending because npm registry access timed out and project dependencies could not be installed in this workspace.
+ 
+-See `BUILD_STATUS.md`, `TEST_RESULTS.md`, `DEPLOYMENT.md`, `ASSETS.md`, `docs/SEO_INDEXING_GUIDE.md` and `docs/audits/NEXORA_V7_COMPLETE_REVIEW.md`.
++See `BUILD_STATUS.md`, `TEST_RESULTS.md`, `DEPLOYMENT.md`, `ASSETS.md`, `docs/ANALYTICS_SETUP.md`, `docs/SEO_INDEXING_GUIDE.md` and `docs/audits/NEXORA_V7_COMPLETE_REVIEW.md`.
+--- a/TEST_RESULTS.md
++++ b/TEST_RESULTS.md
+@@ -1,32 +1,22 @@
+-# Nexora V7 verification report
++# Nexora V7.1 verification report
+ 
+ Date: 10 December 2026
+ 
+ ## Fresh checks executed
+ 
+-- `node --test tests/*.test.mjs`: **55 passed, 0 failed**.
+-- `node --test tests/seo-indexing.test.mjs`: **8 passed, 0 failed**.
+-- TypeScript 5.8.3 `transpileModule` syntax pass: **85 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only, not semantic type checking). This does not perform semantic type checking.
+-- Uploaded `jj-project.zip` and `bugs.zip`: `unzip -t` reports no compressed-data errors. The project ZIP contains 145 files; the bug ZIP contains 9 PageSpeed screenshots.
+-- New PWA icons: PNG signature verified and dimensions checked at 192×192 and 512×512.
+-- OG card: JPEG 1200×630; existing hero image remains WebP 1672×941, approximately 180 KB.
+-- Source scan: no `transition: all`, z-index values with four or more digits, `dangerouslySetInnerHTML`, specified placeholder strings, or direct raw backend `error.message` JSX leak pattern in app/components/lib.
+-- `.github`, `.env`, `.env.local`, `.vercel`, `node_modules`, `.next`, coverage and Playwright reports are excluded from the V7 release ZIP.
+-
+-## New regression checks
+-
+-- Public-only sitemap; private routes in robots exclusions.
+-- Image sitemap and RSS feed route declarations.
+-- Canonical metadata, six topic guide static params, OG/Twitter cards and installable icon sizes.
+-- Private-route `X-Robots-Tag` handling.
+-- Hero `preload` and no GSAP-only hidden-first content.
+-- JSON-LD output escaping, nonce propagation and strict nonce-based script CSP.
++- `node --test tests/*.test.mjs`: **59 passed, 0 failed**.
++- `node --test tests/appwrite-analytics.test.mjs`: **4 passed, 0 failed**.
++- Appwrite Analytics regression coverage checks the exact SDK pin, project/property/domain configuration, root-only startup, one module-scoped client and tracker, default Do Not Track behavior, absence of the media API key in browser code, product event hooks after successful writes, and the privacy disclosure.
++- TypeScript 5.9.3 syntax transpilation: **87 `.ts`/`.tsx` source files, 0 syntax diagnostics** (syntax-only; semantic typecheck not run).
++- Existing V7 checks remain in the full suite: routes/auth, profile contracts, campaign grading, RLS/security, privacy/terms, SEO/sitemap/robots, icons/assets, CSP and deployment configuration.
++- Appwrite project read-back: enabled Web property `Nexora` / `6b1a09910015016ca6c5`, exact Web platform hostname `nexora-xi-pied.vercel.app`, `identifyUsers: false`. The property origin allow-list was tightened and read back as `https://nexora-xi-pied.vercel.app`.
++- ZIP/project assets verified during V7 review; V7.1 source changes do not introduce new binary assets.
+ 
+ ## Not verified
+ 
+-- Online `npm install` timed out and offline install failed `ENOTCACHED` because the dependency metadata for `@playwright/test` was not cached.
+-- `next build`, project semantic `tsc --noEmit`, ESLint and Playwright E2E were not run.
+-- No new Lighthouse/PageSpeed result or browser screenshot was captured after changes.
+-- V7 is not deployed, so Search Console indexing and live HTTP status of new routes are pending.
++- `npm install --ignore-scripts --no-audit --no-fund --fetch-retries=0 --fetch-timeout=10000` timed out in this workspace. `node_modules` is absent and no lockfile was generated.
++- Therefore `next build`, semantic project `tsc --noEmit`, ESLint, and browser E2E were not run.
++- No live browser SDK event was recorded. The current Vercel production deployment contains V7 SEO but does not contain the V7.1 analytics bootstrap. Opening that live page returned HTTP 200, but Appwrite's analytics metrics remained at zero (visitors, sessions, pageviews and events).
++- First-event verification requires deploying V7.1 to Vercel, confirming deployment state `READY`, then opening the production URL in a normal browser with Do Not Track disabled. Appwrite ignores automated test browser traffic.
+ 
+-No build, deployment, indexing, ranking or visual QA result is claimed beyond the checks above.
++No build, deployment, or first-event success is claimed beyond the checks above.
+--- a/app/campaigns/[id]/components/campaign-player.tsx
++++ b/app/campaigns/[id]/components/campaign-player.tsx
+@@ -1,6 +1,7 @@
+ 'use client';
+ import {useEffect,useMemo,useRef,useState} from 'react';
+ import {createSupabaseBrowserClient} from '@/lib/supabase/browser';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ 
+ type Option={id:string,text:string};
+ type Question={id:string,prompt:string,question_type:'single_choice'|'multiple_select'|'true_false'|'short_text',options:Option[],points:number,position:number};
+@@ -27,6 +28,7 @@
+    }
+    const response=await fetch(`/api/campaigns/${attempt.id}/submit`,{method:'POST'});const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error||'Submission failed.');
++   trackAppwriteEvent('campaign_attempt_submitted',{auto_submitted:autoSubmit});
+    setResult(payload.result);setSubmitting(false);
+    if(payload.result?.result_released&&resultMode==='full_review'){const reviewResponse=await fetch(`/api/campaigns/${campaignId}/review?attempt=${attempt.id}`);const reviewPayload=await reviewResponse.json();if(reviewResponse.ok&&Array.isArray(reviewPayload.review))setReview(reviewPayload.review);}if(payload.result?.result_released&&resultMode==='leaderboard'){const leaderboardResponse=await fetch(`/api/campaigns/${campaignId}/leaderboard`);const leaderboardPayload=await leaderboardResponse.json();if(leaderboardResponse.ok&&Array.isArray(leaderboardPayload.leaderboard))setLeaderboard(leaderboardPayload.leaderboard);}
+   }catch(e){submitted.current=false;setSubmitting(false);setError(e instanceof Error?e.message:'Submission failed.');}
+--- a/app/campaigns/[id]/components/start-attempt.tsx
++++ b/app/campaigns/[id]/components/start-attempt.tsx
+@@ -1,7 +1,8 @@
+ 'use client';
+ import { useState } from 'react';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ export function StartAttempt({campaignId,joinCode}:{campaignId:string,joinCode?:string}){
+   const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+-  async function start(){setBusy(true);setError('');try{const response=await fetch(`/api/campaigns/${campaignId}/attempt`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinCode})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Could not start.');window.location.assign(`/campaigns/${campaignId}?attempt=${payload.attempt.attempt_id}`);}catch(e){setError(e instanceof Error?e.message:'Could not start.');}finally{setBusy(false);}}
++  async function start(){setBusy(true);setError('');try{const response=await fetch(`/api/campaigns/${campaignId}/attempt`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinCode})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Could not start.');trackAppwriteEvent('campaign_attempt_started',{join_method:joinCode?'code':'direct'});window.location.assign(`/campaigns/${campaignId}?attempt=${payload.attempt.attempt_id}`);}catch(e){setError(e instanceof Error?e.message:'Could not start.');}finally{setBusy(false);}}
+   return <div><button className="btn btn-primary" onClick={start} disabled={busy}>{busy?'Starting…':'Start campaign'}</button>{error&&<p className="error" role="alert">{error}</p>}</div>;
+ }
+--- a/app/campaigns/new/campaign-builder.tsx
++++ b/app/campaigns/new/campaign-builder.tsx
+@@ -6,6 +6,7 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { validateCampaignPayload } from '@/lib/contracts.mjs';
+ import { ErrorNotice } from '@/components/error-notice';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ 
+ type QuestionType = 'single_choice' | 'multiple_select' | 'true_false' | 'short_text';
+ type Option = { id: string; text: string };
+@@ -78,6 +79,11 @@
+       const payload = await response.json();
+       if (!response.ok) throw new Error(payload.error || 'Campaign could not be published.');
+       const campaign = payload.campaign;
++      trackAppwriteEvent('campaign_published', {
++        category: category.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
++        visibility,
++        question_count: questions.length,
++      });
+       window.location.assign(campaign.join_code ? `/campaigns/${campaign.id}?share=${encodeURIComponent(campaign.join_code)}` : `/campaigns/${campaign.id}`);
+     } catch (caught) { setError(caught instanceof Error?caught.message:'Campaign could not be published.'); }
+     finally { setBusy(false); }
+--- a/app/friends/friends-client.tsx
++++ b/app/friends/friends-client.tsx
+@@ -3,6 +3,7 @@
+ import { useCallback, useEffect, useState } from 'react';
+ import Link from 'next/link';
+ import { ErrorNotice } from '@/components/error-notice';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ type Profile={id:string,username:string,friend_id:string,display_name:string,bio:string};
+ type Data={profiles:Profile[],friendships:any[],followers:any[],requests:any[],friendProfiles:Profile[],requesterProfiles:Profile[]};
+ type FriendGroup={id:string,name:string,nexora_friend_group_members:{profile_id:string}[]};
+@@ -11,7 +12,7 @@
+  const load=useCallback(async(q:string,signal?:AbortSignal)=>{setLoading(true);setError('');try{const response=await fetch(`/api/friends?q=${encodeURIComponent(q)}`,{signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Could not load friends.');setData(payload);}catch(caught){if(caught instanceof Error&&caught.name==='AbortError')return;setError(caught instanceof Error?caught.message:'Could not load friends. Check your connection and try again.');}finally{if(!signal?.aborted)setLoading(false);}},[]);
+  useEffect(()=>{const controller=new AbortController();fetch('/api/friend-groups',{signal:controller.signal}).then(async r=>{const payload=await r.json();if(!r.ok)throw new Error(payload.error||'Friend lists could not be loaded.');setGroups(Array.isArray(payload.groups)?payload.groups:[]);}).catch(error=>{if(error.name!=='AbortError')setError('Friend lists could not be loaded. Check your connection and retry.');});void load('',controller.signal);return()=>controller.abort();},[load]);
+  async function createGroup(event:FormEvent<HTMLFormElement>){event.preventDefault();if(busy)return;setBusy('group');setError('');try{const response=await fetch('/api/friend-groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:groupName,memberIds:groupMembers})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Group could not be created.');const refresh=await fetch('/api/friend-groups');const result=await refresh.json();if(!refresh.ok||!Array.isArray(result.groups))throw new Error('The group was created, but the updated group list could not be loaded. Refresh to see it.');setGroups(result.groups);setGroupName('');setGroupMembers([]);}catch(e){setError(e instanceof Error?e.message:'Group could not be created.');}finally{setBusy('');}}
+- async function act(action:string,values:Record<string,string>){if(busy)return;setBusy(action+(values.targetId??values.requestId??''));setError('');try{const response=await fetch('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...values})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Action failed.');await load(query);}catch(e){setError(e instanceof Error?e.message:'Action failed.');}finally{setBusy('');}}
++ async function act(action:string,values:Record<string,string>){if(busy)return;setBusy(action+(values.targetId??values.requestId??''));setError('');try{const response=await fetch('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...values})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Action failed.');if(action==='request')trackAppwriteEvent('friend_request_sent');await load(query);}catch(e){setError(e instanceof Error?e.message:'Action failed.');}finally{setBusy('');}}
+  const incoming=data.requests;
+  return <div><div className="panel panel-pad"><span className="eyebrow">FIND YOUR PEOPLE</span><h2 className="display" style={{fontSize:30,margin:'8px 0'}}>Search by username or Friend ID.</h2><form onSubmit={e=>{e.preventDefault();void load(query);}} style={{display:'flex',gap:10,alignItems:'end'}}><div className="field" style={{flex:1,margin:0}}><label htmlFor="friend-search">Search profiles</label><input id="friend-search" className="input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="@username or Friend ID"/></div><button className="btn btn-primary" type="submit" disabled={loading}>Search</button></form></div>
+  {incoming.length>0&&<section style={{marginTop:30}}><h2 className="display" style={{fontSize:27}}>Friend requests</h2><div className="campaign-list">{incoming.map(item=><article className="campaign-row" key={item.id}><div><h3>Request from {data.requesterProfiles.find(profile=>profile.id===item.requester_id)?.display_name??item.requester_id}</h3><div className="campaign-meta"><span>Pending</span></div></div><div style={{display:'flex',gap:8}}><button className="btn btn-primary" onClick={()=>act('accept',{requestId:item.id})} disabled={Boolean(busy)}>Accept</button><button className="btn btn-secondary" onClick={()=>act('reject',{requestId:item.id})} disabled={Boolean(busy)}>Decline</button></div></article>)}</div></section>}
+--- a/app/join/join-form.tsx
++++ b/app/join/join-form.tsx
+@@ -2,6 +2,7 @@
+ import type { FormEvent } from 'react';
+ import { useRef, useState } from 'react';
+ import { ErrorNotice } from '@/components/error-notice';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ 
+ export function JoinForm({ initialCode = '', initialError = '' }: { initialCode?: string; initialError?: string }) {
+   const formRef = useRef<HTMLFormElement>(null);
+@@ -18,6 +19,7 @@
+       const response = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+       const payload = await response.json();
+       if (!response.ok) throw new Error(payload.error || 'Could not join.');
++      trackAppwriteEvent('campaign_joined', { join_method: 'code' });
+       window.location.assign(`/campaigns/${payload.result.campaign_id}?attempt=${payload.result.attempt_id}`);
+     } catch (caught) {
+       setError(caught instanceof Error ? caught.message : 'Could not join. Check your connection and try again.');
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -7,6 +7,7 @@
+ import { SiteHeader } from '@/components/site-header';
+ import { SiteFooter } from '@/components/site-footer';
+ import { JsonLd } from '@/components/json-ld';
++import { AppwriteAnalytics } from '@/components/appwrite-analytics';
+ import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/site';
+ import { createSupabaseServerClient } from '@/lib/supabase/server';
+ 
+@@ -104,10 +105,12 @@
+ 
+   const supabaseOrigin = getSupabaseOrigin();
+   if (supabaseOrigin) preconnect(supabaseOrigin, { crossOrigin: 'anonymous' });
++  preconnect('https://sgp.cloud.appwrite.io', { crossOrigin: 'anonymous' });
+ 
+   return (
+     <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
+       <body>
++        <AppwriteAnalytics />
+         <JsonLd data={structuredData} />
+         <LanguageProvider>
+           <div className="app-shell">
+--- a/app/messages/chat-panel.tsx
++++ b/app/messages/chat-panel.tsx
+@@ -4,6 +4,7 @@
+ import { ReportButton } from '@/components/report-button';
+ import {useEffect,useRef,useState} from 'react';
+ import {createSupabaseBrowserClient} from '@/lib/supabase/browser';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ 
+ type ChatMessage={id:string,body:string,message_type:string,sender_id:string,created_at:string,edited_at:string|null,deleted_at:string|null,pinned_at:string|null,reply_to_id:string|null,profiles?:{display_name:string,username:string}|null,reply?:{body:string,sender_id:string}|null,message_attachments?:{file_id:string,bucket_id:string,file_name:string,mime_type:string,byte_size:number}[]};
+ export function ChatPanel({conversationId,userId,title,showOnlineStatus,showReadReceipts,onConversationChange}:{conversationId:string,userId:string,title:string,showOnlineStatus:boolean,showReadReceipts:boolean,onConversationChange:(id:string)=>void}){
+@@ -35,8 +36,8 @@
+   setup();
+   return()=>{active=false;if(channel) getSupabase().removeChannel(channel);channelRef.current=null;if(typingTimerRef.current!==null)window.clearTimeout(typingTimerRef.current);if(recorderRef.current?.state==='recording')recorderRef.current.stop();};
+  },[conversationId,userId,showOnlineStatus,showReadReceipts]);
+- async function send(){if(!body.trim()||busy)return;const text=body.trim();if(Array.from(text).length>10000){setError('Messages must be 10,000 characters or fewer.');return;}setBusy(true);setError('');setBody('');try{const {error:sendError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:text,message_type:'text',reply_to_id:reply?.id??null});if(sendError){setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}else setReply(null);}catch{setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}finally{setBusy(false);}}
+- async function uploadFile(file:File){if(!file.size){setError('Choose a file that is not empty.');return;}if(file.size>20*1024*1024){setError('Files must be 20 MB or smaller.');return;}setBusy(true);setError('');try{const form=new FormData();form.set('file',file);form.set('conversationId',conversationId);const upload=await fetch('/api/appwrite/upload',{method:'POST',body:form});const fileData=await upload.json();if(!upload.ok)throw new Error(fileData.error||'Upload failed.');const type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'voice':'file';if(!['image','video','voice','file'].includes(type))throw new Error('This attachment type is not supported.');const {data:message,error:messageError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:'',message_type:type,reply_to_id:reply?.id??null}).select('id').single();if(messageError)throw new Error('The message attachment could not be prepared. Try uploading the file again.');const {error:attachError}=await getSupabase().from('nexora_message_attachments').insert({message_id:message.id,provider:'appwrite',bucket_id:fileData.bucketId,file_id:fileData.fileId,file_name:fileData.fileName,mime_type:fileData.mimeType,byte_size:fileData.byteSize});if(attachError)throw new Error('The attachment could not be linked to your message. Try again.');setReply(null);await loadMessages();}catch(e){setError(e instanceof Error && !/violates|constraint|postgres|supabase/i.test(e.message)?e.message:'File upload could not be completed. Check your connection and try again.');}finally{setBusy(false);}}
++ async function send(){if(!body.trim()||busy)return;const text=body.trim();if(Array.from(text).length>10000){setError('Messages must be 10,000 characters or fewer.');return;}setBusy(true);setError('');setBody('');try{const {error:sendError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:text,message_type:'text',reply_to_id:reply?.id??null});if(sendError){setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}else{trackAppwriteEvent('message_sent',{message_type:'text'});setReply(null);}}catch{setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}finally{setBusy(false);}}
++ async function uploadFile(file:File){if(!file.size){setError('Choose a file that is not empty.');return;}if(file.size>20*1024*1024){setError('Files must be 20 MB or smaller.');return;}setBusy(true);setError('');try{const form=new FormData();form.set('file',file);form.set('conversationId',conversationId);const upload=await fetch('/api/appwrite/upload',{method:'POST',body:form});const fileData=await upload.json();if(!upload.ok)throw new Error(fileData.error||'Upload failed.');const type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'voice':'file';if(!['image','video','voice','file'].includes(type))throw new Error('This attachment type is not supported.');const {data:message,error:messageError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:'',message_type:type,reply_to_id:reply?.id??null}).select('id').single();if(messageError)throw new Error('The message attachment could not be prepared. Try uploading the file again.');const {error:attachError}=await getSupabase().from('nexora_message_attachments').insert({message_id:message.id,provider:'appwrite',bucket_id:fileData.bucketId,file_id:fileData.fileId,file_name:fileData.fileName,mime_type:fileData.mimeType,byte_size:fileData.byteSize});if(attachError)throw new Error('The attachment could not be linked to your message. Try again.');trackAppwriteEvent('message_attachment_sent',{attachment_type:type});setReply(null);await loadMessages();}catch(e){setError(e instanceof Error && !/violates|constraint|postgres|supabase/i.test(e.message)?e.message:'File upload could not be completed. Check your connection and try again.');}finally{setBusy(false);}}
+  async function toggleVoiceRecording(){if(recording){recorderRef.current?.stop();setRecording(false);return;}try{if(!navigator.mediaDevices?.getUserMedia||!('MediaRecorder' in window)){setError('Voice notes are not supported by this browser.');return;}const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);chunksRef.current=[];recorder.ondataavailable=event=>{if(event.data.size)chunksRef.current.push(event.data);};recorder.onstop=()=>{const blob=new Blob(chunksRef.current,{type:recorder.mimeType||'audio/webm'});const file=new File([blob],`voice-note-${Date.now()}.webm`,{type:blob.type||'audio/webm'});stream.getTracks().forEach(track=>track.stop());recorderRef.current=null;if(file.size)uploadFile(file);};recorderRef.current=recorder;recorder.start();setRecording(true);}catch(e){const name=e instanceof DOMException?e.name:'';setError(name==='NotAllowedError'?'Allow microphone access in your browser to record a voice note.':'A voice note could not be started. Check microphone access and try again.');}}
+  async function reactTo(message:ChatMessage,reaction:string){if(typeof reaction!=='string'||reaction.length<1||reaction.length>32){setError('That reaction is not supported.');return;}try{const {data:existing,error:findError}=await getSupabase().from('nexora_message_reactions').select('message_id').eq('message_id',message.id).eq('profile_id',userId).eq('reaction',reaction).maybeSingle();if(findError)throw findError;const result=existing?await getSupabase().from('nexora_message_reactions').delete().eq('message_id',message.id).eq('profile_id',userId).eq('reaction',reaction):await getSupabase().from('nexora_message_reactions').insert({message_id:message.id,profile_id:userId,reaction});if(result.error)throw result.error;await loadMessages(search);}catch{setError('Reaction could not be saved. Try again.');}}
+  async function edit(message:ChatMessage){const next=window.prompt('Edit message',message.body);if(next===null||!next.trim())return;const {error:e}=await getSupabase().from('nexora_messages').update({body:next.trim(),edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',userId);if(e)setError('Message could not be updated. Refresh the conversation and try again.');}
+--- a/app/onboarding/onboarding-form.tsx
++++ b/app/onboarding/onboarding-form.tsx
+@@ -3,6 +3,7 @@
+ import { useRef, useState } from 'react';
+ import { validateProfileBasics } from '@/lib/contracts.mjs';
+ import { ErrorNotice } from '@/components/error-notice';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ 
+ export function OnboardingForm({ defaults }: { defaults: { username: string; displayName: string; locale: string } }) {
+   const formRef = useRef<HTMLFormElement>(null);
+@@ -49,6 +50,7 @@
+       });
+       const payload = await response.json();
+       if (!response.ok) throw new Error(payload.error || 'Profile could not be saved. Please try again.');
++      trackAppwriteEvent('signup_completed', { locale });
+       window.localStorage.setItem('nexora-locale', locale);
+       window.location.assign('/dashboard');
+     } catch (caught) {
+--- a/app/privacy/page.tsx
++++ b/app/privacy/page.tsx
+@@ -35,6 +35,8 @@
+     paragraphs: [
+       'Nexora uses Supabase for authentication and its application database, Appwrite for media storage, and Vercel to host and deliver the web application. Google is involved when you choose Google sign-in. These providers may process account, request, device, network or diagnostic information as needed to provide their services and under their own terms and privacy documentation.',
+       'The app may send information to these providers to authenticate you, save your profile, deliver messages, retrieve permitted media, operate campaigns, and protect the service. We do not control the providers’ independent systems or their retention practices.',
++      'Nexora also uses Appwrite Analytics on the production website to understand site visits and feature usage. It automatically records page views, outbound-link clicks, file downloads, scroll depth and engagement time. Nexora may also send event names for completed onboarding, campaign publication and participation, friend requests, messages, attachments and profile updates. Event properties are limited to non-identifying details such as action type, locale, campaign category, visibility and question count; Nexora does not send message contents, names, email addresses, phone numbers or account identifiers in these analytics events.',
++      'Appwrite Analytics works without cookies: it does not set analytics cookies or write visitor identifiers to browser storage. Appwrite does not store IP addresses with analytics events, but processes an IP address briefly to derive approximate country, region and city, apply rate limits and calculate a daily rotating anonymous visitor hash. Analytics events can include the event name and time, page hostname and path, referrer, approximate location, browser and device details, viewport-derived screen-size category, and reported scroll depth and engagement time. The Nexora analytics property has “Identify signed-in users” off, so these browser events are not intentionally linked to Nexora account IDs. Browser Do Not Track is respected by default; when it is enabled, the Appwrite Web SDK sends no analytics events for that visit.',
+     ],
+   },
+   {
+--- a/app/profile/edit/profile-edit-form.tsx
++++ b/app/profile/edit/profile-edit-form.tsx
+@@ -4,6 +4,7 @@
+ import { useEffect, useRef, useState } from 'react';
+ import { validateProfileBasics } from '@/lib/contracts.mjs';
+ import { ErrorNotice } from '@/components/error-notice';
++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
+ 
+ type ProfileEditDefaults = {
+   username: string;
+@@ -67,6 +68,7 @@
+       });
+       const payload = await response.json();
+       if (!response.ok) throw new Error(payload.error || 'Profile update failed. Please try again.');
++      trackAppwriteEvent('profile_updated', { locale });
+ 
+       if (coverFile) {
+         const formData = new FormData();
+@@ -77,6 +79,7 @@
+           setError(`Your profile details were saved, but the cover image was not changed. ${coverPayload.error || 'Choose another image and retry.'}`);
+           return;
+         }
++        trackAppwriteEvent('profile_cover_uploaded');
+       }
+ 
+       window.localStorage.setItem('nexora-locale', locale);
+--- /dev/null
++++ b/components/appwrite-analytics.tsx
+@@ -0,0 +1,13 @@
++'use client';
++
++import { useEffect } from 'react';
++import { startAppwriteAnalytics } from '@/lib/appwrite/analytics';
++
++/** Root-level client bootstrap. The module singleton guards React Strict Mode re-mounts. */
++export function AppwriteAnalytics() {
++  useEffect(() => {
++    startAppwriteAnalytics();
++  }, []);
++
++  return null;
++}
+--- /dev/null
++++ b/docs/ANALYTICS_SETUP.md
+@@ -0,0 +1,64 @@
++# Nexora Appwrite Analytics
++
++## Configuration verified in Appwrite
++
++- Endpoint: `https://sgp.cloud.appwrite.io/v1`
++- Project: `69f4c0c3002facef0299`
++- Analytics property: `Nexora` (`6b1a09910015016ca6c5`)
++- Registered Web platform hostname: `nexora-xi-pied.vercel.app`
++- Property: enabled; Web type; `identifyUsers` is disabled.
++
++The project already had an Appwrite server-side media integration implemented through authenticated REST calls. It did not have a browser SDK `Client` instance to reuse. Analytics therefore uses one lazy, module-scoped Web SDK client, separate from the server-only media API-key integration. No Appwrite API key is included in browser code.
++
++## Installation and startup
++
++`appwrite` is pinned to `30.0.0` in `package.json`. `AppwriteAnalytics` is mounted once from the root `app/layout.tsx` and calls `startAppwriteAnalytics()` in a browser `useEffect`. The analytics helper:
++
++1. Runs only on the exact production hostname `nexora-xi-pied.vercel.app` (hostname matching is case-insensitive).
++2. Creates one Web SDK `Client`, one `Analytics` service and one `Tracking` instance per browser page lifetime.
++3. Calls `tracking.start()` once. The SDK automatically tracks `pageview`, `outbound_link`, `scroll_depth` and `engagement_time`, including history-based Next.js App Router route changes.
++4. Calls `tracking.enableAutoDownloadTracking()` once to enable `file_download` events.
++5. Leaves Appwrite's default Do Not Track behavior enabled. It does not set `respectDoNotTrack: false`.
++
++Manual `pageview()` calls are intentionally not added: Appwrite's Web SDK already observes History API navigation and Next.js route changes. Manually firing another pageview would risk double-counting route views.
++
++## Nexora product events
++
++Custom events use lower-case snake_case names and are fired only after the associated operation succeeds.
++
++| Event | Successful action | Properties |
++|---|---|---|
++| `signup_completed` | Profile onboarding save | `locale` |
++| `campaign_published` | Campaign publication | `category`, `visibility`, `question_count` |
++| `campaign_joined` | Join-by-code flow | `join_method` |
++| `campaign_attempt_started` | Attempt creation | `join_method` |
++| `campaign_attempt_submitted` | Attempt submission | `auto_submitted` |
++| `friend_request_sent` | Friend request created | none |
++| `message_sent` | Text message inserted | `message_type` |
++| `message_attachment_sent` | Attachment and message records created | `attachment_type` |
++| `profile_updated` | Profile update saved | `locale` |
++| `profile_cover_uploaded` | Profile cover upload attached | none |
++
++There is no purchase event because Nexora does not currently have a purchase or payment flow. Do not invent a revenue event until a real payment action exists.
++
++Analytics properties intentionally avoid direct identifiers and user-generated content. Do not add account IDs, display names, email addresses, phone numbers, message bodies, campaign IDs, question text or uploaded file names to event properties. Keep event properties aggregate and non-sensitive.
++
++## Privacy behavior
++
++- Appwrite Analytics does not set cookies or write visitor IDs to local/session storage.
++- Appwrite uses an IP address transiently for approximate geolocation, rate limiting and anonymous visitor-hash calculation, but does not store the IP address with the event. Avoid describing this as “no IP processing”.
++- Browser Do Not Track is respected by default. Do not opt out by setting `respectDoNotTrack: false`.
++- The Nexora Analytics property has `identifyUsers: false`; browser analytics are not intentionally linked to Nexora account IDs.
++- The privacy policy at `/privacy` describes the analytics events and data processing.
++
++## Appwrite-origin setup read-back
++
++The Appwrite project was read back on 10 December 2026. It contains the enabled Web analytics property with the exact property ID above and a Web platform registered for `nexora-xi-pied.vercel.app`. The property `allowedOrigins` was tightened from `[*]` to the single production origin `https://nexora-xi-pied.vercel.app` and read back successfully.
++
++## Deployment and first event
++
++No new Vercel deployment is created merely by adding source code. Deploy this source to the Vercel project, wait for the deployment to become `READY`, then open `https://nexora-xi-pied.vercel.app/` in a normal browser with Do Not Track turned off. Appwrite intentionally does not record automated Playwright/Puppeteer/Selenium test traffic.
++
++After opening the deployed app, check the Appwrite Analytics property dashboard or call `analytics_list_metrics` for property `6b1a09910015016ca6c5`. A first event is only confirmed when Appwrite reports it; a successful page response alone is not evidence that Analytics received it. Browser extensions or CSP/network blocking can also prevent delivery.
++
++No Appwrite server API key or Vercel environment variable is required for this browser tracking integration. The existing server-only media API key remains separate and must never be exposed to the browser.
+--- /dev/null
++++ b/docs/audits/NEXORA_V7_1_APPWRITE_ANALYTICS.md
+@@ -0,0 +1,55 @@
++# Nexora V7.1 — Appwrite Analytics implementation report
++
++Date: 10 December 2026
++Production hostname: `nexora-xi-pied.vercel.app`
++
++## Integration
++
++- Added the pinned Appwrite Web SDK dependency `appwrite@30.0.0`.
++- Added `lib/appwrite/analytics.ts`, which lazily creates one browser `Client`, one `Analytics` service and one `Tracking` instance for the page lifetime.
++- Added `components/appwrite-analytics.tsx` and mounted it once in the root layout. The module-level guard prevents duplicate starts during React Strict Mode re-mounts.
++- Tracking is hostname-gated to the exact Nexora production hostname; local development and unrelated preview domains do not send to this property.
++- The SDK's automatic events include `pageview`, `outbound_link`, `scroll_depth` and `engagement_time`; automatic download tracking is explicitly enabled for `file_download`.
++- No manual pageview call was added because the Appwrite Web SDK observes History API navigation, including the Next.js App Router. An additional manual call would risk duplicate pageviews.
++- Default Do Not Track handling remains enabled. No opt-out flag is passed.
++- Analytics uses a public browser project ID and property ID only. No Appwrite server API key is exposed in browser code. The existing Appwrite media integration remains server-side.
++
++## Custom product events
++
++Events use snake_case names and non-identifying properties only:
++
++| Event | Trigger |
++| --- | --- |
++| `signup_completed` | onboarding profile is saved successfully |
++| `campaign_published` | a campaign is published successfully |
++| `campaign_joined` | a code-based campaign join succeeds |
++| `campaign_attempt_started` | a campaign attempt is created successfully |
++| `campaign_attempt_submitted` | an attempt submission succeeds |
++| `friend_request_sent` | a friend request action succeeds |
++| `message_sent` | a text message insert succeeds |
++| `message_attachment_sent` | an attachment and message are linked successfully |
++| `profile_updated` | profile save succeeds |
++| `profile_cover_uploaded` | profile cover update succeeds |
++
++Nexora does not currently have a purchase/payment flow, so no purchase/conversion event was invented. Event properties deliberately exclude account identifiers, names, emails, phone numbers, message bodies, campaign IDs, question content and file names.
++
++## Appwrite console configuration verified
++
++Project `69f4c0c3002facef0299` was read back through the Appwrite integration. Property `6b1a09910015016ca6c5` is named `Nexora`, enabled, type `web`, and has `identifyUsers: false`. The registered Web platform hostname is `nexora-xi-pied.vercel.app`. The property's origin allow-list was narrowed from wildcard to the single origin `https://nexora-xi-pied.vercel.app` and read back successfully.
++
++## Privacy policy
++
++`/privacy` now describes the analytics provider, automatic/custom events, data categories, default DNT behavior, the absence of analytics cookies/browser storage, and the fact that Appwrite transiently processes IP addresses for coarse geolocation/rate limiting/anonymous visitor hashing but does not store IP addresses with analytics events. Signed-in user identification remains disabled for this property.
++
++## Validation
++
++- `node --test tests/*.test.mjs`: 59 passed, 0 failed.
++- `node --test tests/appwrite-analytics.test.mjs`: 4 passed, 0 failed.
++- TypeScript transpile syntax pass: 87 TS/TSX files, 0 syntax diagnostics. This is not semantic type checking.
++- The npm registry timed out during dependency installation. Therefore a full Next.js build, semantic `tsc --noEmit`, ESLint and Playwright E2E did not run in this environment.
++
++## Deployment and first-event status
++
++The V7 base source is live on Vercel production deployment `dpl_ADxmVZAzXKGfWq1Qnn5v86pnM7Z2` and its alias `https://nexora-xi-pied.vercel.app` returns the V7 SEO homepage. The deployed source inventory does not yet include the V7.1 Appwrite dependency/bootstrap; the V7.1 source change must be deployed separately before it can emit an event.
++
++A Vercel HTML fetch is not a JavaScript browser session and does not execute the Appwrite Web SDK. The Appwrite metrics/read-back still show no first event. Once V7.1 is deployed and `READY`, open the site in a normal browser with Do Not Track disabled. Appwrite intentionally filters automated browser testing traffic. Confirm a `pageview` in the property dashboard/metrics before declaring first-event success.
+--- /dev/null
++++ b/docs/audits/V7_TO_V7_1_APPWRITE_ANALYTICS.patch
+@@ -0,0 +1,603 @@
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/BUILD_STATUS.md /mnt/data/jj-project/nexora-project-v7/BUILD_STATUS.md
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/BUILD_STATUS.md	2026-12-10 01:55:08.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/BUILD_STATUS.md	2026-12-10 02:16:22.983209967 +0000
++@@ -25,7 +25,7 @@
++ 
++ - `node --test tests/*.test.mjs`: **55 passed, 0 failed**.
++ - SEO-specific test file: **8 passed, 0 failed**.
++-- Global TypeScript 5.8.3 syntax transpilation: **85 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only; semantic typecheck not run).
+++- Global TypeScript 5.8.3 syntax transpilation: **87 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only; semantic typecheck not run).
++ - Both user-uploaded archives passed ZIP integrity tests; 145 project files and 9 PageSpeed images were inventoried/reviewed.
++ - PNG icon dimensions/signatures and OG image dimensions were verified.
++ - Source scan found no listed placeholder strings, `transition: all`, very high z-index values, `dangerouslySetInnerHTML`, or direct backend `error.message` presentation in application source.
++@@ -40,3 +40,16 @@
++ ## Deployment status
++ 
++ **V7 is not deployed.** The release archive contains source only. The live Vercel project remains on its previous deployment until V7 is uploaded/deployed and reports READY. See `DEPLOYMENT.md` and `docs/SEO_INDEXING_GUIDE.md`.
+++
+++
+++## V7.1 — Appwrite Analytics (10 December 2026)
+++
+++- Added `appwrite@30.0.0` Web SDK and a root browser-only analytics bootstrap.
+++- Reuses a single module-scoped Web SDK Client and Tracking instance; the existing media integration remains server-side REST and its secret key is never exposed.
+++- Configured tracking ID `6b1a09910015016ca6c5` on project `69f4c0c3002facef0299`, production hostname `nexora-xi-pied.vercel.app`.
+++- Enabled automatic pageviews, outbound links, scroll depth, engagement time and file downloads.
+++- Added product events after successful onboarding, campaign, friendship, messaging and profile operations.
+++- Kept Appwrite's default Do Not Track behavior; added analytics disclosure to `/privacy`.
+++- Appwrite dashboard read-back verified the property is enabled, the matching Web platform hostname is registered, and Identify signed-in users is off.
+++- `npm test`: 59/59 tests passing after V7.1 integration.
+++- Full `next build`, semantic TypeScript, ESLint and browser first-event verification remain pending because npm dependency installation is not available in this workspace. V7.1 is source-only until a Vercel deployment is created and confirmed READY.
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/DEPLOYMENT.md /mnt/data/jj-project/nexora-project-v7/DEPLOYMENT.md
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/DEPLOYMENT.md	2026-12-10 01:55:08.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/DEPLOYMENT.md	2026-12-10 02:14:25.089342917 +0000
++@@ -20,6 +20,24 @@
++ 
++ The first three variables have been set and verified on the Vercel project. Appwrite values/key are not confirmed on Vercel. Do not paste the secret into source or project docs. Use a Sensitive environment value and rotate the key if it has been exposed previously.
++ 
+++
+++## Appwrite Analytics — V7.1
+++
+++- Web SDK dependency: `appwrite@30.0.0`.
+++- Analytics endpoint: `https://sgp.cloud.appwrite.io/v1`.
+++- Project ID: `69f4c0c3002facef0299`.
+++- Enabled Web property: `Nexora` / `6b1a09910015016ca6c5`.
+++- Registered browser platform: `nexora-xi-pied.vercel.app`.
+++- Tracker bootstrap: root-level `AppwriteAnalytics` component; one module-scoped browser client and `Tracking` instance.
+++- Automatic events: `pageview`, `outbound_link`, `scroll_depth`, `engagement_time`, and explicitly enabled `file_download`.
+++- App-specific events: `signup_completed`, `campaign_published`, `campaign_joined`, `campaign_attempt_started`, `campaign_attempt_submitted`, `friend_request_sent`, `message_sent`, `message_attachment_sent`, `profile_updated`, and `profile_cover_uploaded`.
+++- Default Do Not Track behavior is retained. Analytics is hostname-gated to the exact production host. No Appwrite server API key is shipped to the browser.
+++- Privacy disclosure added to `/privacy`. Property read-back confirmed `identifyUsers: false`.
+++
+++No Vercel environment variable is needed for browser Analytics. The server-only Appwrite media variables remain separate. After deployment, open the production homepage in a normal browser (not Playwright) with Do Not Track disabled and check the Appwrite property dashboard for the first `pageview`. A source change is not live until Vercel deploys it; verify the deployment is `READY` first.
+++
+++See `docs/ANALYTICS_SETUP.md` for implementation, event semantics, property read-back and verification steps.
+++
++ ## Supabase Auth redirect settings
++ 
++ Set Authentication → URL Configuration:
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/README.md /mnt/data/jj-project/nexora-project-v7/README.md
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/README.md	2026-12-10 01:55:08.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/README.md	2026-12-10 02:16:22.982844282 +0000
++@@ -1,4 +1,4 @@
++-# Nexora — V7 SEO and discovery release
+++# Nexora — V7.1 Analytics + SEO discovery release
++ 
++ Nexora is a social quiz/campaign platform built with Next.js App Router, React, Supabase Auth/Postgres/Realtime and Appwrite media storage.
++ 
++@@ -9,7 +9,7 @@
++ - Runtime: Node.js 22.x
++ - Build: `npm run build`
++ - Unit/contract tests: `npm test`
++-- **V7 is a source-only release. It has not been deployed to Vercel.** Do not treat the live site as updated until a new deployment reports `READY` and its routes are verified.
+++- **V7.1 is a source-only release. It has not been deployed to Vercel.** Do not treat analytics, SEO, or app changes as live until a new deployment reports `READY` and its routes are verified.
++ 
++ ## V7 changes
++ 
++@@ -21,6 +21,15 @@
++ - Added exact 192×192 and 512×512 app icons and 1200×630 share art using existing Nexora artwork. No new AI image was generated.
++ - Existing support, privacy, terms, profile expansion, authentication and backend contracts remain part of the source baseline.
++ 
+++## Appwrite Analytics (V7.1)
+++
+++- Uses `appwrite@30.0.0` with property ID `6b1a09910015016ca6c5` in project `69f4c0c3002facef0299`.
+++- The browser tracker starts once from the root app layout on `nexora-xi-pied.vercel.app` only.
+++- Automatic events: pageviews, outbound links, downloads, scroll depth and engagement time.
+++- Custom events cover onboarding completion, campaign publication and participation, friend requests, messages, attachments and profile updates.
+++- Do Not Track stays enabled; there is no Appwrite API key in the browser bundle. The existing media API key remains server-only.
+++- See `docs/ANALYTICS_SETUP.md` and `/privacy` for the event catalogue and disclosure.
+++
++ ## Local setup
++ 
++ 1. Copy `.env.example` to `.env.local` and provide `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_APP_URL`.
++@@ -35,9 +44,9 @@
++ 
++ ## Verification in this workspace
++ 
++-- Node test suite: 55/55 passed.
+++- Node test suite: 59/59 passed.
++ - SEO indexing tests: 8/8 passed.
++-- TypeScript 5.8.3 syntax-transpilation pass: 85 TS/TSX files, 0 syntax diagnostics (not a semantic typecheck).
++-- Full Next build, semantic typecheck, ESLint, browser E2E and fresh PageSpeed tests remain pending because npm registry access timed out and project dependencies could not be installed in this workspace.
+++- TypeScript 5.8.3 syntax-transpilation pass: 87 TS/TSX files, 0 syntax diagnostics (not a semantic typecheck).
+++- Full Next build, semantic typecheck, ESLint, browser E2E, first-event confirmation and fresh PageSpeed tests remain pending because npm registry access timed out and project dependencies could not be installed in this workspace.
++ 
++-See `BUILD_STATUS.md`, `TEST_RESULTS.md`, `DEPLOYMENT.md`, `ASSETS.md`, `docs/SEO_INDEXING_GUIDE.md` and `docs/audits/NEXORA_V7_COMPLETE_REVIEW.md`.
+++See `BUILD_STATUS.md`, `TEST_RESULTS.md`, `DEPLOYMENT.md`, `ASSETS.md`, `docs/ANALYTICS_SETUP.md`, `docs/SEO_INDEXING_GUIDE.md` and `docs/audits/NEXORA_V7_COMPLETE_REVIEW.md`.
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/TEST_RESULTS.md /mnt/data/jj-project/nexora-project-v7/TEST_RESULTS.md
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/TEST_RESULTS.md	2026-12-10 01:55:08.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/TEST_RESULTS.md	2026-12-10 02:16:22.983295693 +0000
++@@ -1,32 +1,22 @@
++-# Nexora V7 verification report
+++# Nexora V7.1 verification report
++ 
++ Date: 10 December 2026
++ 
++ ## Fresh checks executed
++ 
++-- `node --test tests/*.test.mjs`: **55 passed, 0 failed**.
++-- `node --test tests/seo-indexing.test.mjs`: **8 passed, 0 failed**.
++-- TypeScript 5.8.3 `transpileModule` syntax pass: **85 `.ts`/`.tsx` files, 0 syntax diagnostics** (syntax-only, not semantic type checking). This does not perform semantic type checking.
++-- Uploaded `jj-project.zip` and `bugs.zip`: `unzip -t` reports no compressed-data errors. The project ZIP contains 145 files; the bug ZIP contains 9 PageSpeed screenshots.
++-- New PWA icons: PNG signature verified and dimensions checked at 192×192 and 512×512.
++-- OG card: JPEG 1200×630; existing hero image remains WebP 1672×941, approximately 180 KB.
++-- Source scan: no `transition: all`, z-index values with four or more digits, `dangerouslySetInnerHTML`, specified placeholder strings, or direct raw backend `error.message` JSX leak pattern in app/components/lib.
++-- `.github`, `.env`, `.env.local`, `.vercel`, `node_modules`, `.next`, coverage and Playwright reports are excluded from the V7 release ZIP.
++-
++-## New regression checks
++-
++-- Public-only sitemap; private routes in robots exclusions.
++-- Image sitemap and RSS feed route declarations.
++-- Canonical metadata, six topic guide static params, OG/Twitter cards and installable icon sizes.
++-- Private-route `X-Robots-Tag` handling.
++-- Hero `preload` and no GSAP-only hidden-first content.
++-- JSON-LD output escaping, nonce propagation and strict nonce-based script CSP.
+++- `node --test tests/*.test.mjs`: **59 passed, 0 failed**.
+++- `node --test tests/appwrite-analytics.test.mjs`: **4 passed, 0 failed**.
+++- Appwrite Analytics regression coverage checks the exact SDK pin, project/property/domain configuration, root-only startup, one module-scoped client and tracker, default Do Not Track behavior, absence of the media API key in browser code, product event hooks after successful writes, and the privacy disclosure.
+++- TypeScript 5.9.3 syntax transpilation: **87 `.ts`/`.tsx` source files, 0 syntax diagnostics** (syntax-only; semantic typecheck not run).
+++- Existing V7 checks remain in the full suite: routes/auth, profile contracts, campaign grading, RLS/security, privacy/terms, SEO/sitemap/robots, icons/assets, CSP and deployment configuration.
+++- Appwrite project read-back: enabled Web property `Nexora` / `6b1a09910015016ca6c5`, exact Web platform hostname `nexora-xi-pied.vercel.app`, `identifyUsers: false`. The property currently reports `allowedOrigins: ["*"]`.
+++- ZIP/project assets verified during V7 review; V7.1 source changes do not introduce new binary assets.
++ 
++ ## Not verified
++ 
++-- Online `npm install` timed out and offline install failed `ENOTCACHED` because the dependency metadata for `@playwright/test` was not cached.
++-- `next build`, project semantic `tsc --noEmit`, ESLint and Playwright E2E were not run.
++-- No new Lighthouse/PageSpeed result or browser screenshot was captured after changes.
++-- V7 is not deployed, so Search Console indexing and live HTTP status of new routes are pending.
+++- `npm install --ignore-scripts --no-audit --no-fund --fetch-retries=0 --fetch-timeout=10000` timed out in this workspace. `node_modules` is absent and no lockfile was generated.
+++- Therefore `next build`, semantic project `tsc --noEmit`, ESLint, and browser E2E were not run.
+++- No live browser SDK event was recorded. The current Vercel production deployment is still the previously deployed source, which does not contain the V7.1 analytics bootstrap. Opening that live page returned HTTP 200, but Appwrite's analytics metrics remained at zero (visitors, sessions, pageviews and events).
+++- First-event verification requires deploying V7.1 to Vercel, confirming deployment state `READY`, then opening the production URL in a normal browser with Do Not Track disabled. Appwrite ignores automated test browser traffic.
++ 
++-No build, deployment, indexing, ranking or visual QA result is claimed beyond the checks above.
+++No build, deployment, or first-event success is claimed beyond the checks above.
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/campaigns/[id]/components/campaign-player.tsx /mnt/data/jj-project/nexora-project-v7/app/campaigns/[id]/components/campaign-player.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/campaigns/[id]/components/campaign-player.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/campaigns/[id]/components/campaign-player.tsx	2026-12-10 02:12:31.576207909 +0000
++@@ -1,6 +1,7 @@
++ 'use client';
++ import {useEffect,useMemo,useRef,useState} from 'react';
++ import {createSupabaseBrowserClient} from '@/lib/supabase/browser';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ 
++ type Option={id:string,text:string};
++ type Question={id:string,prompt:string,question_type:'single_choice'|'multiple_select'|'true_false'|'short_text',options:Option[],points:number,position:number};
++@@ -27,6 +28,7 @@
++    }
++    const response=await fetch(`/api/campaigns/${attempt.id}/submit`,{method:'POST'});const payload=await response.json();
++    if(!response.ok)throw new Error(payload.error||'Submission failed.');
+++   trackAppwriteEvent('campaign_attempt_submitted',{auto_submitted:autoSubmit});
++    setResult(payload.result);setSubmitting(false);
++    if(payload.result?.result_released&&resultMode==='full_review'){const reviewResponse=await fetch(`/api/campaigns/${campaignId}/review?attempt=${attempt.id}`);const reviewPayload=await reviewResponse.json();if(reviewResponse.ok&&Array.isArray(reviewPayload.review))setReview(reviewPayload.review);}if(payload.result?.result_released&&resultMode==='leaderboard'){const leaderboardResponse=await fetch(`/api/campaigns/${campaignId}/leaderboard`);const leaderboardPayload=await leaderboardResponse.json();if(leaderboardResponse.ok&&Array.isArray(leaderboardPayload.leaderboard))setLeaderboard(leaderboardPayload.leaderboard);}
++   }catch(e){submitted.current=false;setSubmitting(false);setError(e instanceof Error?e.message:'Submission failed.');}
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/campaigns/[id]/components/start-attempt.tsx /mnt/data/jj-project/nexora-project-v7/app/campaigns/[id]/components/start-attempt.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/campaigns/[id]/components/start-attempt.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/campaigns/[id]/components/start-attempt.tsx	2026-12-10 02:12:30.575593402 +0000
++@@ -1,7 +1,8 @@
++ 'use client';
++ import { useState } from 'react';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ export function StartAttempt({campaignId,joinCode}:{campaignId:string,joinCode?:string}){
++   const [busy,setBusy]=useState(false);const [error,setError]=useState('');
++-  async function start(){setBusy(true);setError('');try{const response=await fetch(`/api/campaigns/${campaignId}/attempt`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinCode})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Could not start.');window.location.assign(`/campaigns/${campaignId}?attempt=${payload.attempt.attempt_id}`);}catch(e){setError(e instanceof Error?e.message:'Could not start.');}finally{setBusy(false);}}
+++  async function start(){setBusy(true);setError('');try{const response=await fetch(`/api/campaigns/${campaignId}/attempt`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joinCode})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Could not start.');trackAppwriteEvent('campaign_attempt_started',{join_method:joinCode?'code':'direct'});window.location.assign(`/campaigns/${campaignId}?attempt=${payload.attempt.attempt_id}`);}catch(e){setError(e instanceof Error?e.message:'Could not start.');}finally{setBusy(false);}}
++   return <div><button className="btn btn-primary" onClick={start} disabled={busy}>{busy?'Starting…':'Start campaign'}</button>{error&&<p className="error" role="alert">{error}</p>}</div>;
++ }
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/campaigns/new/campaign-builder.tsx /mnt/data/jj-project/nexora-project-v7/app/campaigns/new/campaign-builder.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/campaigns/new/campaign-builder.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/campaigns/new/campaign-builder.tsx	2026-12-10 02:12:28.288897136 +0000
++@@ -6,6 +6,7 @@
++ import { useEffect, useRef, useState } from 'react';
++ import { validateCampaignPayload } from '@/lib/contracts.mjs';
++ import { ErrorNotice } from '@/components/error-notice';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ 
++ type QuestionType = 'single_choice' | 'multiple_select' | 'true_false' | 'short_text';
++ type Option = { id: string; text: string };
++@@ -78,6 +79,11 @@
++       const payload = await response.json();
++       if (!response.ok) throw new Error(payload.error || 'Campaign could not be published.');
++       const campaign = payload.campaign;
+++      trackAppwriteEvent('campaign_published', {
+++        category: category.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
+++        visibility,
+++        question_count: questions.length,
+++      });
++       window.location.assign(campaign.join_code ? `/campaigns/${campaign.id}?share=${encodeURIComponent(campaign.join_code)}` : `/campaigns/${campaign.id}`);
++     } catch (caught) { setError(caught instanceof Error?caught.message:'Campaign could not be published.'); }
++     finally { setBusy(false); }
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/friends/friends-client.tsx /mnt/data/jj-project/nexora-project-v7/app/friends/friends-client.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/friends/friends-client.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/friends/friends-client.tsx	2026-12-10 02:12:32.583214819 +0000
++@@ -3,6 +3,7 @@
++ import { useCallback, useEffect, useState } from 'react';
++ import Link from 'next/link';
++ import { ErrorNotice } from '@/components/error-notice';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ type Profile={id:string,username:string,friend_id:string,display_name:string,bio:string};
++ type Data={profiles:Profile[],friendships:any[],followers:any[],requests:any[],friendProfiles:Profile[],requesterProfiles:Profile[]};
++ type FriendGroup={id:string,name:string,nexora_friend_group_members:{profile_id:string}[]};
++@@ -11,7 +12,7 @@
++  const load=useCallback(async(q:string,signal?:AbortSignal)=>{setLoading(true);setError('');try{const response=await fetch(`/api/friends?q=${encodeURIComponent(q)}`,{signal});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Could not load friends.');setData(payload);}catch(caught){if(caught instanceof Error&&caught.name==='AbortError')return;setError(caught instanceof Error?caught.message:'Could not load friends. Check your connection and try again.');}finally{if(!signal?.aborted)setLoading(false);}},[]);
++  useEffect(()=>{const controller=new AbortController();fetch('/api/friend-groups',{signal:controller.signal}).then(async r=>{const payload=await r.json();if(!r.ok)throw new Error(payload.error||'Friend lists could not be loaded.');setGroups(Array.isArray(payload.groups)?payload.groups:[]);}).catch(error=>{if(error.name!=='AbortError')setError('Friend lists could not be loaded. Check your connection and retry.');});void load('',controller.signal);return()=>controller.abort();},[load]);
++  async function createGroup(event:FormEvent<HTMLFormElement>){event.preventDefault();if(busy)return;setBusy('group');setError('');try{const response=await fetch('/api/friend-groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:groupName,memberIds:groupMembers})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Group could not be created.');const refresh=await fetch('/api/friend-groups');const result=await refresh.json();if(!refresh.ok||!Array.isArray(result.groups))throw new Error('The group was created, but the updated group list could not be loaded. Refresh to see it.');setGroups(result.groups);setGroupName('');setGroupMembers([]);}catch(e){setError(e instanceof Error?e.message:'Group could not be created.');}finally{setBusy('');}}
++- async function act(action:string,values:Record<string,string>){if(busy)return;setBusy(action+(values.targetId??values.requestId??''));setError('');try{const response=await fetch('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...values})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Action failed.');await load(query);}catch(e){setError(e instanceof Error?e.message:'Action failed.');}finally{setBusy('');}}
+++ async function act(action:string,values:Record<string,string>){if(busy)return;setBusy(action+(values.targetId??values.requestId??''));setError('');try{const response=await fetch('/api/friends',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...values})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Action failed.');if(action==='request')trackAppwriteEvent('friend_request_sent');await load(query);}catch(e){setError(e instanceof Error?e.message:'Action failed.');}finally{setBusy('');}}
++  const incoming=data.requests;
++  return <div><div className="panel panel-pad"><span className="eyebrow">FIND YOUR PEOPLE</span><h2 className="display" style={{fontSize:30,margin:'8px 0'}}>Search by username or Friend ID.</h2><form onSubmit={e=>{e.preventDefault();void load(query);}} style={{display:'flex',gap:10,alignItems:'end'}}><div className="field" style={{flex:1,margin:0}}><label htmlFor="friend-search">Search profiles</label><input id="friend-search" className="input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="@username or Friend ID"/></div><button className="btn btn-primary" type="submit" disabled={loading}>Search</button></form></div>
++  {incoming.length>0&&<section style={{marginTop:30}}><h2 className="display" style={{fontSize:27}}>Friend requests</h2><div className="campaign-list">{incoming.map(item=><article className="campaign-row" key={item.id}><div><h3>Request from {data.requesterProfiles.find(profile=>profile.id===item.requester_id)?.display_name??item.requester_id}</h3><div className="campaign-meta"><span>Pending</span></div></div><div style={{display:'flex',gap:8}}><button className="btn btn-primary" onClick={()=>act('accept',{requestId:item.id})} disabled={Boolean(busy)}>Accept</button><button className="btn btn-secondary" onClick={()=>act('reject',{requestId:item.id})} disabled={Boolean(busy)}>Decline</button></div></article>)}</div></section>}
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/join/join-form.tsx /mnt/data/jj-project/nexora-project-v7/app/join/join-form.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/join/join-form.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/join/join-form.tsx	2026-12-10 02:12:29.277696648 +0000
++@@ -2,6 +2,7 @@
++ import type { FormEvent } from 'react';
++ import { useRef, useState } from 'react';
++ import { ErrorNotice } from '@/components/error-notice';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ 
++ export function JoinForm({ initialCode = '', initialError = '' }: { initialCode?: string; initialError?: string }) {
++   const formRef = useRef<HTMLFormElement>(null);
++@@ -18,6 +19,7 @@
++       const response = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
++       const payload = await response.json();
++       if (!response.ok) throw new Error(payload.error || 'Could not join.');
+++      trackAppwriteEvent('campaign_joined', { join_method: 'code' });
++       window.location.assign(`/campaigns/${payload.result.campaign_id}?attempt=${payload.result.attempt_id}`);
++     } catch (caught) {
++       setError(caught instanceof Error ? caught.message : 'Could not join. Check your connection and try again.');
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/layout.tsx /mnt/data/jj-project/nexora-project-v7/app/layout.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/layout.tsx	2026-12-10 01:50:53.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/layout.tsx	2026-12-10 02:12:26.156147584 +0000
++@@ -7,6 +7,7 @@
++ import { SiteHeader } from '@/components/site-header';
++ import { SiteFooter } from '@/components/site-footer';
++ import { JsonLd } from '@/components/json-ld';
+++import { AppwriteAnalytics } from '@/components/appwrite-analytics';
++ import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/site';
++ import { createSupabaseServerClient } from '@/lib/supabase/server';
++ 
++@@ -104,10 +105,12 @@
++ 
++   const supabaseOrigin = getSupabaseOrigin();
++   if (supabaseOrigin) preconnect(supabaseOrigin, { crossOrigin: 'anonymous' });
+++  preconnect('https://sgp.cloud.appwrite.io', { crossOrigin: 'anonymous' });
++ 
++   return (
++     <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
++       <body>
+++        <AppwriteAnalytics />
++         <JsonLd data={structuredData} />
++         <LanguageProvider>
++           <div className="app-shell">
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/messages/chat-panel.tsx /mnt/data/jj-project/nexora-project-v7/app/messages/chat-panel.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/messages/chat-panel.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/messages/chat-panel.tsx	2026-12-10 02:12:33.672693403 +0000
++@@ -4,6 +4,7 @@
++ import { ReportButton } from '@/components/report-button';
++ import {useEffect,useRef,useState} from 'react';
++ import {createSupabaseBrowserClient} from '@/lib/supabase/browser';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ 
++ type ChatMessage={id:string,body:string,message_type:string,sender_id:string,created_at:string,edited_at:string|null,deleted_at:string|null,pinned_at:string|null,reply_to_id:string|null,profiles?:{display_name:string,username:string}|null,reply?:{body:string,sender_id:string}|null,message_attachments?:{file_id:string,bucket_id:string,file_name:string,mime_type:string,byte_size:number}[]};
++ export function ChatPanel({conversationId,userId,title,showOnlineStatus,showReadReceipts,onConversationChange}:{conversationId:string,userId:string,title:string,showOnlineStatus:boolean,showReadReceipts:boolean,onConversationChange:(id:string)=>void}){
++@@ -35,8 +36,8 @@
++   setup();
++   return()=>{active=false;if(channel) getSupabase().removeChannel(channel);channelRef.current=null;if(typingTimerRef.current!==null)window.clearTimeout(typingTimerRef.current);if(recorderRef.current?.state==='recording')recorderRef.current.stop();};
++  },[conversationId,userId,showOnlineStatus,showReadReceipts]);
++- async function send(){if(!body.trim()||busy)return;const text=body.trim();if(Array.from(text).length>10000){setError('Messages must be 10,000 characters or fewer.');return;}setBusy(true);setError('');setBody('');try{const {error:sendError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:text,message_type:'text',reply_to_id:reply?.id??null});if(sendError){setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}else setReply(null);}catch{setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}finally{setBusy(false);}}
++- async function uploadFile(file:File){if(!file.size){setError('Choose a file that is not empty.');return;}if(file.size>20*1024*1024){setError('Files must be 20 MB or smaller.');return;}setBusy(true);setError('');try{const form=new FormData();form.set('file',file);form.set('conversationId',conversationId);const upload=await fetch('/api/appwrite/upload',{method:'POST',body:form});const fileData=await upload.json();if(!upload.ok)throw new Error(fileData.error||'Upload failed.');const type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'voice':'file';if(!['image','video','voice','file'].includes(type))throw new Error('This attachment type is not supported.');const {data:message,error:messageError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:'',message_type:type,reply_to_id:reply?.id??null}).select('id').single();if(messageError)throw new Error('The message attachment could not be prepared. Try uploading the file again.');const {error:attachError}=await getSupabase().from('nexora_message_attachments').insert({message_id:message.id,provider:'appwrite',bucket_id:fileData.bucketId,file_id:fileData.fileId,file_name:fileData.fileName,mime_type:fileData.mimeType,byte_size:fileData.byteSize});if(attachError)throw new Error('The attachment could not be linked to your message. Try again.');setReply(null);await loadMessages();}catch(e){setError(e instanceof Error && !/violates|constraint|postgres|supabase/i.test(e.message)?e.message:'File upload could not be completed. Check your connection and try again.');}finally{setBusy(false);}}
+++ async function send(){if(!body.trim()||busy)return;const text=body.trim();if(Array.from(text).length>10000){setError('Messages must be 10,000 characters or fewer.');return;}setBusy(true);setError('');setBody('');try{const {error:sendError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:text,message_type:'text',reply_to_id:reply?.id??null});if(sendError){setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}else{trackAppwriteEvent('message_sent',{message_type:'text'});setReply(null);}}catch{setError('Message could not be sent. Your text has been kept so you can retry.');setBody(text);}finally{setBusy(false);}}
+++ async function uploadFile(file:File){if(!file.size){setError('Choose a file that is not empty.');return;}if(file.size>20*1024*1024){setError('Files must be 20 MB or smaller.');return;}setBusy(true);setError('');try{const form=new FormData();form.set('file',file);form.set('conversationId',conversationId);const upload=await fetch('/api/appwrite/upload',{method:'POST',body:form});const fileData=await upload.json();if(!upload.ok)throw new Error(fileData.error||'Upload failed.');const type=file.type.startsWith('image/')?'image':file.type.startsWith('video/')?'video':file.type.startsWith('audio/')?'voice':'file';if(!['image','video','voice','file'].includes(type))throw new Error('This attachment type is not supported.');const {data:message,error:messageError}=await getSupabase().from('nexora_messages').insert({conversation_id:conversationId,sender_id:userId,body:'',message_type:type,reply_to_id:reply?.id??null}).select('id').single();if(messageError)throw new Error('The message attachment could not be prepared. Try uploading the file again.');const {error:attachError}=await getSupabase().from('nexora_message_attachments').insert({message_id:message.id,provider:'appwrite',bucket_id:fileData.bucketId,file_id:fileData.fileId,file_name:fileData.fileName,mime_type:fileData.mimeType,byte_size:fileData.byteSize});if(attachError)throw new Error('The attachment could not be linked to your message. Try again.');trackAppwriteEvent('message_attachment_sent',{attachment_type:type});setReply(null);await loadMessages();}catch(e){setError(e instanceof Error && !/violates|constraint|postgres|supabase/i.test(e.message)?e.message:'File upload could not be completed. Check your connection and try again.');}finally{setBusy(false);}}
++  async function toggleVoiceRecording(){if(recording){recorderRef.current?.stop();setRecording(false);return;}try{if(!navigator.mediaDevices?.getUserMedia||!('MediaRecorder' in window)){setError('Voice notes are not supported by this browser.');return;}const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);chunksRef.current=[];recorder.ondataavailable=event=>{if(event.data.size)chunksRef.current.push(event.data);};recorder.onstop=()=>{const blob=new Blob(chunksRef.current,{type:recorder.mimeType||'audio/webm'});const file=new File([blob],`voice-note-${Date.now()}.webm`,{type:blob.type||'audio/webm'});stream.getTracks().forEach(track=>track.stop());recorderRef.current=null;if(file.size)uploadFile(file);};recorderRef.current=recorder;recorder.start();setRecording(true);}catch(e){const name=e instanceof DOMException?e.name:'';setError(name==='NotAllowedError'?'Allow microphone access in your browser to record a voice note.':'A voice note could not be started. Check microphone access and try again.');}}
++  async function reactTo(message:ChatMessage,reaction:string){if(typeof reaction!=='string'||reaction.length<1||reaction.length>32){setError('That reaction is not supported.');return;}try{const {data:existing,error:findError}=await getSupabase().from('nexora_message_reactions').select('message_id').eq('message_id',message.id).eq('profile_id',userId).eq('reaction',reaction).maybeSingle();if(findError)throw findError;const result=existing?await getSupabase().from('nexora_message_reactions').delete().eq('message_id',message.id).eq('profile_id',userId).eq('reaction',reaction):await getSupabase().from('nexora_message_reactions').insert({message_id:message.id,profile_id:userId,reaction});if(result.error)throw result.error;await loadMessages(search);}catch{setError('Reaction could not be saved. Try again.');}}
++  async function edit(message:ChatMessage){const next=window.prompt('Edit message',message.body);if(next===null||!next.trim())return;const {error:e}=await getSupabase().from('nexora_messages').update({body:next.trim(),edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',userId);if(e)setError('Message could not be updated. Refresh the conversation and try again.');}
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/onboarding/onboarding-form.tsx /mnt/data/jj-project/nexora-project-v7/app/onboarding/onboarding-form.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/onboarding/onboarding-form.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/onboarding/onboarding-form.tsx	2026-12-10 02:12:27.269437273 +0000
++@@ -3,6 +3,7 @@
++ import { useRef, useState } from 'react';
++ import { validateProfileBasics } from '@/lib/contracts.mjs';
++ import { ErrorNotice } from '@/components/error-notice';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ 
++ export function OnboardingForm({ defaults }: { defaults: { username: string; displayName: string; locale: string } }) {
++   const formRef = useRef<HTMLFormElement>(null);
++@@ -49,6 +50,7 @@
++       });
++       const payload = await response.json();
++       if (!response.ok) throw new Error(payload.error || 'Profile could not be saved. Please try again.');
+++      trackAppwriteEvent('signup_completed', { locale });
++       window.localStorage.setItem('nexora-locale', locale);
++       window.location.assign('/dashboard');
++     } catch (caught) {
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/privacy/page.tsx /mnt/data/jj-project/nexora-project-v7/app/privacy/page.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/privacy/page.tsx	2026-12-10 01:50:00.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/privacy/page.tsx	2026-12-10 02:13:42.047326042 +0000
++@@ -35,6 +35,8 @@
++     paragraphs: [
++       'Nexora uses Supabase for authentication and its application database, Appwrite for media storage, and Vercel to host and deliver the web application. Google is involved when you choose Google sign-in. These providers may process account, request, device, network or diagnostic information as needed to provide their services and under their own terms and privacy documentation.',
++       'The app may send information to these providers to authenticate you, save your profile, deliver messages, retrieve permitted media, operate campaigns, and protect the service. We do not control the providers’ independent systems or their retention practices.',
+++      'Nexora also uses Appwrite Analytics on the production website to understand site visits and feature usage. It automatically records page views, outbound-link clicks, file downloads, scroll depth and engagement time. Nexora may also send event names for completed onboarding, campaign publication and participation, friend requests, messages, attachments and profile updates. Event properties are limited to non-identifying details such as action type, locale, campaign category, visibility and question count; Nexora does not send message contents, names, email addresses, phone numbers or account identifiers in these analytics events.',
+++      'Appwrite Analytics works without cookies: it does not set analytics cookies or write visitor identifiers to browser storage. Appwrite does not store IP addresses with analytics events, but processes an IP address briefly to derive approximate country, region and city, apply rate limits and calculate a daily rotating anonymous visitor hash. Analytics events can include the event name and time, page hostname and path, referrer, approximate location, browser and device details, viewport-derived screen-size category, and reported scroll depth and engagement time. The Nexora analytics property has “Identify signed-in users” off, so these browser events are not intentionally linked to Nexora account IDs. Browser Do Not Track is respected by default; when it is enabled, the Appwrite Web SDK sends no analytics events for that visit.',
++     ],
++   },
++   {
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/profile/edit/profile-edit-form.tsx /mnt/data/jj-project/nexora-project-v7/app/profile/edit/profile-edit-form.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/app/profile/edit/profile-edit-form.tsx	2026-12-10 01:37:39.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/app/profile/edit/profile-edit-form.tsx	2026-12-10 02:12:34.601831114 +0000
++@@ -4,6 +4,7 @@
++ import { useEffect, useRef, useState } from 'react';
++ import { validateProfileBasics } from '@/lib/contracts.mjs';
++ import { ErrorNotice } from '@/components/error-notice';
+++import { trackAppwriteEvent } from '@/lib/appwrite/analytics';
++ 
++ type ProfileEditDefaults = {
++   username: string;
++@@ -67,6 +68,7 @@
++       });
++       const payload = await response.json();
++       if (!response.ok) throw new Error(payload.error || 'Profile update failed. Please try again.');
+++      trackAppwriteEvent('profile_updated', { locale });
++ 
++       if (coverFile) {
++         const formData = new FormData();
++@@ -77,6 +79,7 @@
++           setError(`Your profile details were saved, but the cover image was not changed. ${coverPayload.error || 'Choose another image and retry.'}`);
++           return;
++         }
+++        trackAppwriteEvent('profile_cover_uploaded');
++       }
++ 
++       window.localStorage.setItem('nexora-locale', locale);
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/components/appwrite-analytics.tsx /mnt/data/jj-project/nexora-project-v7/components/appwrite-analytics.tsx
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/components/appwrite-analytics.tsx	1970-01-01 00:00:00.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/components/appwrite-analytics.tsx	2026-12-10 02:12:23.955866624 +0000
++@@ -0,0 +1,13 @@
+++'use client';
+++
+++import { useEffect } from 'react';
+++import { startAppwriteAnalytics } from '@/lib/appwrite/analytics';
+++
+++/** Root-level client bootstrap. The module singleton guards React Strict Mode re-mounts. */
+++export function AppwriteAnalytics() {
+++  useEffect(() => {
+++    startAppwriteAnalytics();
+++  }, []);
+++
+++  return null;
+++}
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/docs/ANALYTICS_SETUP.md /mnt/data/jj-project/nexora-project-v7/docs/ANALYTICS_SETUP.md
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/docs/ANALYTICS_SETUP.md	1970-01-01 00:00:00.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/docs/ANALYTICS_SETUP.md	2026-12-10 02:13:31.840555740 +0000
++@@ -0,0 +1,64 @@
+++# Nexora Appwrite Analytics
+++
+++## Configuration verified in Appwrite
+++
+++- Endpoint: `https://sgp.cloud.appwrite.io/v1`
+++- Project: `69f4c0c3002facef0299`
+++- Analytics property: `Nexora` (`6b1a09910015016ca6c5`)
+++- Registered Web platform hostname: `nexora-xi-pied.vercel.app`
+++- Property: enabled; Web type; `identifyUsers` is disabled.
+++
+++The project already had an Appwrite server-side media integration implemented through authenticated REST calls. It did not have a browser SDK `Client` instance to reuse. Analytics therefore uses one lazy, module-scoped Web SDK client, separate from the server-only media API-key integration. No Appwrite API key is included in browser code.
+++
+++## Installation and startup
+++
+++`appwrite` is pinned to `30.0.0` in `package.json`. `AppwriteAnalytics` is mounted once from the root `app/layout.tsx` and calls `startAppwriteAnalytics()` in a browser `useEffect`. The analytics helper:
+++
+++1. Runs only on the exact production hostname `nexora-xi-pied.vercel.app` (hostname matching is case-insensitive).
+++2. Creates one Web SDK `Client`, one `Analytics` service and one `Tracking` instance per browser page lifetime.
+++3. Calls `tracking.start()` once. The SDK automatically tracks `pageview`, `outbound_link`, `scroll_depth` and `engagement_time`, including history-based Next.js App Router route changes.
+++4. Calls `tracking.enableAutoDownloadTracking()` once to enable `file_download` events.
+++5. Leaves Appwrite's default Do Not Track behavior enabled. It does not set `respectDoNotTrack: false`.
+++
+++Manual `pageview()` calls are intentionally not added: Appwrite's Web SDK already observes History API navigation and Next.js route changes. Manually firing another pageview would risk double-counting route views.
+++
+++## Nexora product events
+++
+++Custom events use lower-case snake_case names and are fired only after the associated operation succeeds.
+++
+++| Event | Successful action | Properties |
+++|---|---|---|
+++| `signup_completed` | Profile onboarding save | `locale` |
+++| `campaign_published` | Campaign publication | `category`, `visibility`, `question_count` |
+++| `campaign_joined` | Join-by-code flow | `join_method` |
+++| `campaign_attempt_started` | Attempt creation | `join_method` |
+++| `campaign_attempt_submitted` | Attempt submission | `auto_submitted` |
+++| `friend_request_sent` | Friend request created | none |
+++| `message_sent` | Text message inserted | `message_type` |
+++| `message_attachment_sent` | Attachment and message records created | `attachment_type` |
+++| `profile_updated` | Profile update saved | `locale` |
+++| `profile_cover_uploaded` | Profile cover upload attached | none |
+++
+++There is no purchase event because Nexora does not currently have a purchase or payment flow. Do not invent a revenue event until a real payment action exists.
+++
+++Analytics properties intentionally avoid direct identifiers and user-generated content. Do not add account IDs, display names, email addresses, phone numbers, message bodies, campaign IDs, question text or uploaded file names to event properties. Keep event properties aggregate and non-sensitive.
+++
+++## Privacy behavior
+++
+++- Appwrite Analytics does not set cookies or write visitor IDs to local/session storage.
+++- Appwrite uses an IP address transiently for approximate geolocation, rate limiting and anonymous visitor-hash calculation, but does not store the IP address with the event. Avoid describing this as “no IP processing”.
+++- Browser Do Not Track is respected by default. Do not opt out by setting `respectDoNotTrack: false`.
+++- The Nexora Analytics property has `identifyUsers: false`; browser analytics are not intentionally linked to Nexora account IDs.
+++- The privacy policy at `/privacy` describes the analytics events and data processing.
+++
+++## Appwrite-origin setup read-back
+++
+++The Appwrite project was read back on 10 December 2026. It contains the enabled Web analytics property with the exact property ID above and a Web platform registered for `nexora-xi-pied.vercel.app`. The property `allowedOrigins` currently reads `[*]`. Do not assume a more restrictive allow-list than that read-back shows.
+++
+++## Deployment and first event
+++
+++No new Vercel deployment is created merely by adding source code. Deploy this source to the Vercel project, wait for the deployment to become `READY`, then open `https://nexora-xi-pied.vercel.app/` in a normal browser with Do Not Track turned off. Appwrite intentionally does not record automated Playwright/Puppeteer/Selenium test traffic.
+++
+++After opening the deployed app, check the Appwrite Analytics property dashboard or call `analytics_list_metrics` for property `6b1a09910015016ca6c5`. A first event is only confirmed when Appwrite reports it; a successful page response alone is not evidence that Analytics received it. Browser extensions or CSP/network blocking can also prevent delivery.
+++
+++No Appwrite server API key or Vercel environment variable is required for this browser tracking integration. The existing server-only media API key remains separate and must never be exposed to the browser.
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/lib/appwrite/analytics.ts /mnt/data/jj-project/nexora-project-v7/lib/appwrite/analytics.ts
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/lib/appwrite/analytics.ts	1970-01-01 00:00:00.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/lib/appwrite/analytics.ts	2026-12-10 02:13:42.046326224 +0000
++@@ -0,0 +1,75 @@
+++'use client';
+++
+++import { Analytics, Client, Tracking } from 'appwrite';
+++
+++const APPWRITE_ENDPOINT = 'https://sgp.cloud.appwrite.io/v1';
+++const APPWRITE_PROJECT_ID = '69f4c0c3002facef0299';
+++const ANALYTICS_PROPERTY_ID = '6b1a09910015016ca6c5';
+++const TRACKED_HOSTNAME = 'nexora-xi-pied.vercel.app';
+++
+++export type AppwriteEventName =
+++  | 'signup_completed'
+++  | 'campaign_published'
+++  | 'campaign_joined'
+++  | 'campaign_attempt_started'
+++  | 'campaign_attempt_submitted'
+++  | 'friend_request_sent'
+++  | 'message_sent'
+++  | 'message_attachment_sent'
+++  | 'profile_updated'
+++  | 'profile_cover_uploaded';
+++
+++type EventProps = Record<string, string | number | boolean>;
+++
+++let appwriteClient: Client | null = null;
+++let appwriteTracking: Tracking | null = null;
+++let trackingStarted = false;
+++let downloadTrackingStarted = false;
+++
+++function isTrackedProductionHost() {
+++  return typeof window !== 'undefined'
+++    && window.location.hostname.toLowerCase() === TRACKED_HOSTNAME;
+++}
+++
+++function getTrackingInstance() {
+++  if (!appwriteTracking) {
+++    const client = appwriteClient ??= new Client()
+++      .setEndpoint(APPWRITE_ENDPOINT)
+++      .setProject(APPWRITE_PROJECT_ID);
+++    appwriteTracking = new Tracking(new Analytics(client), ANALYTICS_PROPERTY_ID);
+++  }
+++  return appwriteTracking;
+++}
+++
+++/** Start once in the browser on the registered production hostname. */
+++export function startAppwriteAnalytics() {
+++  if (!isTrackedProductionHost()) return null;
+++
+++  try {
+++    const tracking = getTrackingInstance();
+++    if (!trackingStarted) {
+++      tracking.start();
+++      trackingStarted = true;
+++    }
+++    if (!downloadTrackingStarted) {
+++      tracking.enableAutoDownloadTracking();
+++      downloadTrackingStarted = true;
+++    }
+++    return tracking;
+++  } catch {
+++    // Analytics must never interrupt navigation or core Nexora features.
+++    return null;
+++  }
+++}
+++
+++/** Send product events without PII; Appwrite's default Do Not Track behavior remains enabled. */
+++export function trackAppwriteEvent(name: AppwriteEventName, props: EventProps = {}) {
+++  const tracking = startAppwriteAnalytics();
+++  if (!tracking) return;
+++
+++  try {
+++    tracking.track(name, { props });
+++  } catch {
+++    // Tracking is best-effort and must not break the action that just succeeded.
+++  }
+++}
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/package.json /mnt/data/jj-project/nexora-project-v7/package.json
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/package.json	2026-12-10 01:46:21.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/package.json	2026-12-10 02:12:25.128321014 +0000
++@@ -22,7 +22,8 @@
++     "@supabase/supabase-js": "2.119.2",
++     "next": "16.4.6",
++     "react": "19.3.1",
++-    "react-dom": "19.3.1"
+++    "react-dom": "19.3.1",
+++    "appwrite": "30.0.0"
++   },
++   "devDependencies": {
++     "@playwright/test": "1.65.0",
++Binary files /mnt/data/jj-project/v7-baseline/nexora-project-v7/source-references/ai-mistakes-guardrails.zip and /mnt/data/jj-project/nexora-project-v7/source-references/ai-mistakes-guardrails.zip differ
++diff -ruN '--exclude=.vercel' /mnt/data/jj-project/v7-baseline/nexora-project-v7/tests/appwrite-analytics.test.mjs /mnt/data/jj-project/nexora-project-v7/tests/appwrite-analytics.test.mjs
++--- /mnt/data/jj-project/v7-baseline/nexora-project-v7/tests/appwrite-analytics.test.mjs	1970-01-01 00:00:00.000000000 +0000
+++++ /mnt/data/jj-project/nexora-project-v7/tests/appwrite-analytics.test.mjs	2026-12-10 02:14:25.088857742 +0000
++@@ -0,0 +1,69 @@
+++import test from 'node:test';
+++import assert from 'node:assert/strict';
+++import { readFile } from 'node:fs/promises';
+++
+++const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+++
+++test('Appwrite Web SDK is pinned and the root app starts one production tracker', async () => {
+++  const pkg = JSON.parse(await read('package.json'));
+++  const analytics = await read('lib/appwrite/analytics.ts');
+++  const bootstrap = await read('components/appwrite-analytics.tsx');
+++  const layout = await read('app/layout.tsx');
+++
+++  assert.equal(pkg.dependencies.appwrite, '30.0.0');
+++  assert.match(analytics, /from ['"]appwrite['"]/);
+++  assert.match(analytics, /new Client\(\)/);
+++  assert.match(analytics, /https:\/\/sgp\.cloud\.appwrite\.io\/v1/);
+++  assert.match(analytics, /69f4c0c3002facef0299/);
+++  assert.match(analytics, /6b1a09910015016ca6c5/);
+++  assert.match(analytics, /nexora-xi-pied\.vercel\.app/);
+++  assert.match(analytics, /new Tracking\(new Analytics\(client\),\s*ANALYTICS_PROPERTY_ID\)/);
+++  assert.match(analytics, /\.start\(\)/);
+++  assert.match(analytics, /enableAutoDownloadTracking\(\)/);
+++  assert.match(analytics, /started/);
+++  assert.match(bootstrap, /useEffect/);
+++  assert.match(bootstrap, /startAppwriteAnalytics/);
+++  assert.match(layout, /<AppwriteAnalytics\s*\/>/);
+++});
+++
+++test('Appwrite analytics respects Do Not Track and never exposes the media API key', async () => {
+++  const analytics = await read('lib/appwrite/analytics.ts');
+++  assert.doesNotMatch(analytics, /respectDoNotTrack\s*:\s*false/);
+++  assert.doesNotMatch(analytics, /APPWRITE_API_KEY|X-Appwrite-Key/);
+++  assert.match(analytics, /typeof window/);
+++});
+++
+++test('Nexora sends only useful snake_case product events after successful actions', async () => {
+++  const eventNames = [
+++    'signup_completed', 'campaign_published', 'campaign_joined',
+++    'campaign_attempt_started', 'campaign_attempt_submitted',
+++    'friend_request_sent', 'message_sent', 'message_attachment_sent', 'profile_updated', 'profile_cover_uploaded',
+++  ];
+++  const analytics = await read('lib/appwrite/analytics.ts');
+++  for (const name of eventNames) assert.ok(analytics.includes(`'${name}'`), `missing event ${name}`);
+++
+++  const expectations = [
+++    ['app/onboarding/onboarding-form.tsx', /response\.ok[\s\S]*?signup_completed/],
+++    ['app/campaigns/new/campaign-builder.tsx', /response\.ok[\s\S]*?campaign_published/],
+++    ['app/join/join-form.tsx', /response\.ok[\s\S]*?campaign_joined/],
+++    ['app/campaigns/[id]/components/start-attempt.tsx', /response\.ok[\s\S]*?campaign_attempt_started/],
+++    ['app/campaigns/[id]/components/campaign-player.tsx', /response\.ok[\s\S]*?campaign_attempt_submitted/],
+++    ['app/friends/friends-client.tsx', /response\.ok[\s\S]*?friend_request_sent/],
+++    ['app/messages/chat-panel.tsx', /sendError[\s\S]*?message_sent/],
+++    ['app/profile/edit/profile-edit-form.tsx', /response\.ok[\s\S]*?profile_updated/],
+++    ['app/profile/edit/profile-edit-form.tsx', /coverResponse\.ok[\s\S]*?profile_cover_uploaded/],
+++  ];
+++  for (const [file, pattern] of expectations) {
+++    const source = await read(file);
+++    assert.match(source, pattern, `${file} should emit its event only after the write succeeds`);
+++  }
+++});
+++
+++test('analytics disclosure explains collection, no cookies, anonymous mode and DNT', async () => {
+++  const privacy = await read('app/privacy/page.tsx');
+++  assert.match(privacy, /Appwrite Analytics/);
+++  assert.match(privacy, /Do Not Track/);
+++  assert.match(privacy, /without cookies/i);
+++  assert.match(privacy, /does not store IP addresses/i);
+++  assert.match(privacy, /Identify signed-in users.*off/i);
+++});
+--- /dev/null
++++ b/lib/appwrite/analytics.ts
+@@ -0,0 +1,75 @@
++'use client';
++
++import { Analytics, Client, Tracking } from 'appwrite';
++
++const APPWRITE_ENDPOINT = 'https://sgp.cloud.appwrite.io/v1';
++const APPWRITE_PROJECT_ID = '69f4c0c3002facef0299';
++const ANALYTICS_PROPERTY_ID = '6b1a09910015016ca6c5';
++const TRACKED_HOSTNAME = 'nexora-xi-pied.vercel.app';
++
++export type AppwriteEventName =
++  | 'signup_completed'
++  | 'campaign_published'
++  | 'campaign_joined'
++  | 'campaign_attempt_started'
++  | 'campaign_attempt_submitted'
++  | 'friend_request_sent'
++  | 'message_sent'
++  | 'message_attachment_sent'
++  | 'profile_updated'
++  | 'profile_cover_uploaded';
++
++type EventProps = Record<string, string | number | boolean>;
++
++let appwriteClient: Client | null = null;
++let appwriteTracking: Tracking | null = null;
++let trackingStarted = false;
++let downloadTrackingStarted = false;
++
++function isTrackedProductionHost() {
++  return typeof window !== 'undefined'
++    && window.location.hostname.toLowerCase() === TRACKED_HOSTNAME;
++}
++
++function getTrackingInstance() {
++  if (!appwriteTracking) {
++    const client = appwriteClient ??= new Client()
++      .setEndpoint(APPWRITE_ENDPOINT)
++      .setProject(APPWRITE_PROJECT_ID);
++    appwriteTracking = new Tracking(new Analytics(client), ANALYTICS_PROPERTY_ID);
++  }
++  return appwriteTracking;
++}
++
++/** Start once in the browser on the registered production hostname. */
++export function startAppwriteAnalytics() {
++  if (!isTrackedProductionHost()) return null;
++
++  try {
++    const tracking = getTrackingInstance();
++    if (!trackingStarted) {
++      tracking.start();
++      trackingStarted = true;
++    }
++    if (!downloadTrackingStarted) {
++      tracking.enableAutoDownloadTracking();
++      downloadTrackingStarted = true;
++    }
++    return tracking;
++  } catch {
++    // Analytics must never interrupt navigation or core Nexora features.
++    return null;
++  }
++}
++
++/** Send product events without PII; Appwrite's default Do Not Track behavior remains enabled. */
++export function trackAppwriteEvent(name: AppwriteEventName, props: EventProps = {}) {
++  const tracking = startAppwriteAnalytics();
++  if (!tracking) return;
++
++  try {
++    tracking.track(name, { props });
++  } catch {
++    // Tracking is best-effort and must not break the action that just succeeded.
++  }
++}
+--- a/package.json
++++ b/package.json
+@@ -22,7 +22,8 @@
+     "@supabase/supabase-js": "2.119.2",
+     "next": "16.4.6",
+     "react": "19.3.1",
+-    "react-dom": "19.3.1"
++    "react-dom": "19.3.1",
++    "appwrite": "30.0.0"
+   },
+   "devDependencies": {
+     "@playwright/test": "1.65.0",
+--- /dev/null
++++ b/source-references/ai-mistakes-guardrails.zip
+@@ -0,0 +1,364 @@
++PK    /I|]��cA+  �   + 01-design-css-mistakes.mdUT	 J�
++kJ�
++kux+         �Yoܸ�?��klw���lZ�>��u��vZ��+qwy�H�(y�)
++�C�����!�]�qE�ClK"9�f���7�	v��o�����hC��MP�W���1��&ߘb��o���Lq<�_M�ƙF��P�/��蠶�,����k��1y�4֭U�Zi[v�v��6�\���΍v�����o�n�N�|Y���uۚ��4���_���ߞ�R�u��FU8��эm
++��%�̓iv�;Y�����>�r7I/[[�h�����F�o�Qg3���6�[��*��K]���c�F����0���x�/֝�,�7jkۍ�jlk�[(�+��Z�ͳƔ���ו}4E��F+J�\
++����O ��(ߨʆ��Y�+������8%��ƭq��#��W�?8VH`c�V�	4;�1N�Mׇ�vLT�ʶj�������<X�U8T-a�}����һ5p���	.]�)�rqr2��OD^1�Z��*��޴B�g�@[$�ԭ���vKV�s���y����]e�p���n��e]h�.8��I�¶�,g0��rl>Q���4��7�/"Wn��V 0����~�r�JnG�h�C,p�ŀ�
++�ea*s�/����y�U]1�v
++!�n]/"�SZ��#����T+�o�Rv�<�g4���~�F
++Y�M�ʧ��/���Ct+9WLK�����#���ߣN��~�лrO��נJ{o�.�Q_n��+D�j?i״���S�:ؐ�O���I�K1�DF6��΂?B+���׆E���P[ƽ%����Z�fЉ�[�+Ǿ�X����l�������<�I6ݚ�m��4/�,UzaC]��B��,����?�+5�څ����u�V=�7?���w���A����D�z9S�ZW�G�O���+�����udt�ID�m�rF�� yR��hJ���W��I�$+}��
++QE���o�+t+:h��0���@H�ȉ�R�`+��+�#O�r�G#���k�&�RK�f���Z��Q��͛l��c��&;�Q�$����;���U3�d3�+��7�V& (Z
++UB����X'b��$�=�k+��=��8/�+��I.w8u�oF5c"�82�tqy{���o!�
++C����6�r�`��K�R�}��+��2�~����ƴ�C�)?t݀��@+�M^��.�+�Ύ��PB��N �ߞ��ʖȁ�c���6@r�03���6 ���b��V�$)�0��g4�!e~���@�/��	J+�]��~h�C+��8�ռHG�mߝ��dbOڽE��v�H��1@[0�1�����DaX��˘h��ޞ�|��t�H�"{��X(�v=B�̑�$2�@����v���w(����l\�nM���ؐ�i�z�@ȕv)�o��uc��١iKz��t��عq��;E�Kf�c���
++��;�K �O�u�+��!�^����,�($ g�*uҏs�,-�Ȳ�\Ф|� {+{#)�aE1@0��m�˅�z��N��PM~O�%i��>�(y�h2T�d��u��+��Ÿ�f&�ݏ�w�J"e�O�6��Ĩ�6DU�USP՚���S��5�5�^W��p +��RVs-$ N<b��EA�^�ϖ�@�c��ԑW����ѭ(��6{��>4}���
++P�$����,���0ч#rا+4����*g�+�3�'Dx���$��+�L}f��]�+�I����j/��l=�ɶ�ԱZj$��	bP]��8����+&%���!퍏-��uW�5ov�lX�u���+��(
++2�y�W��y��H�ƀ�i_Ə��~5��hƍ�B�NI(���|��%��+�{[���z�W�x��l�����z�'k!�!�۪T�P��(ݗ��ߪ��7�)#Sa�T�lUTg��1�ɔ�Ė���@�zC������ܒc �$U(%!EF�ӂTђ�9�J�륆D=;��Ύ{���%�g�O��j<��������L+>\�__|�>��|�jt�2�J���ز@=NT�]�u�־U^����
++��je"���9�9|2��򒰄��ve�
++�<&�
++}�Dm-�6y7��k���0w�)��1�ڊ|q<9$|��PƑ]dvĠ�
++���!	**L���p�'��#=B�а̮"1��������/7E����6;�.�h�{L�ie�L�8y.�8����t�+_�ݘjN�$�Q�9�-�^+�m�)��&�gs��v+l(�DDV u��b;���+�z��'F�}ɳ}w�F�=��=�1m>�8�JP9�Ɛ�$�r��ևt�dHӘ.�+���?��Y(��I�~��|��A]%A�v�t��4+B+w�%����%�����O�+j�� #�(I���G��d�hՅHWUd��f�}da�0=���pH�XL�|��
++C�>��֍Ŝ+{iJ�T��0a�lU�{C���{�����+���6���
++S��H"�Ј������ɐ(�)�;�U���ܗa�
++:;i�x�+�u��s�9r��q$���u����J�a�B��#(�!.MǱ��2-�<8�15����Yh�� ̎�,�q��g�+VHaP3eK��W����D� 7+��J\q��l����>�Z�D挡>}���i��Gx侣+��N�]�6��6�н\+ɓ�:�H/ui��Jis�ö)bQBk%�a��{���b�u�؅���'HƵ`<���~��^M#��!-+��X
++�+��>lbd��}v��2c�����>�8�#�Y$H�ѡ�;��/H��!�k2���
++u�"��,&q��{]��kZ�I�0�7�h�˓��A��}�����Fh͙��蝺���-�K3ahw w�lxO�D���+�M�I�񃋆��o.��_./�>\]0n)��'��h�H��,^E�8p�:]��:�ߛ�+e�$��5�v�'��{���1u�@�����䓌22+G�CzC
++*<Mh<+���pނw�qFY�I�f�/no�_"y�F��>��A��u�]�H��q�d/Fg3�+�u5H����2��$�$�bW���_�ʠP��=*����e�y�
++��qi�� ;	�;��+oh%:ä�O<�~��<�+x6���
++�JX4%�DB�T�2���佗2�#���p+ȝZ�z	�J�0� q�����ՈdǠ����f��b�#bS�;�Z*��$��b��#5�+|�����PK    NI|]|i+��	  f   + 03-animation-mistakes.mdUT	 ��
++k��
++kux+         �X�r����+:t9K�IY���{pTZ٥�]ۑ�lr��f�3Q�z���H�����(J���!p���u�{�xD'�4*g������M��+�\;SfمZ����
++&,H�����u�
++eɭ����tr�o��^E]R�]�bT�m���l�͍.M��J+gl�IǗz���՞wMhkbE�ַt4=z̻�X�c7�x��m��ƚ���N�]�IyM���u�y��**]�W�ZS�b�ކi�=z�0�{������g�$c�����y���oI
++(+d���;>�����"���^ٰv�YbiIKת��ۥ8�T�`'+zJg���Ɗ=�5��΂��+��`�ץ�Zݺ.�ՙ󸒱g�f+`]{�hwr��9E�����+g� \�V�������1>3��thuaT���|c�+W� ��Y�~��	&� ��8����nGft�B����<�w����J+��l4�Ư��~v1���� �[S�j9�e�ͦ��]���z-������~j���O�*K��ǵ�1�^��˄s��+�'�^.�����"Oιi�
++�Z�E�-/������n����΋O�ٍ�b��޹�<T�t���/�����s�����\�m|y��l/���++�s�_f��Zϼ��l���0�Y�qS��W�*
++]��+2o�\��y�l�Q��67:,�+�r�x�ڱ��6.�+�Ο�����`���� a9�w	��;�XφxNq
++��|�9r�?:O.�%�)�fCR������.+��*Ù�+�b<"-�rL�
++�F]0]�nS����r�9�+c���ߒ).ub�ð^���C Jg����T��Ԣ%�E4������.�e2GkU���	�Z.���ݬ�j���kɏ���K����K��9���ͻ���O��M�.��KdN,�
++�I�R�k��������v�7�&�Ǳbo�Xd���@�h=4w�x�P�`ș��y#J�����|�
++B5,����#�~��h?�j�Cô�8��E	���@�Ќ��ڷN�緬L�)��Ҡ�е��)��\[CX��dXQ�mX�V^�/� XҦC$mz:���{�˺4){�P� �Y.�E��~�x��� ՃzAh�������<+&�KQw&ftd�ʕ�P�`6+l+��p�MWP �+=p�����+����o..�N߉�H�(�&@��
++�.w����]Z��S\C=������g��Ԡ��YTV;�� ��k%,[��X��+��r�`#��@bklí�E�M��ځ;+Û+:��z�nC��SK�u�6jO#WZ���e�@��S���Ny6��K�/B�Dw��4B��+t��E�,����'ܰp���רIC*��(�	�Y�����H��n� �7��󀺂��P܍�@�{�U�`�Z��#3����r�xz|�UhO�5�Σ�+u��,4=�\�XgsCН�������W�5i�e\���kFt8���b��nZ+�1������J����Q�O��*W6~�`)49���w�EG�-�+��wu��4�0�'�z��,����t������C� &�����vܬm+G�u��_�C�#=r�i��g�r�G�,��rib�N��b���xS*�eJ�vm,71{'Ĉ{F#a�.���(�d"ٿ�]�
++�ʃ�Ot�K���%�8�#�vuH���=�OZ�{x��1/��]`����
++��1�^�9��o���P��J��w�ڹ��"�:+�c	D��D�n'2ypc,� ��D�+Xe A'�a�2�C1vdB���]A_�O�q�gZhZӡ��m]��� ��^ h\;Uʄ:)O�YmgE���p�$�i�Zl �k3H�	�,+�劗?��D!_!��[���V+��.+�K#s��y�]�Ley[�S�+y78Q�zVJ̓Ռ|���
++�{�6��G��Z 
++!�%�mӴ6��5h��}�RL�p"ŀ�H�DО�8 i��+�H�>q����aI�:�5��1�A�!��\r}H�����+�Vj��р++W<�!B��*�5y���9m!}+Z c9�q�%Kb�J�_��F���������y�lޠo�������߆���9���~'�u�a��,���ȱ�B�L��!P��n�KG(�ktwEǦ@���R�1,�?,|�_�x9���KM�Y��긣��[)�}���|>ӀJ��oPTA���{�+*g%b��[��͖i�ǽ�YH��Oܪ(�;L�
++j��+�<˩K�kH�0����9W�^�ԃ`��e��9#a���+qZ�.���J���E�1��]���84D
++��|��o��-O'7V��)�u��u.�M(�#�e>�i����1��+��YƟU:�W����+��m2��s߃m7��b/2�����ge��!+�M�� �cϾЉ�Ȏ�h���_k�H��4o������EƲ'_r��-��Ig��6�yO��
++��'s�A��+��=���ɩ�{�a���{�DJT5�
++$B,Ҝsu��n�'
++������+��/}��]1'>~��PK    CI|]��I-`  f   + + 02-mobile-touch-ui-mistakes.mdUT	 m�
++km�
++kux+         �Y�r�|�Wl��`@���C�Q)�lӑ��)ů��-�
++���;��J)�CR�ʟ�K�=�w8P��B����LOO��G�����3����̫�.7�l\m�������޺h�`���G�W���3�ƙm��Y�����PFc��-��x�\͢��+�X��_��-�����&����\i����)B��f�K�'��]�mB�=���&�����v;��f��<�g�iQ�UhkS_6Qlk���U�_�G�
++�^�\l_�����?�I��
++_���C��,��F��>2g�M+\,?i`\C۶길��+�ht~�C����'�ά+l�׾i\9o\lx���^��<+�n�nt�֬�++���c�n-sSx���t�_����~+��� j�xW�]n�����p��5k�B�
++E���磩y!��ɀ��˺�W�}a�e���p���糏�+�m��T+��m�+Щ�0�1)}g8�i��\*�!~�6oL���<|���ǈ�_o�Kc�&<6o3��֮a�Җ�ʰj��&��gUv�+
++�������p+9������c�\O�a�}���_��ٟ+Tw��j���x������ι����b֘��`l�_cB��El�ib��p37�-r���ߟ��-���/��T63s��:=j����ưu��\�YG�	�G[=_M�{Y
++�����[p"6E�i(�k $��?�m�-Ojj+8����y)�ƶ<�9ڑ67��
++ɚ�V��%zĳ$A��rzwi6>��3�^��"�?g�,:�o����A��*��}
++�&t�U`�
++X;hh�M&Іڢ�&�D��u�3K<A1+-0��@�_�m�a<[K�)+s}"XG& ���7!�m����z���R���Sκgv>�E�&�d14Ù�#�Y0����,?�v+�b�P7)�&�T�l��x�?�ZR+]�M��l��hs����0�;+�֗����sݗ��ܱp���X��e�[:��������-ܗǈ��s�c|���Ep���&�~��%D�FJ¾ı	݄e�z�T���+�/H����[�Dv9h
++�Z	>E�I�85���5$s3^��`�m+C=N�(V#@�BDSU�t�N��?2M����R�b�Օ$�1�7�+C�G����-`�+�p�8��L���'�� �*P\��e+fnO+A.��#{Y�-�S´h�&���R~-m��+�7��rS��S�c�$��=)痡��ɶ��[]3�(�[�p��č�ҋ�ܭl[�KH6ιS7;=���̼:��n��m��3�T
++��A�-Y�mLF�+@�ym�0z
++ �zy�&ɐNI�ǚ(�*Ӎ�cs<D���u+�)*�>�22�d_�~�?Wj�_Q"�:�F�^��[�o��iVU�AK\Dyl��Q�⠅lP���
++����*��p���¤�;��0���7�>§	k8Dp��Bվ큇�w����_���=����b��7��=����+$i�(�(��syL�P�&������;ɶ��M�+:Z7���e�2F����03�f��ş�
++~�'�I� '����5�
++V��ʿ?�u�����R���f~�5T��_ޘ�=�����eˋb�T 4�ϱ�[�� �iG��+�ފ����ң	 ���T�jCd��)��E����^���`Uj�����@���(��\�+,�41[�g	7}�.�hЃdKE�0�6����E&!]W+$s#��͒�^��u�TS�]�ft�i+�S�$�	�����1	H�4=t��l�LK��+�����Uw�+��z�n��5E����c9�_+��|�1���+���"��!�(lg��+�B���9�h-�H�:R+��^_1p{��fJ(��%�F�Dǝ�++g��d˹�E��:+��ugY�>��ܚ�_J	"T��>���i�����+��f+�edP;�p�$�(��Wt��<g�^W��qA{P���&�
++L?i�~+Q��ޚ$�dUj���H��V���M�H�����g��^�z>(mZ\P��+=�a5cM}ysI)"� ��]+-�.=o4c��.|y{1N�\��"��~� h�K\l��af��\uR�S��/(�:N(�۾�CW҂~j�":2+`,L�(��6J��]u/s�*DQԪ�>��鲈�9g��S&��9�ٶ<*�S킟�[�oC�I��� �%��HU=?��4��F����"�NdJi���%�$-���ٝ����,j,΢\�$H�l�x�̰�u��%�񷶖��
++�"�2���}���e{��^�=l�P�M��h2�8p�+eܳIR X�I(v�++[%Uߵ5��-�zd4 ¬kIh���sd��k�Dig8�,���-jow��@N�A#�v���l=#;��ic+��r+�'lk�+E�̥i�c���"ih��������W�\Nӥ{�E�-&�G铀Ʈw:=3�E����Mj�XL+c5+�ڞ��n�V��wCw���F]��h�)5���k��^�$��V���{#��+A{9�E�!O�s̰�������D8¢+���R�#�N��Ʃ�yc������Qw�`����+8^���	��X�D)��F�cB*�}��� mu�xxrz8���y�p�&�Q�	
++���0u�=����(l$�bᕓ{Y�>R6�o�_�H|z�k7c�qM���� *M�R�w l���Pb���0&�V]'�T�9����c�p4��E�!ʶ�xZP�� 6�{��+����S�L�����Kg�ۻ|�9���Q�o:
++E�+6|]a��wR�����Zʃ5K��>(}�+�l,
++��9�B�ĕ���c�ݶB.V(��.R'�R�։��8������-}����u�?ݪn'>�"y�K��߳���w��"����}��+�&�E��R���P�Z��Z�� );��u�[��1$�4MiK!���u���b���,׵����W��+�P��fZ�u66O�B"t�l����
++d�c�0�U@tt������H�3�垢:n���=e�~�t�"���	���v�/���k7�%�,/�$�;�Ғ��r�//����M�u�v�8��u�sg��Ip��_S���z�Ue�+��'���Y��m��u�M��W�w�+��+���s�jp����c�B��q�q��Hs����+L$%�!OT��+{�!:�7��7����ź.�B������DoZ2����d�+UGg�L��+EZƞ�ivr���G3�5��&�T����3�����gr��t'�uEB��Ld��W"T�n�
++w+�ʖ~�nw��h�
++�ѣ���ѣ�Μ�O���f���s|�y�~�{dp�N��E�N�2b'�h
++��2� #���iTp�ki+�l�h�2i1��(/ ��z�+fD�_:�	��M��Q��Z|Kٗ$y��\+6w?�B�ʾ�p͞�l���{���ض���Ժ	g8�Aþ�q�����g��^�G�I�"��Io���q�j�-FR�+���=�`+��+Z�����\!��?0Q����+��Nw��@o�O/�r+���5G7+�'�OO+9U�p#�*pӤV\��*z>� �
++�
++���S���W�"N�2ŕv���'OFh��b�^
++̻n�o$z��n�d�伢�c9��Ͱj+�����P+w�}�y2�C�6���+m]�7?{����F��]b��W�F[�˓������$�������V�|��d�?PK    \I|]���
++  +   + 04-general-coding-discipline.mdUT	 ��
++k��
++kux+         �Y]o+�}ׯ 6l+�;u�:�b��P[2,��ę����'$G�-���_�_�s.93+�@+؈3�p�ǹ�{���Ŵ&h��/�k��v�.l�m�lk�ӭv��m����\��wF���n���	����	x������VU:��Ji�����}��"�]猊�oJ��Ǩ���v�1.����F��N��U덙+��3:&�r��[�ת��=~U�w�Q�A�~�3��كr��m/�/�v:��E�}��p��Z]]ߪ7�]�ܪ��_0�ۚ���k�VGU|�����#��}�	N�cԃ����,:���{<F,�3��":�	Qu}�lܪ�v�����3p�15(>��+�}��{�ok̺����z���w~�T7����a�_��!�+M^�}p��u��Om[�^ҬUc���ĶZ��!ֿ��]t~/�rF�mS|���+a����/�c���T�ͽ����q�l�+
++wE@$��`����Ež�ɦ�qT6E������4jϬ O�B��+����)���r�� K!���(]�+1D�"¶<9���|��:ŵ�ҰR��/��u���;��`Qmz�/���e>���/ԕ��/ɨ�M[xخ-���"ݪ�ۭ:ۭt{>X�@�+oGh{�l�M@^Z	�]32�<!�Hm_�F�>��qAG,%����?�H9t�!8�+
++������͹ڙ��
++j/��o/����a���U��}�E�jT�n�i��^��}�P'�E9��D�. �R��ɐ�c�"�3 oGD�������s%��,��N�vvN��V�,�<�������)~x�Yn�x+�G��^��R��C���>+��'��|��� &�[p+��Su�A2] �V&��J+5���G7��x���	Ι��j��c�* ��^]���EpԈ%(��m �h���l�'i$���Lw�o�!���A�q�q.S.
++4�@+�S��w���#&+XDp�f߮�6gu�g� u,_�� �C����xJ_����Q�-�$ƕO�+3�F㉲. �8�ﰾ�oJ��5�������&rA��ڽ��!S������v��18K���
++����R� �����z�*�Ǔf�Kr��X+�T�t�I�x�d�+|�����\!�L�$S�]�K�{0(J���C��. ��Z����-���b��	�H��f��4�� 2�ŠT}80�3J̉���t+-�~�b�+���7��7[�Ѥ�+Q�\t�++ؙ�6��qMܤ,EC�ۢ'
++�_W�?__|T�7{s��r�aB��"�eGd4�ݘ��"|W��ȍC� +l	1�X�n⒩����5�,�ʨ�#��NOY�2����۷����u)T�+��\����Q��@�6C}�֙ʧp�ѱ	Ϡ+2��̉��9]x1�!+�6�v>8C��+�l
++X����+c7�����@tI<#�ѩ�����X���4"	p��wp�G0+?^�+/T#�݈�L�%�M�wrٜ'�E��<�d��K�it���J/��K�+KM��GV�Ƹ�Q=�Ճ(��|��H�[��;�I�9<V:�/�O%\RI��n���2��P=�F�y襆�C�����zK�Q
++�+�LH�N>BM+�&�s둊��7������tbM
++�bQ䫳�A0�̈P�Pc�+���P�ҡ�~�М�)^�~�>ᩭ����߮K��d�����@B���c+J�el2�EZ�+'�:�B��a���QǢm���N1Cz�4Iާ���+I�|[.�J��RG	�4��`+,�2K�A �W
++�Z��p��o�N�7Kq�����"���&/��dG�~�������M�*<���x���߈��*��=���뷹��5|�\+Mr'��!�e|�q8���{
++Cr�Ɵ�N�;��Ku�|/��7�X�u��AZ��^�(C8�į�%�4���˅L��+�2�]+?h����p�C6��A��UnR�D�
++�Fi!,��"����>(a++0[��l&���"x���7�u�* K`���+��j*0+
++-+��� �X��>�+�z��:c͇���]6k��{k%:2��\��K�I� �,�Zi#s_���hŇ��m�ǋ�����%;��@��+�\�������~@��G�]5�=tc��,��}f"1�:�:7`+�
++LXc`�d��'E뢙 ��ݙ��B�"�FB�����]##�|bl&ץP����J��8���Ob�3T/+��)�C���Omd�;=}g[��w�� T�8������yJ��ld�sf��0��[tk�X^0�f�h��?�j-�'=��뙔��6+(8;�6}65��;��Gk\
++����
++[�0uya榌�'����ㅏ�S�>�ȃ	�e��2Ağ@��@ ��F��C7+W0@���xOa�� ��8B���/���R�-�+��lǌ�����Y�z�	f��+�gR�si�+GI�(s�)��fRme�������Тy0�!�". {Y_�������<Ȭ\i���B�� ���՛�o/o?f�����Y
++M�d����mJj���J1N�v����.FkQ4h�5,��RH�1t�q��/C����Y�&e���ʐ"]v+��mbR�n')�@�FݭV�����n���坄`��6�$J���������U0kO�`���y���d�7�m,���Td�tX!8�ó���@p�#���& EL�e��Aǅ�G�p���&1��"g ]ŭ�(EB��+b����c>p��#�!3Z�CĭL��R��q��`(�QRO��N-Y�  ]�],�Bm�g�>�!�5�w]Y�
++*5q��PU52+��(�LTVZ�$��1e�D
++F�ſb��Q�7���{��7?3Y��.��=9y4q�	�C�
++hg=�=P&��.BE�k��1L>�P�����.a6́O�������*C�2�ǭ�f0}�=�a���)�j�y���q
++�+�~}ssl�DU�2��#����7�z�Nvs���7[ߗT�>��?�٤�$%0�����i��l�ʊ��rA���L���x��q2E0u޾�spsr�E������@��uϗ�/��B��Ǘ(~Y��%��+�&��\��+_���� *+~� �l@m6�>Ͻe���6Y:e
++����ַȯ�c�G�3����an���P��8g+��3
++��M�MK�<��+�;/z2S��/YJ@�X��0�ЋEI(�ɿ&(Syi�����0>��!�����+Sy}�U��W�O����r�n��Ei�R-�l+���\v�@�>%����c���x���#y�7f�9�eR�}ٳl�ձj�B,#C�AHӔ���6v�Aw���q��n���4J+r
++N�P�a���q��C^�9�L�%�=d0�uc�z��8�e'�Ws�#w�eCU	+.��a�~�ȣf&��D!H0�1��;շ� �ee���K%�������g��K�W��/������ɚ3��|i.#6@���h�� e�u���y+���('/c���hs�8�
++t�,�?n��`L�(P�T��v+��X?���in^k�)�����qC?�~V���]hra���(�ntv�PK+    /I|]��cA+  �           ��    01-design-css-mistakes.mdUT J�
++kux+         PK+    NI|]|i+��	  f           ���+  03-animation-mistakes.mdUT ��
++kux+         PK+    CI|]��I-`  f   +         ���  02-mobile-touch-ui-mistakes.mdUT m�
++kux+         PK+    \I|]���
++  +           ��t%  04-general-coding-discipline.mdUT ��
++kux+         PK      �  �3    --- /dev/null
++++ b/tests/appwrite-analytics.test.mjs
+@@ -0,0 +1,69 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFile } from 'node:fs/promises';
++
++const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
++
++test('Appwrite Web SDK is pinned and the root app starts one production tracker', async () => {
++  const pkg = JSON.parse(await read('package.json'));
++  const analytics = await read('lib/appwrite/analytics.ts');
++  const bootstrap = await read('components/appwrite-analytics.tsx');
++  const layout = await read('app/layout.tsx');
++
++  assert.equal(pkg.dependencies.appwrite, '30.0.0');
++  assert.match(analytics, /from ['"]appwrite['"]/);
++  assert.match(analytics, /new Client\(\)/);
++  assert.match(analytics, /https:\/\/sgp\.cloud\.appwrite\.io\/v1/);
++  assert.match(analytics, /69f4c0c3002facef0299/);
++  assert.match(analytics, /6b1a09910015016ca6c5/);
++  assert.match(analytics, /nexora-xi-pied\.vercel\.app/);
++  assert.match(analytics, /new Tracking\(new Analytics\(client\),\s*ANALYTICS_PROPERTY_ID\)/);
++  assert.match(analytics, /\.start\(\)/);
++  assert.match(analytics, /enableAutoDownloadTracking\(\)/);
++  assert.match(analytics, /started/);
++  assert.match(bootstrap, /useEffect/);
++  assert.match(bootstrap, /startAppwriteAnalytics/);
++  assert.match(layout, /<AppwriteAnalytics\s*\/>/);
++});
++
++test('Appwrite analytics respects Do Not Track and never exposes the media API key', async () => {
++  const analytics = await read('lib/appwrite/analytics.ts');
++  assert.doesNotMatch(analytics, /respectDoNotTrack\s*:\s*false/);
++  assert.doesNotMatch(analytics, /APPWRITE_API_KEY|X-Appwrite-Key/);
++  assert.match(analytics, /typeof window/);
++});
++
++test('Nexora sends only useful snake_case product events after successful actions', async () => {
++  const eventNames = [
++    'signup_completed', 'campaign_published', 'campaign_joined',
++    'campaign_attempt_started', 'campaign_attempt_submitted',
++    'friend_request_sent', 'message_sent', 'message_attachment_sent', 'profile_updated', 'profile_cover_uploaded',
++  ];
++  const analytics = await read('lib/appwrite/analytics.ts');
++  for (const name of eventNames) assert.ok(analytics.includes(`'${name}'`), `missing event ${name}`);
++
++  const expectations = [
++    ['app/onboarding/onboarding-form.tsx', /response\.ok[\s\S]*?signup_completed/],
++    ['app/campaigns/new/campaign-builder.tsx', /response\.ok[\s\S]*?campaign_published/],
++    ['app/join/join-form.tsx', /response\.ok[\s\S]*?campaign_joined/],
++    ['app/campaigns/[id]/components/start-attempt.tsx', /response\.ok[\s\S]*?campaign_attempt_started/],
++    ['app/campaigns/[id]/components/campaign-player.tsx', /response\.ok[\s\S]*?campaign_attempt_submitted/],
++    ['app/friends/friends-client.tsx', /response\.ok[\s\S]*?friend_request_sent/],
++    ['app/messages/chat-panel.tsx', /sendError[\s\S]*?message_sent/],
++    ['app/profile/edit/profile-edit-form.tsx', /response\.ok[\s\S]*?profile_updated/],
++    ['app/profile/edit/profile-edit-form.tsx', /coverResponse\.ok[\s\S]*?profile_cover_uploaded/],
++  ];
++  for (const [file, pattern] of expectations) {
++    const source = await read(file);
++    assert.match(source, pattern, `${file} should emit its event only after the write succeeds`);
++  }
++});
++
++test('analytics disclosure explains collection, no cookies, anonymous mode and DNT', async () => {
++  const privacy = await read('app/privacy/page.tsx');
++  assert.match(privacy, /Appwrite Analytics/);
++  assert.match(privacy, /Do Not Track/);
++  assert.match(privacy, /without cookies/i);
++  assert.match(privacy, /does not store IP addresses/i);
++  assert.match(privacy, /Identify signed-in users.*off/i);
++});
