@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isAllowedProfileValue, toPublicErrorMessage, validateProfileBasics } from '@/lib/contracts.mjs';
 
+export const dynamic = 'force-dynamic';
+
+const RESPONSE_HEADERS = {
+  'Cache-Control': 'private, no-store, max-age=0',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+} as const;
+
 function ageOnUtcDate(dateValue: string) {
   const date = new Date(`${dateValue}T00:00:00.000Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== dateValue) return null;
@@ -13,7 +20,14 @@ function ageOnUtcDate(dateValue: string) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const supabase = await createSupabaseServerClient();
+    const [body, userResult] = await Promise.all([
+      request.json(),
+      supabase.auth.getUser(),
+    ]);
+    const user = userResult.data?.user;
+    if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
+
     const basics = validateProfileBasics(body);
     const birthAge = typeof body.birthDate === 'string' ? ageOnUtcDate(body.birthDate) : null;
     if (!isAllowedProfileValue('birth_date_visibility', body.birthDateVisibility)) basics.birthDateVisibility = 'Choose a supported birthday privacy option.';
@@ -22,11 +36,8 @@ export async function POST(request: Request) {
     else if (birthAge < 13) basics.birthDate = 'Nexora is available to people aged 13 and over.';
     else if (birthAge > 120) basics.birthDate = 'Enter a valid date of birth.';
     const firstError = Object.values(basics)[0];
-    if (firstError) return NextResponse.json({ error: firstError, fieldErrors: basics }, { status: 400 });
+    if (firstError) return NextResponse.json({ error: firstError, fieldErrors: basics }, { status: 400, headers: RESPONSE_HEADERS });
 
-    const supabase = await createSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401 });
     const { data, error } = await supabase.rpc('complete_profile', {
       p_username: body.username.trim(),
       p_display_name: body.displayName.trim(),
@@ -37,22 +48,27 @@ export async function POST(request: Request) {
       p_birthday_visible: body.birthdayVisible === true,
       p_birth_date_visibility: body.birthDateVisibility,
     });
-    if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'Profile could not be saved. Review the details and try again.') }, { status: 400 });
-    return NextResponse.json({ profile: data });
+    if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'Profile could not be saved. Review the details and try again.') }, { status: 400, headers: RESPONSE_HEADERS });
+    return NextResponse.json({ profile: data }, { headers: RESPONSE_HEADERS });
   } catch {
-    return NextResponse.json({ error: 'Profile could not be saved. Check your connection and try again.' }, { status: 500 });
+    return NextResponse.json({ error: 'Profile could not be saved. Check your connection and try again.' }, { status: 500, headers: RESPONSE_HEADERS });
   }
 }
 
 export async function PUT(request: Request) {
   try {
-    const body = await request.json();
+    const supabase = await createSupabaseServerClient();
+    const [body, userResult] = await Promise.all([
+      request.json(),
+      supabase.auth.getUser(),
+    ]);
+    const user = userResult.data?.user;
+    if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
+
     const validation = validateProfileBasics({ ...body, websiteUrl: body.websiteUrl ?? '', locationLabel: body.locationLabel ?? '' });
     const firstError = Object.values(validation)[0];
-    if (firstError) return NextResponse.json({ error: firstError, fieldErrors: validation }, { status: 400 });
-    const supabase = await createSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401 });
+    if (firstError) return NextResponse.json({ error: firstError, fieldErrors: validation }, { status: 400, headers: RESPONSE_HEADERS });
+
     const { data, error } = await supabase.rpc('update_public_profile_v2', {
       p_username: body.username.trim(),
       p_display_name: body.displayName.trim(),
@@ -62,9 +78,9 @@ export async function PUT(request: Request) {
       p_website_url: body.websiteUrl?.trim() || null,
       p_location_label: body.locationLabel?.trim() || null,
     });
-    if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'Profile could not be updated. Review the details and try again.') }, { status: 400 });
-    return NextResponse.json({ saved: data });
+    if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'Profile could not be updated. Review the details and try again.') }, { status: 400, headers: RESPONSE_HEADERS });
+    return NextResponse.json({ saved: data }, { headers: RESPONSE_HEADERS });
   } catch {
-    return NextResponse.json({ error: 'Profile could not be updated. Check your connection and try again.' }, { status: 500 });
+    return NextResponse.json({ error: 'Profile could not be updated. Check your connection and try again.' }, { status: 500, headers: RESPONSE_HEADERS });
   }
 }
