@@ -145,6 +145,9 @@ const structuredData = {
   ],
 };
 
+const MONETAG_VIGNETTE_SNIPPET = `(function(s){s.dataset.zone='12514949',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))`;
+const MONETAG_IPP_SNIPPET = `(function(s){s.dataset.zone='12514954',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))`;
+
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const [user, headerList] = await Promise.all([getSupabaseUserSafely(), headers()]);
   const nonce = headerList.get('x-nonce') ?? undefined;
@@ -156,9 +159,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
       <head>
-        {/* Static Monetag tags in <head> so Monetag Installation Check verifies cleanly */}
-        <script async nonce={nonce} data-zone="12514949" src="https://n6wxm.com/vignette.min.js" />
-        <script async nonce={nonce} data-zone="12514954" src="https://nap5k.com/tag.min.js" />
+        {/* Exact verbatim Monetag snippets in <head> for automated Installation Check verification */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MONETAG_VIGNETTE_SNIPPET }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MONETAG_IPP_SNIPPET }} />
       </head>
       <body>
         <AppwriteAnalytics />
