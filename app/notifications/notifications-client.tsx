@@ -133,6 +133,8 @@ export function NotificationsClient() {
   function message(item: NotificationItem) {
     const name = item.actor?.display_name ?? 'Someone';
     if (item.notification_type === 'friend_request') return `${name} sent you a friend request.`;
+    if (item.notification_type === 'friend_added') return `${name} added you as a friend (Public profile).`;
+    if (item.notification_type === 'friend_accepted') return `${name} accepted your friend request!`;
     if (item.notification_type === 'message_request') return `${name} sent you a message request.`;
     if (getCategory(item.notification_type) === 'challenges') return `${name} updated a quiz challenge or result.`;
     return `${name} interacted with your Nexora account.`;
@@ -140,6 +142,7 @@ export function NotificationsClient() {
 
   function destination(item: NotificationItem) {
     if (item.notification_type === 'friend_request') return { href: '/friends', label: 'Review request' };
+    if (item.notification_type === 'friend_added' || item.notification_type === 'friend_accepted') return { href: '/friends', label: 'View circle' };
     if (item.notification_type === 'message_request') return { href: '/messages', label: 'Open inbox' };
     if (getCategory(item.notification_type) === 'challenges' && item.entity_id) {
       return { href: `/campaigns/${item.entity_id}`, label: 'Open challenge' };

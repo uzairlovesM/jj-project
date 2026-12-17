@@ -5,69 +5,309 @@ import { checkRateLimit, isValidUuid, parseJsonObject, PRIVATE_NO_STORE_HEADERS 
 
 type ProfileSummary = { id: string; username: string; friend_id: string; display_name: string; bio: string | null };
 
-export async function GET(request:Request){
-  try{
-    const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:'Authentication required.'},{status:401,headers:PRIVATE_NO_STORE_HEADERS});
-    const q=(new URL(request.url).searchParams.get('q')??'').replace(/[^a-zA-Z0-9_ @-]/g,'').trim().slice(0,80);
-    let query=supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio,avatar_file_id').neq('id',user.id).eq('discoverable',true).limit(20);
-    const sharedCounts:Record<string,number>={};
-    if(q)query=query.or(`username.ilike.%${q}%,friend_id.ilike.%${q}%,display_name.ilike.%${q}%`);
-    else {
-      const mineResult=await supabase.from('nexora_profile_interests').select('interest').eq('profile_id',user.id);
-      if(mineResult.error)return NextResponse.json({error:toPublicErrorMessage(mineResult.error,'Friend suggestions could not be loaded.')},{status:503,headers:PRIVATE_NO_STORE_HEADERS});
-      const interests=(mineResult.data??[]).map(item=>item.interest);
-      if(interests.length){const matchResult=await supabase.from('nexora_profile_interests').select('profile_id,interest').in('interest',interests).neq('profile_id',user.id);if(matchResult.error)return NextResponse.json({error:toPublicErrorMessage(matchResult.error,'Friend suggestions could not be loaded.')},{status:503,headers:PRIVATE_NO_STORE_HEADERS});for(const item of matchResult.data??[])sharedCounts[item.profile_id]=(sharedCounts[item.profile_id]??0)+1;const ranked=Object.entries(sharedCounts).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([id])=>id);if(ranked.length)query=query.in('id',ranked);}
+export async function GET(request: Request) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE_HEADERS });
     }
-    const {data,error}=await query;if(error)return NextResponse.json({error:toPublicErrorMessage(error, 'The request could not be completed. Please try again.')},{status:400,headers:PRIVATE_NO_STORE_HEADERS});const profiles=(data??[]).map(profile=>({...profile,sharedInterestCount:sharedCounts[profile.id]??0}));
-    const [friendshipsResult,followersResult,requestsResult]=await Promise.all([
+
+    const q = (new URL(request.url).searchParams.get('q') ?? '').replace(/[^a-zA-Z0-9_ @-]/g, '').trim().slice(0, 80);
+    let query = supabase
+      .from('nexora_profiles')
+      .select('id,username,friend_id,display_name,bio,avatar_file_id,profile_visibility,friend_request_policy')
+      .neq('id', user.id)
+      .eq('discoverable', true)
+      .limit(20);
+
+    const sharedCounts: Record<string, number> = {};
+    if (q) {
+      query = query.or(`username.ilike.%${q}%,friend_id.ilike.%${q}%,display_name.ilike.%${q}%`);
+    } else {
+      const mineResult = await supabase.from('nexora_profile_interests').select('interest').eq('profile_id', user.id);
+      if (mineResult.error) {
+        return NextResponse.json(
+          { error: toPublicErrorMessage(mineResult.error, 'Friend suggestions could not be loaded.') },
+          { status: 503, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+      const interests = (mineResult.data ?? []).map((item) => item.interest);
+      if (interests.length) {
+        const matchResult = await supabase
+          .from('nexora_profile_interests')
+          .select('profile_id,interest')
+          .in('interest', interests)
+          .neq('profile_id', user.id);
+        if (matchResult.error) {
+          return NextResponse.json(
+            { error: toPublicErrorMessage(matchResult.error, 'Friend suggestions could not be loaded.') },
+            { status: 503, headers: PRIVATE_NO_STORE_HEADERS },
+          );
+        }
+        for (const item of matchResult.data ?? []) {
+          sharedCounts[item.profile_id] = (sharedCounts[item.profile_id] ?? 0) + 1;
+        }
+        const ranked = Object.entries(sharedCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 20)
+          .map(([id]) => id);
+        if (ranked.length) query = query.in('id', ranked);
+      }
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return NextResponse.json(
+        { error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') },
+        { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+      );
+    }
+
+    const profiles = (data ?? []).map((profile) => ({
+      ...profile,
+      sharedInterestCount: sharedCounts[profile.id] ?? 0,
+      instantAdd: profile.profile_visibility === 'public' && profile.friend_request_policy === 'everyone',
+    }));
+
+    const [friendshipsResult, followersResult, requestsResult] = await Promise.all([
       supabase.from('nexora_friendships').select('*').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
       supabase.from('nexora_followers').select('follower_id,followed_id').or(`follower_id.eq.${user.id},followed_id.eq.${user.id}`),
-      supabase.from('nexora_friendships').select('*').eq('addressee_id',user.id).eq('status','pending'),
+      supabase.from('nexora_friendships').select('*').eq('addressee_id', user.id).eq('status', 'pending'),
     ]);
-    if(friendshipsResult.error||followersResult.error||requestsResult.error)return NextResponse.json({error:'Your relationships could not be loaded. Please retry.'},{status:503,headers:PRIVATE_NO_STORE_HEADERS});
-    const friendships=friendshipsResult.data;const followers=followersResult.data;const requests=requestsResult.data;
-    const friendIds=(friendships??[]).filter(item=>item.status==='accepted').map(item=>item.requester_id===user.id?item.addressee_id:item.requester_id);
-    const mutualCounts:Record<string,number>={};
-    if(friendIds.length&&profiles.length){const linkResult=await supabase.from('nexora_friendships').select('requester_id,addressee_id').eq('status','accepted').or(`requester_id.in.(${friendIds.join(',')}),addressee_id.in.(${friendIds.join(',')})`);if(linkResult.error)return NextResponse.json({error:'Mutual friend suggestions could not be loaded. Please retry.'},{status:503,headers:PRIVATE_NO_STORE_HEADERS});for(const link of linkResult.data??[]){const candidate=profiles.some(profile=>profile.id===link.requester_id)?link.requester_id:profiles.some(profile=>profile.id===link.addressee_id)?link.addressee_id:null;if(candidate){const other=link.requester_id===candidate?link.addressee_id:link.requester_id;if(friendIds.includes(other))mutualCounts[candidate]=(mutualCounts[candidate]??0)+1;}}}
-    const enrichedProfiles=profiles.map(profile=>({...profile,mutualCount:mutualCounts[profile.id]??0}));
-    const requestIds=(requests??[]).map(item=>item.requester_id);
-    const [friendProfilesResult,requesterProfilesResult]=await Promise.all([
-      friendIds.length?supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id',friendIds):Promise.resolve({data:[] as ProfileSummary[],error:null}),
-      requestIds.length?supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id',requestIds):Promise.resolve({data:[] as ProfileSummary[],error:null}),
+
+    if (friendshipsResult.error || followersResult.error || requestsResult.error) {
+      return NextResponse.json(
+        { error: 'Your relationships could not be loaded. Please retry.' },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS },
+      );
+    }
+
+    const friendships = friendshipsResult.data;
+    const followers = followersResult.data;
+    const requests = requestsResult.data;
+    const friendIds = (friendships ?? [])
+      .filter((item) => item.status === 'accepted')
+      .map((item) => (item.requester_id === user.id ? item.addressee_id : item.requester_id));
+
+    const mutualCounts: Record<string, number> = {};
+    if (friendIds.length && profiles.length) {
+      const linkResult = await supabase
+        .from('nexora_friendships')
+        .select('requester_id,addressee_id')
+        .eq('status', 'accepted')
+        .or(`requester_id.in.(${friendIds.join(',')}),addressee_id.in.(${friendIds.join(',')})`);
+      if (linkResult.error) {
+        return NextResponse.json(
+          { error: 'Mutual friend suggestions could not be loaded. Please retry.' },
+          { status: 503, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+      for (const link of linkResult.data ?? []) {
+        const candidate = profiles.some((profile) => profile.id === link.requester_id)
+          ? link.requester_id
+          : profiles.some((profile) => profile.id === link.addressee_id)
+            ? link.addressee_id
+            : null;
+        if (candidate) {
+          const other = link.requester_id === candidate ? link.addressee_id : link.requester_id;
+          if (friendIds.includes(other)) mutualCounts[candidate] = (mutualCounts[candidate] ?? 0) + 1;
+        }
+      }
+    }
+
+    const enrichedProfiles = profiles.map((profile) => ({
+      ...profile,
+      mutualCount: mutualCounts[profile.id] ?? 0,
+    }));
+
+    const requestIds = (requests ?? []).map((item) => item.requester_id);
+    const [friendProfilesResult, requesterProfilesResult] = await Promise.all([
+      friendIds.length
+        ? supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id', friendIds)
+        : Promise.resolve({ data: [] as ProfileSummary[], error: null }),
+      requestIds.length
+        ? supabase.from('nexora_profiles').select('id,username,friend_id,display_name,bio').in('id', requestIds)
+        : Promise.resolve({ data: [] as ProfileSummary[], error: null }),
     ]);
-    if(friendProfilesResult.error||requesterProfilesResult.error)return NextResponse.json({error:'Friend details could not be loaded. Please retry.'},{status:503,headers:PRIVATE_NO_STORE_HEADERS});
-    return NextResponse.json({profiles:enrichedProfiles,friendships:friendships??[],followers:followers??[],requests:requests??[],friendProfiles:friendProfilesResult.data??[],requesterProfiles:requesterProfilesResult.data??[]},{headers:PRIVATE_NO_STORE_HEADERS});
-  }catch(error){return NextResponse.json({error:error instanceof Error?toPublicErrorMessage(error, 'The request could not be completed. Please try again.'):'Friend data could not be loaded.'},{status:500,headers:PRIVATE_NO_STORE_HEADERS});}
+
+    if (friendProfilesResult.error || requesterProfilesResult.error) {
+      return NextResponse.json(
+        { error: 'Friend details could not be loaded. Please retry.' },
+        { status: 503, headers: PRIVATE_NO_STORE_HEADERS },
+      );
+    }
+
+    return NextResponse.json(
+      {
+        profiles: enrichedProfiles,
+        friendships: friendships ?? [],
+        followers: followers ?? [],
+        requests: requests ?? [],
+        friendProfiles: friendProfilesResult.data ?? [],
+        requesterProfiles: requesterProfilesResult.data ?? [],
+      },
+      { headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? toPublicErrorMessage(error, 'The request could not be completed. Please try again.')
+            : 'Friend data could not be loaded.',
+      },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
 }
-export async function POST(request:Request){
-  try{
-    const body=await parseJsonObject(request);
-    if(!body)return NextResponse.json({error:'Send a valid JSON payload.'},{status:400,headers:PRIVATE_NO_STORE_HEADERS});
-    const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:'Your session has expired. Sign in again.'},{status:401,headers:PRIVATE_NO_STORE_HEADERS});
-    const rate=checkRateLimit(`friends:${user.id}`,40,60_000);
-    if(!rate.allowed)return NextResponse.json({error:'Too many friend actions. Please wait a moment and try again.'},{status:429,headers:{...PRIVATE_NO_STORE_HEADERS,'Retry-After':String(rate.retryAfterSeconds)}});
-    const targetActions=['request','follow','unfollow','block'];
-    if(typeof body.action==='string'&&targetActions.includes(body.action)){if(!isValidUuid(body.targetId))return NextResponse.json({error:'Choose a valid profile.'},{status:400,headers:PRIVATE_NO_STORE_HEADERS});if(body.targetId===user.id)return NextResponse.json({error:'You cannot perform this action on your own profile.'},{status:400,headers:PRIVATE_NO_STORE_HEADERS});}
-    if(typeof body.action==='string'&&['accept','reject'].includes(body.action)&&!isValidUuid(body.requestId))return NextResponse.json({error:'Choose a valid friend request.'},{status:400,headers:PRIVATE_NO_STORE_HEADERS});
-    if(body.action==='remove'&&!isValidUuid(body.friendshipId))return NextResponse.json({error:'Choose a valid friendship.'},{status:400,headers:PRIVATE_NO_STORE_HEADERS});
-    if(body.action==='request'){
-      const {data,error}=await supabase.rpc('send_friend_request',{p_target_id:body.targetId});if(error)return NextResponse.json({error:toPublicErrorMessage(error, 'The request could not be completed. Please try again.')},{status:400,headers:PRIVATE_NO_STORE_HEADERS});return NextResponse.json({requestId:data},{headers:PRIVATE_NO_STORE_HEADERS});
+
+export async function POST(request: Request) {
+  try {
+    const body = await parseJsonObject(request);
+    if (!body) return NextResponse.json({ error: 'Send a valid JSON payload.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
+
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: PRIVATE_NO_STORE_HEADERS });
     }
-    if(body.action==='accept'||body.action==='reject'){
-      const status=body.action==='accept'?'accepted':'rejected';const {data,error}=await supabase.from('nexora_friendships').update({status}).eq('id',body.requestId).eq('addressee_id',user.id).eq('status','pending').select('id').maybeSingle();if(error||!data)return NextResponse.json({error:'Request not found or no longer available.'},{status:400,headers:PRIVATE_NO_STORE_HEADERS});return NextResponse.json({updated:true},{headers:PRIVATE_NO_STORE_HEADERS});
+
+    const rate = checkRateLimit(`friends:${user.id}`, 40, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many friend actions. Please wait a moment and try again.' },
+        { status: 429, headers: { ...PRIVATE_NO_STORE_HEADERS, 'Retry-After': String(rate.retryAfterSeconds) } },
+      );
     }
-    if(body.action==='remove'){
-      const {error}=await supabase.from('nexora_friendships').delete().eq('id',body.friendshipId).or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);if(error)return NextResponse.json({error:toPublicErrorMessage(error, 'The request could not be completed. Please try again.')},{status:400,headers:PRIVATE_NO_STORE_HEADERS});return NextResponse.json({removed:true},{headers:PRIVATE_NO_STORE_HEADERS});
+
+    const targetActions = ['request', 'follow', 'unfollow', 'block'];
+    if (typeof body.action === 'string' && targetActions.includes(body.action)) {
+      if (!isValidUuid(body.targetId)) {
+        return NextResponse.json({ error: 'Choose a valid profile.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
+      }
+      if (body.targetId === user.id) {
+        return NextResponse.json({ error: 'You cannot perform this action on your own profile.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
+      }
     }
-    if(body.action==='follow'){
-      const {error}=await supabase.from('nexora_followers').insert({follower_id:user.id,followed_id:body.targetId});if(error)return NextResponse.json({error:toPublicErrorMessage(error, 'The request could not be completed. Please try again.')},{status:400,headers:PRIVATE_NO_STORE_HEADERS});return NextResponse.json({followed:true},{headers:PRIVATE_NO_STORE_HEADERS});
+    if (typeof body.action === 'string' && ['accept', 'reject'].includes(body.action) && !isValidUuid(body.requestId)) {
+      return NextResponse.json({ error: 'Choose a valid friend request.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
     }
-    if(body.action==='unfollow'){
-      const {error}=await supabase.from('nexora_followers').delete().eq('follower_id',user.id).eq('followed_id',body.targetId);if(error)return NextResponse.json({error:toPublicErrorMessage(error, 'The request could not be completed. Please try again.')},{status:400,headers:PRIVATE_NO_STORE_HEADERS});return NextResponse.json({followed:false},{headers:PRIVATE_NO_STORE_HEADERS});
+    if (body.action === 'remove' && !isValidUuid(body.friendshipId)) {
+      return NextResponse.json({ error: 'Choose a valid friendship.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
     }
-    if(body.action==='block'){
-      const {error}=await supabase.rpc('block_profile',{p_target_id:body.targetId});if(error)return NextResponse.json({error:toPublicErrorMessage(error,'This profile could not be blocked. Please try again.')},{status:400,headers:PRIVATE_NO_STORE_HEADERS});return NextResponse.json({blocked:true},{headers:PRIVATE_NO_STORE_HEADERS});
+
+    if (body.action === 'request') {
+      const { data, error } = await supabase.rpc('add_friend_smart', { p_target_id: body.targetId });
+      if (error) {
+        return NextResponse.json(
+          { error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+      const result = (data ?? {}) as { id?: string; status?: string; instant?: boolean };
+      return NextResponse.json(
+        {
+          requestId: result.id ?? null,
+          status: result.status === 'accepted' ? 'accepted' : 'pending',
+          instant: Boolean(result.instant),
+        },
+        { headers: PRIVATE_NO_STORE_HEADERS },
+      );
     }
-    return NextResponse.json({error:'Unknown action.'},{status:400,headers:PRIVATE_NO_STORE_HEADERS});
-  }catch(error){return NextResponse.json({error:error instanceof Error?toPublicErrorMessage(error, 'The request could not be completed. Please try again.'):'Action could not be completed.'},{status:500,headers:PRIVATE_NO_STORE_HEADERS});}
+
+    if (body.action === 'accept' || body.action === 'reject') {
+      const status = body.action === 'accept' ? 'accepted' : 'rejected';
+      const { data, error } = await supabase
+        .from('nexora_friendships')
+        .update({ status })
+        .eq('id', body.requestId)
+        .eq('addressee_id', user.id)
+        .eq('status', 'pending')
+        .select('id,requester_id')
+        .maybeSingle();
+
+      if (error || !data) {
+        return NextResponse.json(
+          { error: 'Request not found or no longer available.' },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+
+      if (status === 'accepted' && data.requester_id) {
+        void supabase.from('nexora_notifications').insert({
+          recipient_id: data.requester_id,
+          actor_id: user.id,
+          notification_type: 'friend_accepted',
+          entity_id: data.id,
+        });
+      }
+
+      return NextResponse.json({ updated: true, status }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'remove') {
+      const { error } = await supabase
+        .from('nexora_friendships')
+        .delete()
+        .eq('id', body.friendshipId)
+        .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+      if (error) {
+        return NextResponse.json(
+          { error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+      return NextResponse.json({ removed: true }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'follow') {
+      const { error } = await supabase.from('nexora_followers').insert({ follower_id: user.id, followed_id: body.targetId });
+      if (error) {
+        return NextResponse.json(
+          { error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+      return NextResponse.json({ followed: true }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'unfollow') {
+      const { error } = await supabase.from('nexora_followers').delete().eq('follower_id', user.id).eq('followed_id', body.targetId);
+      if (error) {
+        return NextResponse.json(
+          { error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+      return NextResponse.json({ followed: false }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    if (body.action === 'block') {
+      const { error } = await supabase.rpc('block_profile', { p_target_id: body.targetId });
+      if (error) {
+        return NextResponse.json(
+          { error: toPublicErrorMessage(error, 'This profile could not be blocked. Please try again.') },
+          { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+        );
+      }
+      return NextResponse.json({ blocked: true }, { headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    return NextResponse.json({ error: 'Unknown action.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? toPublicErrorMessage(error, 'The request could not be completed. Please try again.')
+            : 'Action could not be completed.',
+      },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
 }
