@@ -18,6 +18,56 @@ type ProfileEditDefaults = {
   coverUrl: string;
 };
 
+type UploadStage = 'idle' | 'saving-profile' | 'uploading-cover' | 'processing-cover' | 'done';
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function uploadCoverWithProgress(
+  file: File,
+  onProgress: (percent: number, stage: 'uploading-cover' | 'processing-cover') => void,
+): Promise<{ ok: boolean; status: number; payload: { error?: string; coverFileId?: string } }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/profile/cover', true);
+
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable) return;
+      const rawPct = Math.round((event.loaded / event.total) * 100);
+      const clamped = Math.min(99, Math.max(0, rawPct));
+      onProgress(clamped, clamped >= 99 ? 'processing-cover' : 'uploading-cover');
+    };
+
+    xhr.upload.onload = () => {
+      onProgress(100, 'processing-cover');
+    };
+
+    xhr.onload = () => {
+      let payload: { error?: string; coverFileId?: string } = {};
+      try {
+        payload = JSON.parse(xhr.responseText || '{}');
+      } catch {
+        payload = {};
+      }
+      resolve({
+        ok: xhr.status >= 200 && xhr.status < 300,
+        status: xhr.status,
+        payload,
+      });
+    };
+
+    xhr.onerror = () => reject(new Error('Network error while uploading cover image. Check your connection and try again.'));
+    xhr.onabort = () => reject(new Error('Upload was cancelled.'));
+
+    const formData = new FormData();
+    formData.set('file', file);
+    xhr.send(formData);
+  });
+}
+
 export function ProfileEditForm({ initial }: { initial: ProfileEditDefaults }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -32,7 +82,10 @@ export function ProfileEditForm({ initial }: { initial: ProfileEditDefaults }) {
   const [coverPreview, setCoverPreview] = useState('');
   const coverPreviewUrl = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<UploadStage>('idle');
+  const [uploadPercent, setUploadPercent] = useState(0);
   const [error, setError] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => () => {
@@ -44,6 +97,10 @@ export function ProfileEditForm({ initial }: { initial: ProfileEditDefaults }) {
     coverPreviewUrl.current = file ? URL.createObjectURL(file) : null;
     setCoverPreview(coverPreviewUrl.current ?? '');
     setCoverFile(file);
+    setUploadPercent(0);
+    setStage('idle');
+    setStatusMessage('');
+    setError('');
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -63,6 +120,9 @@ export function ProfileEditForm({ initial }: { initial: ProfileEditDefaults }) {
 
     setBusy(true);
     setError('');
+    setStatusMessage('');
+    setUploadPercent(0);
+    setStage('saving-profile');
     try {
       const response = await fetch('/api/profile', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -73,25 +133,57 @@ export function ProfileEditForm({ initial }: { initial: ProfileEditDefaults }) {
       trackAppwriteEvent('profile_updated', { locale });
 
       if (coverFile) {
-        const formData = new FormData();
-        formData.set('file', coverFile);
-        const coverResponse = await fetch('/api/profile/cover', { method: 'POST', body: formData });
-        const coverPayload = await coverResponse.json();
+        setStage('uploading-cover');
+        setUploadPercent(1);
+        const coverResponse = await uploadCoverWithProgress(coverFile, (pct, nextStage) => {
+          setUploadPercent(pct);
+          setStage(nextStage);
+        });
         if (!coverResponse.ok) {
-          setError(`Your profile details were saved, but the cover image was not changed. ${coverPayload.error || 'Choose another image and retry.'}`);
+          setStage('idle');
+          setUploadPercent(0);
+          setError(`Your profile details were saved, but the cover image was not changed. ${coverResponse.payload.error || 'Choose another image and retry.'}`);
           return;
         }
+        setUploadPercent(100);
+        setStage('done');
+        setStatusMessage('Cover uploaded successfully (100%). Redirecting to your profile…');
         trackAppwriteEvent('profile_cover_uploaded');
+      } else {
+        setStage('done');
+        setStatusMessage('Profile saved! Redirecting…');
       }
 
       window.localStorage.setItem('nexora-locale', locale);
       router.push('/profile');
+      router.refresh();
     } catch (caught) {
+      setStage('idle');
+      setUploadPercent(0);
       setError(caught instanceof Error ? caught.message : 'Profile update failed. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
   }
+
+  const stageLabel =
+    stage === 'saving-profile'
+      ? 'Saving profile details…'
+      : stage === 'uploading-cover'
+        ? `Uploading cover image… ${uploadPercent}%`
+        : stage === 'processing-cover'
+          ? 'Processing & saving cover… 100%'
+          : stage === 'done'
+            ? 'All saved! 100%'
+            : '';
+
+  const buttonLabel = !busy
+    ? 'Save profile changes'
+    : stage === 'uploading-cover'
+      ? `Uploading… ${uploadPercent}%`
+      : stage === 'processing-cover'
+        ? 'Finalizing cover…'
+        : 'Saving profile…';
 
   return (
     <form ref={formRef} className="profile-editor-grid" onSubmit={submit} aria-busy={busy}>
@@ -151,17 +243,43 @@ export function ProfileEditForm({ initial }: { initial: ProfileEditDefaults }) {
           </div>
           <div className="field">
             <label htmlFor="edit-cover">Upload a cover image</label>
-            <input id="edit-cover" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => selectCover(event.target.files?.[0] ?? null)} aria-describedby="edit-cover-hint" />
+            <input id="edit-cover" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event => selectCover(event.target.files?.[0] ?? null)} aria-describedby="edit-cover-hint" />
             <small id="edit-cover-hint">JPG, PNG or WebP. Maximum 8 MB. Leave empty to keep your current cover.</small>
           </div>
-          {coverFile && <p className="cover-selected">Selected: {coverFile.name}</p>}
+          {coverFile && (
+            <p className="cover-selected">
+              Selected: {coverFile.name} ({formatBytes(coverFile.size)})
+            </p>
+          )}
+          {(stage === 'saving-profile' || stage === 'uploading-cover' || stage === 'processing-cover' || stage === 'done') && (
+            <div className="upload-progress-box" role="status" aria-live="polite">
+              <div className="upload-progress-header">
+                <span>{stageLabel}</span>
+                <strong>{stage === 'saving-profile' ? '…' : `${uploadPercent}%`}</strong>
+              </div>
+              <div
+                className="upload-progress-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={stage === 'saving-profile' ? 12 : uploadPercent}
+                aria-label="Cover image upload progress"
+              >
+                <div
+                  className={`upload-progress-fill${stage === 'saving-profile' ? ' is-indeterminate' : ''}`}
+                  style={{ width: `${stage === 'saving-profile' ? 35 : uploadPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
+          {statusMessage && <p className="success" role="status">{statusMessage}</p>}
         </section>
         <section className="panel panel-pad profile-editor-note">
           <span className="eyebrow">A SMALL REMINDER</span>
           <p>Your exact date of birth stays in your private account details. A location label and website are optional profile details, so only add what you want other members to see.</p>
         </section>
         <ErrorNotice message={error} onRetry={() => formRef.current?.requestSubmit()}/>
-        <button className="btn btn-primary profile-save-button" disabled={busy}>{busy ? 'Saving profile…' : 'Save profile changes'}</button>
+        <button className="btn btn-primary profile-save-button" disabled={busy}>{buttonLabel}</button>
       </aside>
     </form>
   );
