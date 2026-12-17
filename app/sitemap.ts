@@ -32,9 +32,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
       images: [
         absoluteUrl('/features/opengraph-image'),
-        absoluteUrl('/art/campaign-forge.svg'),
-        absoluteUrl('/art/creator-studio.svg'),
-        absoluteUrl('/art/eclipse-arena.svg'),
+        absoluteUrl('/art/campaign-forge.webp'),
+        absoluteUrl('/art/creator-studio.webp'),
+        absoluteUrl('/art/eclipse-arena.webp'),
       ],
       alternates: languageAlternates('/features'),
     },
@@ -45,7 +45,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
       images: [
         absoluteUrl('/how-it-works/opengraph-image'),
-        absoluteUrl('/art/friend-network.svg'),
+        absoluteUrl('/art/friend-network.webp'),
         absoluteUrl('/art/result-reveal.webp'),
       ],
       alternates: languageAlternates('/how-it-works'),

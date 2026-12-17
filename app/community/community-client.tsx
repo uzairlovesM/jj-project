@@ -84,7 +84,7 @@ export function CommunityClient({ campaigns }: { campaigns: CommunityCampaign[] 
           </div>
         </div>
         <div className="community-hero-art" aria-hidden="true">
-          <Image src="/art/community-square.svg" alt="" width={480} height={360} priority />
+          <Image src="/art/community-square.webp" alt="" width={480} height={360} priority />
         </div>
       </section>
 
@@ -155,14 +155,14 @@ export function CommunityClient({ campaigns }: { campaigns: CommunityCampaign[] 
 
       {campaigns.length === 0 ? (
         <div className="empty-state community-empty-state">
-          <Image src="/art/empty-horizon.svg" alt="" width={260} height={186} aria-hidden="true" />
+          <Image src="/art/empty-horizon.webp" alt="" width={260} height={186} aria-hidden="true" />
           <h3>The community is warming up.</h3>
           <p>There are no public campaigns to show yet. Create the first one and invite people to join.</p>
           <Link href="/campaigns/new" className="btn btn-primary">Create a campaign</Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state community-empty-state">
-          <Image src="/art/empty-horizon.svg" alt="" width={240} height={172} aria-hidden="true" />
+          <Image src="/art/empty-horizon.webp" alt="" width={240} height={172} aria-hidden="true" />
           <h3>No matching challenges found.</h3>
           <p>Try clearing your search or switching category filters to see all public campaigns.</p>
           <button
@@ -196,7 +196,7 @@ export function CommunityClient({ campaigns }: { campaigns: CommunityCampaign[] 
                     />
                   ) : (
                     <div className="community-card-fallback" aria-hidden="true">
-                      <Image src="/art/campaign-forge.svg" alt="" width={280} height={210} />
+                      <Image src="/art/campaign-forge.webp" alt="" width={280} height={210} />
                     </div>
                   )}
                   <span className="tag community-card-tag">{campaign.category}</span>

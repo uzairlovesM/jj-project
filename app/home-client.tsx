@@ -18,7 +18,7 @@ const arenaModes = [
     title: 'Creator Studio',
     badge: 'Live now',
     statusTone: 'live',
-    art: '/art/creator-studio.svg',
+    art: '/art/creator-studio.webp',
     alt: 'Creator Studio geometric canvas artwork',
     description: 'Build multi-format quizzes, save reusable items to your private Question Vault, and control result release.',
     href: '/login',
@@ -29,7 +29,7 @@ const arenaModes = [
     title: 'Public Square',
     badge: 'Live now',
     statusTone: 'live',
-    art: '/art/community-square.svg',
+    art: '/art/community-square.webp',
     alt: 'Community Square orbital amphitheater artwork',
     description: 'Browse public challenges by topic, test your knowledge, and join with a single tap or invite code.',
     href: '/topics',
@@ -40,7 +40,7 @@ const arenaModes = [
     title: 'Daily Pulse',
     badge: 'Design preview',
     statusTone: 'preview',
-    art: '/art/daily-pulse.svg',
+    art: '/art/daily-pulse.webp',
     alt: 'Daily Pulse signal waveform artwork',
     description: 'A focused daily challenge rhythm designed around account-anchored resets and clean, spoiler-free reveals.',
     href: '/topics/community-challenges',
@@ -51,7 +51,7 @@ const arenaModes = [
     title: 'Friend Duels',
     badge: 'Design preview',
     statusTone: 'preview',
-    art: '/art/duel-signal.svg',
+    art: '/art/duel-signal.webp',
     alt: 'Friend Duels geometric clash artwork',
     description: 'Head-to-head challenges built for accepted friends and private groups without noisy public leaderboards.',
     href: '/topics/friend-quiz',
@@ -62,7 +62,7 @@ const arenaModes = [
     title: 'Arena Leagues',
     badge: 'Design preview',
     statusTone: 'preview',
-    art: '/art/league-crown.svg',
+    art: '/art/league-crown.webp',
     alt: 'Arena Leagues crown artwork',
     description: 'Structured seasonal standings for recurring quiz circles with transparent, creator-verified scoring.',
     href: '/topics/quiz-results-and-leaderboards',
@@ -73,7 +73,7 @@ const arenaModes = [
     title: 'Party Rooms',
     badge: 'Design preview',
     statusTone: 'preview',
-    art: '/art/party-room.svg',
+    art: '/art/party-room.webp',
     alt: 'Party Rooms portal artwork',
     description: 'Synchronized live rooms where everyone answers together and celebrates the final reveal in real time.',
     href: '/topics/quiz-campaigns',
@@ -158,8 +158,8 @@ export default function HomePage() {
           <p>{t('builtForText')}</p>
         </div>
         <div className="feature-grid">
-          <article className="feature feature-forge scroll-reveal"><span className="feature-index">01 / CREATE</span><Image src="/art/campaign-forge.svg" alt="Layered quiz cards representing a campaign builder" width={420} height={320} className="feature-art"/><div className="feature-copy"><h3>{t('createTitle')}</h3><p>{t('createText')}</p></div></article>
-          <article className="feature feature-circle scroll-reveal"><span className="feature-index">02 / CONNECT</span><Image src="/art/friend-network.svg" alt="Connected profile nodes representing a friend network" width={420} height={320} className="feature-art"/><div className="feature-copy"><h3>{t('circleTitle')}</h3><p>{t('circleText')}</p></div></article>
+          <article className="feature feature-forge scroll-reveal"><span className="feature-index">01 / CREATE</span><Image src="/art/campaign-forge.webp" alt="Layered quiz cards representing a campaign builder" width={420} height={320} className="feature-art"/><div className="feature-copy"><h3>{t('createTitle')}</h3><p>{t('createText')}</p></div></article>
+          <article className="feature feature-circle scroll-reveal"><span className="feature-index">02 / CONNECT</span><Image src="/art/friend-network.webp" alt="Connected profile nodes representing a friend network" width={420} height={320} className="feature-art"/><div className="feature-copy"><h3>{t('circleTitle')}</h3><p>{t('circleText')}</p></div></article>
           <article className="feature feature-reveal scroll-reveal"><span className="feature-index">03 / REVEAL</span><Image src="/art/result-reveal.webp" alt="Gold verification badge surrounded by glass leaderboard cards representing a campaign result reveal" width={720} height={405} className="feature-art"/><div className="feature-copy"><h3>{t('revealTitle')}</h3><p>{t('revealText')}</p></div></article>
         </div>
       </section>

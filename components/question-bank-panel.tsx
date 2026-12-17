@@ -86,7 +86,7 @@ export function QuestionBankPanel({ onAdd, onDelete, refreshKey }: Props) {
     <section className="creator-library-panel" aria-labelledby="creator-library-title">
       <div className="creator-library-heading">
         <div className="creator-library-heading-brand">
-          <Image src="/art/question-vault.svg" alt="" width={68} height={51} className="creator-library-thumb" aria-hidden="true" />
+          <Image src="/art/question-vault.webp" alt="" width={68} height={51} className="creator-library-thumb" aria-hidden="true" />
           <div>
             <span className="eyebrow">CREATOR STUDIO</span>
             <h3 id="creator-library-title">Your question library</h3>

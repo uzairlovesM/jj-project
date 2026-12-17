@@ -60,7 +60,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </div>
 
       <section className="play-hub-feature" aria-labelledby="play-hub-feature-title">
-        <div className="play-hub-art" aria-hidden="true"><Image src="/art/eclipse-arena.svg" alt="" width={640} height={520} priority unoptimized /></div>
+        <div className="play-hub-art" aria-hidden="true"><Image src="/art/eclipse-arena.webp" alt="" width={640} height={520} priority unoptimized /></div>
         <div className="play-hub-copy">
           <span className="play-hub-kicker"><NexoraIcon name="spark" size={15}/> YOUR NEXT MOVE</span>
           <h2 id="play-hub-feature-title" className="display">{nextTitle}</h2>
@@ -128,7 +128,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </section>
           <section className="dashboard-creator-panel">
             <div className="dashboard-creator-art" aria-hidden="true">
-              <Image src="/art/creator-studio.svg" alt="" width={240} height={180} />
+              <Image src="/art/creator-studio.webp" alt="" width={240} height={180} />
             </div>
             <span className="creator-panel-mark"><NexoraIcon name="crown" size={20}/></span>
             <span className="eyebrow">CREATOR MODE</span>

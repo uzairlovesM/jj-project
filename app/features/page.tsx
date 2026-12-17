@@ -33,7 +33,7 @@ const features = [
     title: 'Flexible quiz campaign creation',
     description: 'Build single-choice, multi-select, true/false, and short-text quiz campaigns with custom schedules, visibility rules, and cover artwork.',
     highlights: ['4 question formats', 'Auto-lock after 1st attempt', 'Public, Friends-Only, or Code-Only'],
-    art: '/art/campaign-forge.svg',
+    art: '/art/campaign-forge.webp',
     href: '/topics/quiz-campaigns',
   },
   {
@@ -42,7 +42,7 @@ const features = [
     title: 'Reusable Creator Question Bank',
     description: 'Save your strongest questions in a private owner-scoped library, search by category, and reuse items across new campaigns with fresh option IDs.',
     highlights: ['Private owner-only access', 'Category search & filtering', 'Fresh option IDs on reuse'],
-    art: '/art/question-vault.svg',
+    art: '/art/question-vault.webp',
     href: '/topics/quiz-campaigns',
   },
   {
@@ -51,7 +51,7 @@ const features = [
     title: 'Focused, distraction-free quiz player',
     description: 'Participants see live attempt progress, clear pacing indicators, and accessible option states—without exposing answer keys before release.',
     highlights: ['Live progress & pacing bar', 'Keyboard & focus-visible ready', 'Zero answer-key leakage'],
-    art: '/art/eclipse-arena.svg',
+    art: '/art/eclipse-arena.webp',
     href: '/topics/social-quiz-platform',
   },
   {
@@ -60,7 +60,7 @@ const features = [
     title: 'Mutual friendships, follows, and groups',
     description: 'Separate mutual friendships from one-way follows, organize friend groups, and keep friends-only campaigns strictly for accepted friends.',
     highlights: ['Mutual friends vs. follows', 'Custom friend groups', 'Codes cannot bypass friend checks'],
-    art: '/art/friend-network.svg',
+    art: '/art/friend-network.webp',
     href: '/topics/friend-quiz',
   },
   {
@@ -69,7 +69,7 @@ const features = [
     title: 'Release scores and leaderboards on your terms',
     description: 'Choose instant, post-completion, manual, or scheduled result release, and set leaderboard visibility to creator, participants, public, or hidden.',
     highlights: ['4 result-release modes', 'Score-only or full answer review', '4 leaderboard visibility levels'],
-    art: '/art/league-crown.svg',
+    art: '/art/league-crown.webp',
     href: '/topics/quiz-results-and-leaderboards',
   },
   {
@@ -78,7 +78,7 @@ const features = [
     title: 'Private schemas and teen safety defaults',
     description: 'Answer keys and birthdates live in private database schemas, protected by row-level security and stricter default messaging rules for teen accounts.',
     highlights: ['Isolated private DB schemas', 'Stricter 13–17 messaging defaults', 'Cookie-free DNT analytics'],
-    art: '/art/community-square.svg',
+    art: '/art/community-square.webp',
     href: '/topics/private-results',
   },
 ];
@@ -136,7 +136,7 @@ export default function FeaturesPage() {
         {features.map((feature) => (
           <article className="seo-topic-card" key={feature.code}>
             <span className="seo-topic-index">{feature.code}</span>
-            <Image src={feature.art} width={64} height={64} alt={feature.title} style={{ marginBlock: '0.75rem' }} />
+            <div style={{ marginBlock: '0.85rem', borderRadius: '14px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)', aspectRatio: '4 / 3', width: '100%', background: '#120820' }}><Image src={feature.art} width={960} height={720} alt={feature.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /></div>
             <span className="tag">{feature.tag}</span>
             <h2><Link href={feature.href}>{feature.title}</Link></h2>
             <p>{feature.description}</p>

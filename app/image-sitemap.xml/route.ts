@@ -36,12 +36,12 @@ export function GET() {
           caption: 'Official Nexora brand mark for social quiz campaigns.',
         },
         {
-          url: absoluteUrl('/art/campaign-forge.svg'),
+          url: absoluteUrl('/art/campaign-forge.webp'),
           title: 'Nexora Campaign Forge',
           caption: 'Layered quiz cards representing the Nexora campaign builder.',
         },
         {
-          url: absoluteUrl('/art/friend-network.svg'),
+          url: absoluteUrl('/art/friend-network.webp'),
           title: 'Nexora Friend Circle',
           caption: 'Connected profile nodes representing a friend network and private groups.',
         },
@@ -56,37 +56,37 @@ export function GET() {
       pageUrl: absoluteUrl('/features'),
       images: [
         {
-          url: absoluteUrl('/art/eclipse-arena.svg'),
+          url: absoluteUrl('/art/eclipse-arena.webp'),
           title: 'Eclipse Arena Quiz Player',
           caption: 'Focused quiz player interface with progress bar and pacing controls.',
         },
         {
-          url: absoluteUrl('/art/creator-studio.svg'),
+          url: absoluteUrl('/art/creator-studio.webp'),
           title: 'Creator Question Studio',
           caption: 'Reusable question bank and campaign creation studio.',
         },
         {
-          url: absoluteUrl('/art/question-vault.svg'),
+          url: absoluteUrl('/art/question-vault.webp'),
           title: 'Creator Question Vault',
           caption: 'Private, reusable question library for campaign creators.',
         },
         {
-          url: absoluteUrl('/art/league-crown.svg'),
+          url: absoluteUrl('/art/league-crown.webp'),
           title: 'Results and Leaderboards',
           caption: 'Score-only, full review, and configurable leaderboard visibility.',
         },
         {
-          url: absoluteUrl('/art/daily-pulse.svg'),
+          url: absoluteUrl('/art/daily-pulse.webp'),
           title: 'Daily Quiz Pulse',
           caption: 'Scheduled and ongoing social quiz challenges.',
         },
         {
-          url: absoluteUrl('/art/duel-signal.svg'),
+          url: absoluteUrl('/art/duel-signal.webp'),
           title: 'Friend Duel Signal',
           caption: 'Head-to-head friendly quiz challenges.',
         },
         {
-          url: absoluteUrl('/art/party-room.svg'),
+          url: absoluteUrl('/art/party-room.webp'),
           title: 'Group Quiz Room',
           caption: 'Shared circle quiz sessions for friend groups.',
         },
@@ -96,12 +96,12 @@ export function GET() {
       pageUrl: absoluteUrl('/how-it-works'),
       images: [
         {
-          url: absoluteUrl('/art/join-portal.svg'),
+          url: absoluteUrl('/art/join-portal.webp'),
           title: 'Join a Nexora Campaign',
           caption: 'Code-only and friends-only campaign entry portal.',
         },
         {
-          url: absoluteUrl('/art/community-square.svg'),
+          url: absoluteUrl('/art/community-square.webp'),
           title: 'Nexora Community Square',
           caption: 'In-product discovery for public social quiz challenges.',
         },

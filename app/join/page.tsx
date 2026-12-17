@@ -30,7 +30,7 @@ export default async function JoinPage() {
           </div>
         </section>
         <aside className="panel panel-pad join-portal-aside" aria-hidden="true">
-          <Image src="/art/join-portal.svg" alt="" width={480} height={360} priority />
+          <Image src="/art/join-portal.webp" alt="" width={480} height={360} priority />
           <p className="subtle">Private codes unlock direct access without spoiling answers before completion.</p>
         </aside>
       </div>
