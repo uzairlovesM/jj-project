@@ -33,6 +33,8 @@ function uploadCoverWithProgress(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/profile/cover', true);
+    xhr.timeout = 60000;
+    xhr.withCredentials = true;
 
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return;
@@ -59,7 +61,17 @@ function uploadCoverWithProgress(
       });
     };
 
-    xhr.onerror = () => reject(new Error('Network error while uploading cover image. Check your connection and try again.'));
+    xhr.ontimeout = () => reject(new Error('Upload timed out. Try a smaller image or stronger connection.'));
+    xhr.onerror = () => {
+      const fallback = new FormData();
+      fallback.set('file', file);
+      fetch('/api/profile/cover', { method: 'POST', body: fallback, credentials: 'same-origin' })
+        .then(async (res) => {
+          const payload = await res.json().catch(() => ({}));
+          resolve({ ok: res.ok, status: res.status, payload });
+        })
+        .catch(() => reject(new Error('Network error while uploading cover image. Check your connection and try again.')));
+    };
     xhr.onabort = () => reject(new Error('Upload was cancelled.'));
 
     const formData = new FormData();
