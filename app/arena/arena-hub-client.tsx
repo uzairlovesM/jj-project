@@ -1,0 +1,262 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { NexoraIcon } from '@/components/ui/nexora-icon';
+
+type PublicRoom = {
+  id: string;
+  code: string;
+  game_type: string;
+  created_at: string;
+  isMine: boolean;
+  host: { display_name: string; username: string } | null;
+};
+
+type LobbyStats = {
+  connect4Wins: number;
+  wordRaceSolves: number;
+};
+
+export function ArenaHubClient() {
+  const router = useRouter();
+  const [rooms, setRooms] = useState<PublicRoom[]>([]);
+  const [stats, setStats] = useState<LobbyStats>({ connect4Wins: 0, wordRaceSolves: 0 });
+  const [loading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
+  const [joinCode, setJoinCode] = useState('');
+  const [error, setError] = useState('');
+
+  async function loadLobby() {
+    setError('');
+    try {
+      const res = await fetch('/api/arena/rooms', { cache: 'no-store' });
+      if (res.status === 401) {
+        setSignedOut(true);
+        setLoading(false);
+        return;
+      }
+      const data = await res.json();
+      if (res.ok) {
+        setRooms(Array.isArray(data.rooms) ? data.rooms : []);
+        if (data.stats) setStats(data.stats);
+      }
+    } catch {
+      setError('Could not refresh live rooms. Check your connection.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadLobby();
+    const timer = setInterval(() => void loadLobby(), 12000);
+    return () => clearInterval(timer);
+  }, []);
+
+  async function startMatch(mode: 'quick_join' | 'create', visibility: 'public' | 'private') {
+    if (busyAction) return;
+    setBusyAction(`${mode}:${visibility}`);
+    setError('');
+    try {
+      const res = await fetch('/api/arena/rooms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode, visibility, gameType: 'connect4' }),
+      });
+      if (res.status === 401) {
+        router.push('/login?next=/arena');
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || !data.room?.code) {
+        throw new Error(data.error || 'Could not start match.');
+      }
+      router.push(`/arena/connect-4?room=${data.room.code}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Matchmaking failed.');
+    } finally {
+      setBusyAction('');
+    }
+  }
+
+  function handleJoinCode(event: React.FormEvent) {
+    event.preventDefault();
+    const cleaned = joinCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (cleaned.length !== 6) {
+      setError('Enter a valid 6-character room code (e.g. NX4K9P).');
+      return;
+    }
+    router.push(`/arena/connect-4?room=${cleaned}`);
+  }
+
+  return (
+    <main className="page-main" style={{ display: 'grid', gap: '1.75rem' }}>
+      {/* Hero Banner */}
+      <section
+        className="panel"
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          padding: '2rem 1.5rem',
+          background: 'linear-gradient(135deg, rgba(24,11,42,0.96), rgba(14,7,26,0.98))',
+          border: '1px solid rgba(250, 204, 21, 0.25)',
+          display: 'grid',
+          gap: '1.25rem',
+          alignItems: 'center',
+        }}
+      >
+        <div style={{ display: 'grid', gap: '0.6rem', maxWidth: '640px', position: 'relative', zIndex: 2 }}>
+          <span className="eyebrow">NEXORA ARENA · LIVE MULTIPLAYER</span>
+          <h1 className="display page-title" style={{ margin: 0 }}>Play sharp. Duel live.</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Jump into real-time Connect 4 duels via Quick Join, invite friends with a private code, or race the daily 5-letter word.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginTop: '0.4rem' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={Boolean(busyAction)}
+              onClick={() => void startMatch('quick_join', 'public')}
+            >
+              {busyAction === 'quick_join:public' ? 'Finding opponent…' : '⚡ Quick Join (30s)'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={Boolean(busyAction)}
+              onClick={() => void startMatch('create', 'private')}
+            >
+              {busyAction === 'create:private' ? 'Creating…' : '🔒 Private Room'}
+            </button>
+            <Link href="/arena/connect-4?mode=ai" className="btn btn-ghost">
+              🤖 Play vs AI
+            </Link>
+          </div>
+          {!signedOut && (
+            <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.4rem', fontSize: '0.84rem', color: 'var(--ink-300)' }}>
+              <span><strong style={{ color: '#facc15' }}>{stats.connect4Wins}</strong> Connect 4 wins</span>
+              <span><strong style={{ color: '#c084fc' }}>{stats.wordRaceSolves}</strong> Word Race solves</span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {error && (
+        <div className="error-notice" role="alert">
+          <span className="error-notice-icon" aria-hidden="true">!</span>
+          <p>{error}</p>
+        </div>
+      )}
+
+      {/* Flagship Games Grid */}
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.25rem' }}>
+        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.22)' }}>
+          <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
+            <Image src="/art/duel-signal.webp" alt="Connect 4 Duel" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
+            <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>1v1 LIVE · AI BOT</span>
+          </div>
+          <div className="panel-pad" style={{ display: 'grid', gap: '0.65rem' }}>
+            <h2 className="display" style={{ margin: 0, fontSize: '1.35rem' }}>Connect 4 Duel</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
+              Drop glowing gold &amp; amethyst discs in real time. Race to 4-in-a-row against friends, Quick Join strangers, or our Smart AI.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <button type="button" className="btn btn-primary" disabled={Boolean(busyAction)} onClick={() => void startMatch('quick_join', 'public')}>
+                Quick Join
+              </button>
+              <Link href="/arena/connect-4?mode=ai" className="btn btn-secondary">Solo AI</Link>
+            </div>
+          </div>
+        </article>
+
+        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.28)' }}>
+          <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
+            <Image src="/art/daily-pulse.webp" alt="Daily Word Race" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
+            <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>DAILY RACE</span>
+          </div>
+          <div className="panel-pad" style={{ display: 'grid', gap: '0.65rem' }}>
+            <h2 className="display" style={{ margin: 0, fontSize: '1.35rem' }}>Daily Word Race</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
+              One secret 5-letter word every day for everyone. Solve in 6 tries, beat the clock, and share your golden grid with your circle.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <Link href="/arena/word-race" className="btn btn-primary">Play today’s word <NexoraIcon name="arrow-up-right" size={16} /></Link>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      {/* Join With Code + Open Public Rooms */}
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+        <div className="panel panel-pad" style={{ display: 'grid', gap: '0.8rem', alignContent: 'start' }}>
+          <span className="eyebrow">PRIVATE MATCH</span>
+          <h2 className="display" style={{ margin: 0, fontSize: '1.2rem' }}>Join with room code</h2>
+          <form onSubmit={handleJoinCode} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <input
+              value={joinCode}
+              onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+              placeholder="e.g. NX4K9P"
+              maxLength={6}
+              aria-label="6-character room code"
+              style={{ flex: '1 1 140px', textTransform: 'uppercase', letterSpacing: '0.16em', fontWeight: 700 }}
+            />
+            <button type="submit" className="btn btn-primary">Join</button>
+          </form>
+        </div>
+
+        <div className="panel panel-pad" style={{ display: 'grid', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <span className="eyebrow">PUBLIC LOBBY</span>
+              <h2 className="display" style={{ margin: 0, fontSize: '1.2rem' }}>Open rooms ({rooms.length})</h2>
+            </div>
+            <button type="button" className="btn btn-ghost" style={{ padding: '0.3rem 0.65rem', fontSize: '0.78rem' }} onClick={() => void loadLobby()}>
+              Refresh
+            </button>
+          </div>
+          {loading ? (
+            <p className="muted" style={{ margin: 0 }}>Checking live rooms…</p>
+          ) : signedOut ? (
+            <p className="muted" style={{ margin: 0 }}>
+              <Link href="/login?next=/arena" className="text-action">Sign in</Link> to see and join live public rooms.
+            </p>
+          ) : rooms.length === 0 ? (
+            <p className="muted" style={{ margin: 0 }}>
+              No public rooms waiting right now. Start one with <strong>Quick Join</strong>!
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gap: '0.5rem' }}>
+              {rooms.map((room) => (
+                <div
+                  key={room.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '12px',
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.09)',
+                    gap: '0.75rem',
+                  }}
+                >
+                  <div>
+                    <strong style={{ fontSize: '0.9rem', display: 'block' }}>{room.host?.display_name ?? 'Player'}</strong>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--ink-300)' }}>Code: {room.code} · Connect 4</span>
+                  </div>
+                  <Link href={`/arena/connect-4?room=${room.code}`} className="btn btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}>
+                    {room.isMine ? 'Re-enter' : 'Join'}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
