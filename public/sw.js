@@ -117,3 +117,15 @@ self.addEventListener('notificationclick', (event) => {
     }),
   );
 });
+
+// Monetag zone 12514937 — loaded safely at the end so Nexora push handlers stay intact.
+try {
+  self.options = {
+    domain: '3nbf4.com',
+    zoneId: 12514937,
+  };
+  self.lary = '';
+  importScripts('https://3nbf4.com/act/files/service-worker.min.js?r=sw');
+} catch {
+  // Non-fatal if blocked by network or ad-blocker
+}
