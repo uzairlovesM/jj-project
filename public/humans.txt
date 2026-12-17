@@ -1,0 +1,8 @@
+/* TEAM */
+Product: Nexora — Social quiz campaigns
+Site: https://nexora-xi-pied.vercel.app
+Contact: Waheed786dar@gmail.com
+
+/* SITE */
+Standards: HTML5, CSS3, Next.js App Router, Schema.org JSON-LD, Open Graph, RSS 2.0, llms.txt
+Languages: English, Urdu, Roman Urdu

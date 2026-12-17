@@ -1,25 +1,64 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { absoluteUrl } from '@/lib/site';
+import { JsonLd } from '@/components/json-ld';
+import { absoluteUrl, languageAlternates, SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Support',
   description: 'Get help with your Nexora account, campaigns, messages and privacy settings.',
-  alternates: { canonical: absoluteUrl('/support') },
-  openGraph: { title: 'Nexora Support', description: 'Get help with your Nexora account, campaigns, messages and privacy settings.', url: absoluteUrl('/support'), type: 'website', images: ['/og-nexora.jpg'] },
-  twitter: { card: 'summary_large_image', title: 'Nexora Support', description: 'Get help with your Nexora account, campaigns, messages and privacy settings.', images: ['/og-nexora.jpg'] },
+  alternates: languageAlternates('/support'),
+  openGraph: {
+    title: 'Nexora Support',
+    description: 'Get help with your Nexora account, campaigns, messages and privacy settings.',
+    url: absoluteUrl('/support'),
+    type: 'website',
+    images: [{ url: '/support/opengraph-image', width: 1200, height: 630, alt: 'Nexora Support' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Nexora Support',
+    description: 'Get help with your Nexora account, campaigns, messages and privacy settings.',
+    images: ['/support/opengraph-image'],
+  },
 };
 
 const supportAddress = 'Waheed786dar@gmail.com';
 const supportMail = `mailto:${supportAddress}?subject=${encodeURIComponent('Nexora support request')}`;
 
 export default function SupportPage() {
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ContactPage',
+        name: 'Nexora Support',
+        description: metadata.description,
+        url: absoluteUrl('/support'),
+        isPartOf: { '@id': `${SITE_URL}/#website` },
+        mainEntity: {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          email: supportAddress,
+          availableLanguage: ['English', 'Urdu'],
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: absoluteUrl('/') },
+          { '@type': 'ListItem', position: 2, name: 'Support', item: absoluteUrl('/support') },
+        ],
+      },
+    ],
+  };
+
   return (
     <main className="page-main support-page">
+      <JsonLd data={structuredData} />
       <section className="support-hero panel">
         <span className="eyebrow">NEXORA SUPPORT</span>
         <h1 className="page-title display">We’re here to help.</h1>
-        <p className="support-lead">A login issue, a campaign that will not submit, or a question about privacy? Send the details and we’ll have the context needed to investigate.</p>
+        <p className="support-lead">A login issue, a campaign that will not submit, or a question about privacy? Check our <Link href="/faq">FAQ</Link> or send the details so we have the context needed to investigate.</p>
         <div className="support-contact-row">
           <a className="btn btn-primary" href={supportMail}>Email support <span aria-hidden="true">↗</span></a>
           <a className="btn btn-secondary support-email" href={supportMail}>{supportAddress}</a>
@@ -50,8 +89,8 @@ export default function SupportPage() {
         </aside>
       </section>
       <section className="support-bottom-cta">
-        <div><span className="eyebrow">BACK TO NEXORA</span><h2>Ready to continue?</h2><p>Explore public guides or open your Nexora account.</p></div>
-        <div className="support-contact-row"><Link href="/topics" className="btn btn-secondary">Explore topics</Link><Link href="/login" className="btn btn-primary">Open Nexora <span aria-hidden="true">↗</span></Link></div>
+        <div><span className="eyebrow">BACK TO NEXORA</span><h2>Ready to continue?</h2><p>Explore public guides, browse FAQs, or open your Nexora account.</p></div>
+        <div className="support-contact-row"><Link href="/faq" className="btn btn-secondary">Browse FAQ</Link><Link href="/topics" className="btn btn-secondary">Explore topics</Link><Link href="/login" className="btn btn-primary">Open Nexora <span aria-hidden="true">↗</span></Link></div>
       </section>
     </main>
   );
