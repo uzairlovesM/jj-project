@@ -7,12 +7,12 @@ export default async function EditProfilePage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login');
   const [profileResult, interestsResult] = await Promise.all([
-    supabase.from('nexora_profiles').select('username,display_name,bio,locale,onboarding_completed,website_url,location_label,cover_file_id').eq('id', user.id).single(),
+    supabase.from('nexora_profiles').select('username,display_name,bio,locale,onboarding_completed,website_url,location_label,cover_file_id').eq('id', user.id).maybeSingle(),
     supabase.from('nexora_profile_interests').select('interest').eq('profile_id', user.id),
   ]);
   if (profileResult.error || interestsResult.error) throw new Error('Profile details could not be loaded.');
   const profile = profileResult.data;
-  if (!profile.onboarding_completed) redirect('/onboarding');
+  if (!profile?.onboarding_completed) redirect('/onboarding');
   return (
     <main className="page-main profile-edit-page">
       <span className="eyebrow">PROFILE STUDIO</span>

@@ -26,6 +26,19 @@ export const metadata: Metadata = {
 
 const releases = [
   {
+    version: 'V7.5 — December 2026',
+    datePublished: '2026-12-17',
+    title: 'Profile RPC Fix, Real-Time Upload Progress & Security Hardening',
+    items: [
+      'Fixed missing private.update_public_profile RPC in Supabase that blocked profile saves and cover uploads.',
+      'Added real-time XMLHttpRequest cover image upload progress bar with live percentage (0–100%) and file size readout.',
+      'Fixed mobile Back-to-Top button overlapping bottom Save profile changes CTA.',
+      'Hardened Supabase RLS across all private tables, fixed room_members policies, added missing FK index, and disabled identifyUsers in Appwrite Analytics.',
+      'Added cookie-free, DNT-respecting Core Web Vitals reporter (useReportWebVitals).',
+      'Hardened profile/settings/messages server routes against null row crashes.',
+    ],
+  },
+  {
     version: 'V7.4 — December 2026',
     datePublished: '2026-12-16',
     title: 'Search, Rich Schema & AI Discovery Upgrade',

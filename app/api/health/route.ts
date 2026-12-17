@@ -9,7 +9,7 @@ export function GET() {
     {
       ok: true,
       service: 'nexora',
-      version: '7.4',
+      version: '7.5',
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
     },

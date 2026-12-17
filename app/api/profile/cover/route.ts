@@ -2,7 +2,18 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 const MAX_COVER_BYTES = 8 * 1024 * 1024;
-const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+
+function normalizeMimeType(file: File): string {
+  const raw = (file.type || '').toLowerCase().trim();
+  if (raw === 'image/jpg') return 'image/jpeg';
+  if (raw && ALLOWED_TYPES.has(raw)) return raw;
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  return raw;
+}
 
 function hasValidImageSignature(bytes: Uint8Array, mimeType: string) {
   if (mimeType === 'image/jpeg') return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -26,15 +37,16 @@ export async function POST(request: Request) {
     const file = form.get('file');
     if (!(file instanceof File)) return NextResponse.json({ error: 'Choose a JPG, PNG or WebP image for your profile cover.' }, { status: 400 });
     if (file.size < 1 || file.size > MAX_COVER_BYTES) return NextResponse.json({ error: 'Profile covers must be between 1 byte and 8 MB.' }, { status: 413 });
-    if (!ALLOWED_TYPES.has(file.type)) return NextResponse.json({ error: 'Use a JPG, PNG or WebP profile cover.' }, { status: 415 });
+    const mimeType = normalizeMimeType(file);
+    if (!ALLOWED_TYPES.has(mimeType)) return NextResponse.json({ error: 'Use a JPG, PNG or WebP profile cover.' }, { status: 415 });
     const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-    if (!hasValidImageSignature(signature, file.type)) return NextResponse.json({ error: 'The selected file does not match its image type.' }, { status: 415 });
+    if (!hasValidImageSignature(signature, mimeType)) return NextResponse.json({ error: 'The selected file does not match its image type.' }, { status: 415 });
 
     const endpoint = (process.env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1').replace(/\/$/, '');
     const project = process.env.APPWRITE_PROJECT_ID;
     const key = process.env.APPWRITE_API_KEY;
     const bucket = process.env.APPWRITE_MEDIA_BUCKET_ID;
-    if (!project || !key || !bucket) return NextResponse.json({ error: 'Profile image storage is not configured. Contact support.' }, { status: 503 });
+    if (!project || !key || !bucket) return NextResponse.json({ error: 'Profile image storage is not configured on the server yet. Add APPWRITE_PROJECT_ID, APPWRITE_MEDIA_BUCKET_ID, and APPWRITE_API_KEY in Vercel.' }, { status: 503 });
 
     const ownerPrefix = user.id.replaceAll('-', '').slice(0, 16);
     const randomSuffix = crypto.randomUUID().replaceAll('-', '').slice(0, 20);
@@ -50,7 +62,7 @@ export async function POST(request: Request) {
     });
     const uploaded = await uploadResponse.json().catch(() => ({}));
     if (!uploadResponse.ok || typeof uploaded.$id !== 'string') {
-      return NextResponse.json({ error: 'Profile cover could not be uploaded. Check the file and try again.' }, { status: uploadResponse.status || 502 });
+      return NextResponse.json({ error: 'Profile cover could not be uploaded to storage. Check the file and try again.' }, { status: uploadResponse.status || 502 });
     }
 
     const { error } = await supabase.rpc('update_profile_cover', { p_cover_file_id: uploaded.$id });

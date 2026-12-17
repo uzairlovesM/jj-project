@@ -8,6 +8,7 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { JsonLd } from '@/components/json-ld';
 import { AppwriteAnalytics } from '@/components/appwrite-analytics';
+import { WebVitalsReporter } from '@/components/web-vitals-reporter';
 import { NetworkStatusBanner } from '@/components/network-status-banner';
 import { BackToTopButton } from '@/components/back-to-top';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
@@ -116,7 +117,7 @@ const structuredData = {
       applicationCategory: 'SocialNetworkingApplication',
       operatingSystem: 'Web',
       browserRequirements: 'Requires JavaScript and a modern web browser',
-      softwareVersion: '7.4',
+      softwareVersion: '7.5',
       screenshot: absoluteUrl('/og-nexora.jpg'),
       description: DEFAULT_DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#organization` },
@@ -148,6 +149,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
       <body>
         <AppwriteAnalytics />
+        <WebVitalsReporter />
         <JsonLd data={structuredData} />
         <LanguageProvider>
           <div className="app-shell">

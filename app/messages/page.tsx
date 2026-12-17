@@ -15,7 +15,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   const [membershipsResult, profileResult, requestsResult] = await Promise.all([
     supabase.from('nexora_conversation_members').select('conversation_id,role,conversations:nexora_conversations(id,title,conversation_type,updated_at)').eq('profile_id', user.id).is('archived_at', null).order('joined_at', { ascending: false }),
-    supabase.from('nexora_profiles').select('show_online_status,show_read_receipts').eq('id', user.id).single(),
+    supabase.from('nexora_profiles').select('show_online_status,show_read_receipts').eq('id', user.id).maybeSingle(),
     supabase.from('nexora_message_requests').select('id,sender_id,initial_message,created_at').eq('recipient_id', user.id).eq('status', 'pending').order('created_at', { ascending: false }),
   ]);
   if (membershipsResult.error || profileResult.error || requestsResult.error) throw new Error('Messages could not be loaded.');
@@ -50,5 +50,5 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
     senders = result.data ?? [];
   }
   const requestRows = requests.map(row => ({ ...row, senderName: senders.find(item => item.id === row.sender_id)?.display_name ?? 'Nexora member' }));
-  return <main className="page-main"><span className="eyebrow">YOUR PRIVATE SPACE</span><h1 className="page-title display">Messages.</h1><p className="muted" style={{ marginBottom: 25 }}>Private conversations, groups and shared moments.</p><MessagesClient initialConversations={conversations} userId={user.id} requests={requestRows} showOnlineStatus={profileResult.data.show_online_status} showReadReceipts={profileResult.data.show_read_receipts} initialConversation={conversation}/></main>;
+  return <main className="page-main"><span className="eyebrow">YOUR PRIVATE SPACE</span><h1 className="page-title display">Messages.</h1><p className="muted" style={{ marginBottom: 25 }}>Private conversations, groups and shared moments.</p><MessagesClient initialConversations={conversations} userId={user.id} requests={requestRows} showOnlineStatus={profileResult.data?.show_online_status ?? true} showReadReceipts={profileResult.data?.show_read_receipts ?? true} initialConversation={conversation}/></main>;
 }

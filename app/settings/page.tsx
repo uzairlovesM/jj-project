@@ -10,11 +10,12 @@ export default async function SettingsPage() {
   if (onboardingError) throw new Error('Settings could not be loaded.');
   if (!onboarding?.onboarding_completed) redirect('/onboarding');
   const [profileResult, privateResult] = await Promise.all([
-    supabase.from('nexora_profiles').select('profile_visibility,discoverable,friend_request_policy,stranger_message_policy,show_online_status,show_read_receipts,locale').eq('id', user.id).single(),
+    supabase.from('nexora_profiles').select('profile_visibility,discoverable,friend_request_policy,stranger_message_policy,show_online_status,show_read_receipts,locale').eq('id', user.id).maybeSingle(),
     supabase.rpc('get_private_profile_settings'),
   ]);
   if (profileResult.error || privateResult.error) throw new Error('Privacy settings could not be loaded.');
   const profileSettings = profileResult.data;
+  if (!profileSettings) redirect('/onboarding');
   const privateSettings = privateResult.data;
   const initial: Settings = {
     profile_visibility: profileSettings.profile_visibility,

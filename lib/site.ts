@@ -2,7 +2,7 @@ export const SITE_URL = 'https://nexora-xi-pied.vercel.app';
 export const SITE_NAME = 'Nexora';
 export const SITE_TAGLINE = 'Social quiz campaigns';
 export const SUPPORT_EMAIL = 'Waheed786dar@gmail.com';
-export const LAST_CONTENT_UPDATE = '2026-12-16T00:00:00.000Z';
+export const LAST_CONTENT_UPDATE = '2026-12-17T00:00:00.000Z';
 
 export function absoluteUrl(path = '/') {
   return new URL(path, SITE_URL).toString();
