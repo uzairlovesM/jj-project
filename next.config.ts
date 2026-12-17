@@ -10,6 +10,21 @@ const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
+  async redirects() {
+    return [
+      { source: '/topics/social-quiz', destination: '/topics/social-quiz-platform', permanent: true },
+      { source: '/topics/quizzes', destination: '/topics/social-quiz-platform', permanent: true },
+      { source: '/topics/friends', destination: '/topics/friend-quiz', permanent: true },
+      { source: '/topics/ludo', destination: '/arena/ludo', permanent: true },
+      { source: '/topics/chess', destination: '/arena/chess', permanent: true },
+      { source: '/games', destination: '/arena', permanent: true },
+      { source: '/ludo', destination: '/arena/ludo', permanent: true },
+      { source: '/chess', destination: '/arena/chess', permanent: true },
+      { source: '/connect4', destination: '/arena/connect-4', permanent: true },
+      { source: '/connect-4', destination: '/arena/connect-4', permanent: true },
+      { source: '/word-race', destination: '/arena/word-race', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
