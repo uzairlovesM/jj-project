@@ -44,6 +44,9 @@ async function addFriendFallback(userId: string, targetId: string) {
   }
 
   const target = targetRes.data;
+  if (target.friend_request_policy === 'nobody') {
+    return { ok: false as const, error: 'This person is not accepting friend requests.' };
+  }
   const existing = existingRes.data;
   const instant = target.profile_visibility === 'public' && target.friend_request_policy === 'everyone';
   const nextStatus = instant ? 'accepted' : 'pending';
@@ -332,44 +335,22 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'accept' || body.action === 'reject') {
-      const status = body.action === 'accept' ? 'accepted' : 'rejected';
-      const { data, error } = await supabase
-        .from('nexora_friendships')
-        .update({ status })
-        .eq('id', body.requestId)
-        .eq('addressee_id', user.id)
-        .eq('status', 'pending')
-        .select('id,requester_id')
-        .maybeSingle();
-
-      if (error || !data) {
+      const action = body.action === 'accept' ? 'accept' : 'reject';
+      const { data, error } = await supabase.rpc('respond_friend_request', {
+        p_request_id: String(body.requestId),
+        p_action: action,
+      });
+      if (error) {
         return NextResponse.json(
-          { error: 'Request not found or no longer available.' },
+          { error: toPublicErrorMessage(error, 'Request not found or no longer available.') },
           { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
         );
       }
-
-      if (status === 'accepted' && data.requester_id) {
-        const notifRes = await supabase.from('nexora_notifications').insert({
-          recipient_id: data.requester_id,
-          actor_id: user.id,
-          notification_type: 'friend_accepted',
-          entity_id: data.id,
-        });
-        if (notifRes.error) {
-          const admin = getAdminClient();
-          if (admin) {
-            await admin.from('nexora_notifications').insert({
-              recipient_id: data.requester_id,
-              actor_id: user.id,
-              notification_type: 'friend_accepted',
-              entity_id: data.id,
-            });
-          }
-        }
-      }
-
-      return NextResponse.json({ updated: true, status }, { headers: PRIVATE_NO_STORE_HEADERS });
+      const result = (data ?? {}) as { status?: string };
+      return NextResponse.json(
+        { updated: true, status: result.status ?? (action === 'accept' ? 'accepted' : 'rejected') },
+        { headers: PRIVATE_NO_STORE_HEADERS },
+      );
     }
 
     if (body.action === 'remove') {
