@@ -23,7 +23,9 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "appwrite": "30.0.0"
+    "appwrite": "30.0.0",
+    "chess.js": "^1.2.0",
+    "react-chessboard": "^5.12.4"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",

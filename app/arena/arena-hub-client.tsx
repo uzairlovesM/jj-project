@@ -154,6 +154,38 @@ export function ArenaHubClient() {
 
       {/* Flagship Games Grid */}
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.25rem' }}>
+        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.35)' }}>
+          <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
+            <Image src="/art/party-room.webp" alt="Ludo Royal" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
+            <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>FLAGSHIP · 2–4P + AI</span>
+          </div>
+          <div className="panel-pad" style={{ display: 'grid', gap: '0.65rem' }}>
+            <h2 className="display" style={{ margin: 0, fontSize: '1.35rem' }}>Ludo Royal</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
+              Full 15×15 classic board with glossy gem tokens, 3D animated dice, safe stars, token captures, 3 Smart AI bots, and 2–4P local play.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <Link href="/arena/ludo" className="btn btn-primary">Play Ludo Royal <NexoraIcon name="arrow-up-right" size={16} /></Link>
+            </div>
+          </div>
+        </article>
+
+        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.35)' }}>
+          <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
+            <Image src="/art/league-crown.webp" alt="Pro Chess Arena" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
+            <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>CHESS.JS · PRO</span>
+          </div>
+          <div className="panel-pad" style={{ display: 'grid', gap: '0.65rem' }}>
+            <h2 className="display" style={{ margin: 0, fontSize: '1.35rem' }}>Pro Chess Arena</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
+              Powered by open-source chess.js + react-chessboard. Full rules, drag-and-drop obsidian &amp; gold board, Smart AI, undo, flip, and move history.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <Link href="/arena/chess" className="btn btn-primary">Play Pro Chess <NexoraIcon name="arrow-up-right" size={16} /></Link>
+            </div>
+          </div>
+        </article>
+
         <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.22)' }}>
           <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
             <Image src="/art/duel-signal.webp" alt="Connect 4 Duel" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
