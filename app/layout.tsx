@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { preconnect } from 'react-dom';
 import './globals.css';
+import '../styles/animations.css';
 import { LanguageProvider } from '@/lib/i18n';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
@@ -13,6 +14,7 @@ import { NetworkStatusBanner } from '@/components/network-status-banner';
 import { BackToTopButton } from '@/components/back-to-top';
 import { DailyPulseNotifier } from '@/components/daily-pulse-notifier';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
+import { MotionProvider } from '@/components/motion-provider';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
 import { getSupabaseUserSafely } from '@/lib/supabase/server';
 
@@ -155,16 +157,18 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <WebVitalsReporter />
         <JsonLd data={structuredData} />
         <LanguageProvider>
-          <div className="app-shell">
-            <a href="#main-content" className="skip-link">Skip to content</a>
-            <NetworkStatusBanner />
-            <SiteHeader initialSignedIn={Boolean(user)} />
-            <div id="main-content">{children}</div>
-            <SiteFooter initialSignedIn={Boolean(user)} />
-            <BackToTopButton />
-            <PwaInstallPrompt />
-            <DailyPulseNotifier signedIn={Boolean(user)} />
-          </div>
+          <MotionProvider>
+            <div className="app-shell">
+              <a href="#main-content" className="skip-link">Skip to content</a>
+              <NetworkStatusBanner />
+              <SiteHeader initialSignedIn={Boolean(user)} />
+              <div id="main-content">{children}</div>
+              <SiteFooter initialSignedIn={Boolean(user)} />
+              <BackToTopButton />
+              <PwaInstallPrompt />
+              <DailyPulseNotifier signedIn={Boolean(user)} />
+            </div>
+          </MotionProvider>
         </LanguageProvider>
       </body>
     </html>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useLanguage } from '@/lib/i18n';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
+import { TiltCard } from '@/components/tilt-card';
 
 const sampleOptions = [
   { id: 'curiosity', label: 'Curiosity', note: 'Sparks the first question.' },
@@ -159,17 +160,19 @@ export default function HomePage() {
         </div>
         <div className="arena-modes-grid">
           {arenaModes.map(mode => (
-            <article className="arena-mode-card" key={mode.id}>
-              <div className="arena-mode-media">
-                <Image src={mode.art} alt={mode.alt} width={480} height={360} className="arena-mode-image" />
-                <span className={`arena-mode-badge${mode.statusTone === 'live' ? ' is-live' : ''}`}>{mode.badge}</span>
-              </div>
-              <div className="arena-mode-body">
-                <h3>{mode.title}</h3>
-                <p>{mode.description}</p>
-                <Link href={mode.href} className="text-action">{mode.cta} <NexoraIcon name="arrow-up-right" size={15} /></Link>
-              </div>
-            </article>
+            <TiltCard key={mode.id}>
+              <article className="arena-mode-card" style={{ height: '100%' }}>
+                <div className="arena-mode-media">
+                  <Image src={mode.art} alt={mode.alt} width={480} height={360} className="arena-mode-image" />
+                  <span className={`arena-mode-badge${mode.statusTone === 'live' ? ' is-live' : ''}`}>{mode.badge}</span>
+                </div>
+                <div className="arena-mode-body">
+                  <h3>{mode.title}</h3>
+                  <p>{mode.description}</p>
+                  <Link href={mode.href} className="text-action">{mode.cta} <NexoraIcon name="arrow-up-right" size={15} /></Link>
+                </div>
+              </article>
+            </TiltCard>
           ))}
         </div>
       </section>
