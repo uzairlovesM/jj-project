@@ -131,7 +131,7 @@ export function Connect4Client() {
       .on('broadcast', { event: 'room_update' }, () => {
         void loadRoom(false);
       })
-      .subscribe((status) => {
+      .subscribe((status: string) => {
         if (status === 'SUBSCRIBED') setRealtimeStatus('live');
         else setRealtimeStatus('syncing');
       });
