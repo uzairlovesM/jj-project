@@ -43,6 +43,9 @@ function applyPrivateRobotsHeader(response: NextResponse, pathname: string) {
   if (privateRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`))) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   }
+  if (pathname.startsWith('/api/') && pathname !== '/api/health') {
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+  }
 }
 
 export async function refreshSupabaseSession(request: NextRequest) {

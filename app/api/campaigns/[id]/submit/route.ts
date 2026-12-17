@@ -1,17 +1,21 @@
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isValidUuid, PRIVATE_NO_STORE_HEADERS } from '@/lib/api-utils';
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
+    if (!isValidUuid(id)) {
+      return NextResponse.json({ error: 'Invalid attempt identifier.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
+    }
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE_HEADERS });
     const { data, error } = await supabase.rpc('submit_campaign_attempt', { p_attempt_id: id });
-    if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') }, { status: 400 });
-    return NextResponse.json({ result: data });
+    if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
+    return NextResponse.json({ result: data }, { headers: PRIVATE_NO_STORE_HEADERS });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? toPublicErrorMessage(error, 'The request could not be completed. Please try again.') : 'Submission failed.' }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? toPublicErrorMessage(error, 'The request could not be completed. Please try again.') : 'Submission failed.' }, { status: 500, headers: PRIVATE_NO_STORE_HEADERS });
   }
 }

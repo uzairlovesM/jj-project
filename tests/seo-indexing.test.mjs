@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -9,23 +10,28 @@ const privatePaths = [
   '/onboarding', '/settings', '/profile', '/campaigns', '/community', '/join',
 ];
 
- test('robots and sitemap expose only public Nexora routes to search engines', async () => {
+test('robots and sitemap expose only public Nexora routes to search engines', async () => {
   const robots = await read('app/robots.ts');
   const sitemap = await read('app/sitemap.ts');
   const imageSitemap = await read('app/image-sitemap.xml/route.ts');
   for (const path of privatePaths) assert.ok(robots.includes(`'${path}'`), `robots must disallow ${path}`);
-  for (const path of ['/topics', '/support', '/privacy', '/terms']) {
+  for (const path of ['/features', '/how-it-works', '/topics', '/faq', '/about', '/changelog', '/support', '/privacy', '/terms']) {
     assert.ok(sitemap.includes(`absoluteUrl('${path}')`), `sitemap must include ${path}`);
   }
   assert.match(sitemap, /SEO_TOPICS\.map/);
   for (const path of privatePaths) assert.doesNotMatch(sitemap, new RegExp(path.replaceAll('/', '\\/')));
   assert.match(robots, /absoluteUrl\('\/sitemap\.xml'\)/);
   assert.match(robots, /absoluteUrl\('\/image-sitemap\.xml'\)/);
+  assert.match(robots, /Googlebot/);
+  assert.match(robots, /OAI-SearchBot/);
+  assert.match(robots, /PerplexityBot/);
   assert.match(imageSitemap, /nexora-hero-orbit\.webp/);
+  assert.match(imageSitemap, /campaign-forge\.svg/);
+  assert.match(imageSitemap, /eclipse-arena\.svg/);
   assert.match(imageSitemap, /xmlns:image=/);
 });
 
-test('SEO guide pages have canonical metadata and deterministic static route parameters', async () => {
+test('SEO guide pages have canonical metadata, deterministic static route parameters, and rich schemas', async () => {
   const topicRoute = await read('app/topics/[slug]/page.tsx');
   const topicData = await read('lib/seo-topics.ts');
   const hub = await read('app/topics/page.tsx');
@@ -33,10 +39,34 @@ test('SEO guide pages have canonical metadata and deterministic static route par
   assert.match(topicRoute, /alternates:\s*\{\s*canonical/);
   assert.match(topicRoute, /generateMetadata/);
   assert.match(topicRoute, /notFound\(\)/);
+  assert.match(topicRoute, /'@type': 'Article'/);
+  assert.match(topicRoute, /'@type': 'FAQPage'/);
+  assert.match(topicRoute, /'@type': 'BreadcrumbList'/);
   assert.match(hub, /CollectionPage/);
   assert.match(hub, /SEO_TOPICS\.map/);
   assert.equal((topicData.match(/slug: '/g) ?? []).length, 6, 'expected six editorial topics');
   assert.match(topicData, /public campaigns are part of Nexora.s in-product discovery/i);
+  assert.equal(existsSync(new URL('../app/topics/[slug]/opengraph-image.tsx', import.meta.url)), true);
+});
+
+test('new public SEO pages and AI discovery endpoints exist with valid structured data', async () => {
+  const features = await read('app/features/page.tsx');
+  const howItWorks = await read('app/how-it-works/page.tsx');
+  const faq = await read('app/faq/page.tsx');
+  const about = await read('app/about/page.tsx');
+  const changelog = await read('app/changelog/page.tsx');
+  const llms = await read('app/llms.txt/route.ts');
+  const llmsFull = await read('app/llms-full.txt/route.ts');
+  const securityTxt = await read('app/.well-known/security.txt/route.ts');
+
+  assert.match(features, /'@type': 'ItemList'/);
+  assert.match(howItWorks, /'@type': 'HowTo'/);
+  assert.match(faq, /'@type': 'FAQPage'/);
+  assert.match(about, /'@type': 'AboutPage'/);
+  assert.match(changelog, /'@type': 'CollectionPage'/);
+  assert.match(llms, /SEO_TOPICS\.map/);
+  assert.match(llmsFull, /SEO_TOPICS\.map/);
+  assert.match(securityTxt, /Canonical:/);
 });
 
 test('private routes receive noindex headers and public content is not blanket-blocked', async () => {
@@ -64,12 +94,14 @@ test('metadata includes canonical domain, social preview and web application ico
   const layout = await read('app/layout.tsx');
   const feed = await read('app/rss.xml/route.ts');
   const manifest = await read('app/manifest.ts');
-  assert.match(site, /https:\/\/nexora-xi-pied\.vercel\.app/);
-  assert.match(layout, /alternates:\s*\{\s*canonical/);
+  assert.match(site, /https:\/\/nexora-xi-pied.vercel\.app/);
+  assert.match(layout, /alternates:\s*\{/);
+  assert.match(layout, /canonical:\s*absoluteUrl\('\/'\)/);
   assert.match(layout, /og-nexora\.jpg/);
   assert.match(layout, /twitter:/);
   assert.match(layout, /applicationName:\s*'Nexora'/);
   assert.match(layout, /application\/rss\+xml/);
+  assert.match(layout, /SearchAction/);
   assert.match(feed, /SEO_TOPICS\.map/);
   assert.match(feed, /application\/rss\+xml/);
   assert.match(manifest, /icon-192\.png/);
@@ -114,4 +146,26 @@ test('homepage sample card text styles follow the corrected paragraph semantic e
   assert.match(home, /<p className="core-card-question">/);
   assert.match(css, /\.core-card-question\s*\{/);
   assert.doesNotMatch(css, /\.core-card h3/);
+});
+
+test('dynamic Open Graph images, searchable topics hub, and HSTS/caching headers are configured', async () => {
+  for (const route of ['features', 'how-it-works', 'faq', 'about', 'changelog', 'topics', 'support']) {
+    assert.equal(
+      existsSync(new URL(`../app/${route}/opengraph-image.tsx`, import.meta.url)),
+      true,
+      `expected dynamic opengraph-image.tsx for /${route}`,
+    );
+  }
+  const topics = await read('app/topics/page.tsx');
+  const howItWorks = await read('app/how-it-works/page.tsx');
+  const nextConfig = await read('next.config.ts');
+  const robots = await read('app/robots.ts');
+  assert.match(topics, /role="search"/);
+  assert.match(topics, /searchParams/);
+  assert.match(topics, /BreadcrumbList/);
+  assert.match(howItWorks, /HowToDirection/);
+  assert.match(howItWorks, /seo-comparison-table/);
+  assert.match(nextConfig, /Strict-Transport-Security/);
+  assert.match(robots, /Google-Extended/);
+  assert.match(robots, /anthropic-ai/);
 });
