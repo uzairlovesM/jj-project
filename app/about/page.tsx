@@ -70,7 +70,7 @@ export default function AboutPage() {
           <ul style={{ paddingLeft: '1.25rem', display: 'grid', gap: '0.45rem', color: 'var(--ink-200)', marginTop: '0.85rem' }}>
             <li><strong>Private database isolation:</strong> Answer keys and raw scores stay out of participant-facing attempt payloads.</li>
             <li><strong>Nonce-based CSP &amp; Trusted Types:</strong> Production pages enforce strict Content Security Policy headers.</li>
-            <li><strong>Multilingual experience:</strong> Switch seamlessly between English, Urdu (اردو), and Roman Urdu.</li>
+            <li><strong>Multilingual experience:</strong> Switch seamlessly between English, Urdu (<span lang="ur" dir="rtl" className="font-arabic">اردو</span>), and Roman Urdu.</li>
           </ul>
         </section>
 

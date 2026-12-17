@@ -153,7 +153,7 @@ export default function FeaturesPage() {
       <section className="seo-bottom-note panel panel-pad">
         <span className="eyebrow">MULTILINGUAL &amp; COOKIE-FREE</span>
         <h2>English, Urdu, and Roman Urdu — without ad trackers.</h2>
-        <p>Switch between English, اردو, and Roman Urdu directly in the header, and explore with privacy-first, cookie-free analytics. Check our <Link href="/faq">FAQ</Link>, <Link href="/changelog">Changelog</Link>, or <Link href="/privacy">Privacy Policy</Link> for full details.</p>
+        <p>Switch between English, <span lang="ur" dir="rtl" className="font-arabic">اردو</span>, and Roman Urdu directly in the header, and explore with privacy-first, cookie-free analytics. Check our <Link href="/faq">FAQ</Link>, <Link href="/changelog">Changelog</Link>, or <Link href="/privacy">Privacy Policy</Link> for full details.</p>
       </section>
     </main>
   );
