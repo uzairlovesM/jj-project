@@ -27,6 +27,13 @@ export function SiteFooter({ initialSignedIn = false }: { initialSignedIn?: bool
           <Link href="/terms">Terms</Link>
           <a href="/rss.xml">RSS</a>
           <a href="/llms.txt">LLMs</a>
+          <a
+            href="https://monetag.com/?ref_id=z2jw"
+            target="_blank"
+            rel="sponsored nofollow noopener noreferrer"
+          >
+            Monetize with Monetag
+          </a>
           <a href="mailto:Waheed786dar@gmail.com">Contact</a>
         </nav>
       </div>
