@@ -42,6 +42,7 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
   const [signedIn, setSignedIn] = useState(initialSignedIn);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -59,6 +60,30 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!signedIn) {
+      setUnreadCount(0);
+      return;
+    }
+    const controller = new AbortController();
+    fetch('/api/notifications/daily-digest', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (typeof data?.metrics?.unreadCount === 'number') setUnreadCount(data.metrics.unreadCount);
+      })
+      .catch(() => undefined);
+
+    const onUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<{ unreadCount?: number }>).detail;
+      if (typeof detail?.unreadCount === 'number') setUnreadCount(detail.unreadCount);
+    };
+    window.addEventListener('nexora:notifications-updated', onUpdate);
+    return () => {
+      controller.abort();
+      window.removeEventListener('nexora:notifications-updated', onUpdate);
+    };
+  }, [signedIn]);
 
   // Close the mobile menu as soon as navigation changes the pathname, computed during
   // render (no effect) so it can never lag a frame behind the route change.
@@ -106,7 +131,7 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
             <option value="en">EN</option><option value="ur">اردو</option><option value="roman">ROM</option>
           </select>
           {signedIn ? <>
-            <Link href="/notifications" className={`header-icon-link${isActive(pathname, '/notifications') ? ' is-active' : ''}`} aria-label="Notifications" title="Notifications"><NexoraIcon name="bell"/></Link>
+            <Link href="/notifications" className={`header-icon-link${isActive(pathname, '/notifications') ? ' is-active' : ''}`} aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'} title="Notifications" style={{ position: 'relative' }}><NexoraIcon name="bell"/>{unreadCount > 0 && <span aria-hidden="true" style={{ position: 'absolute', top: '-4px', right: '-4px', minWidth: '18px', height: '18px', padding: '0 4px', borderRadius: '999px', background: '#facc15', color: '#13091f', fontSize: '0.68rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, boxShadow: '0 0 0 2px #13091f' }}>{unreadCount > 99 ? '99+' : unreadCount}</span>}</Link>
             <Link href="/profile" className={`header-profile-link${isActive(pathname, '/profile') ? ' is-active' : ''}`} aria-label="Your profile"><NexoraIcon name="user" size={18}/><span>Profile</span></Link>
           </> : pathname !== '/login' ? <Link href="/login" className="btn btn-primary header-signin">{t('signIn')} <NexoraIcon name="arrow-up-right" size={16}/></Link> : null}
           <button type="button" className="mobile-menu-button premium-menu-button" aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen(value => !value)}>
