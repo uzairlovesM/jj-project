@@ -6,6 +6,8 @@ export type Locale = 'en' | 'ur' | 'roman';
 const copy: Record<Locale, Record<string, string>> = {
   en: {
     explore: 'Explore',
+    features: 'Features',
+    faq: 'FAQ',
     how: 'How it works',
     signIn: 'Sign in',
     getStarted: 'Get started',
@@ -49,6 +51,8 @@ const copy: Record<Locale, Record<string, string>> = {
   },
   ur: {
     explore: 'دریافت کریں',
+    features: 'خصوصیات',
+    faq: 'سوالات',
     how: 'طریقہ کار',
     signIn: 'سائن اِن',
     getStarted: 'شروع کریں',
@@ -92,6 +96,8 @@ const copy: Record<Locale, Record<string, string>> = {
   },
   roman: {
     explore: 'Explore',
+    features: 'Features',
+    faq: 'FAQ',
     how: 'Kaise kaam karta hai',
     signIn: 'Sign in',
     getStarted: 'Shuru karein',

@@ -14,11 +14,18 @@ export function SiteFooter({ initialSignedIn = false }: { initialSignedIn?: bool
       <div className="footer-navigation-block">
         <span className="footer-label">EXPLORE NEXORA</span>
         <nav className="footer-links" aria-label="Footer navigation">
+          <Link href="/features">Features</Link>
+          <Link href="/how-it-works">How it works</Link>
           <Link href="/topics">Topics</Link>
+          <Link href="/faq">FAQ</Link>
+          <Link href="/about">About</Link>
+          <Link href="/changelog">Changelog</Link>
           <Link href="/community">Community</Link>
           <Link href="/support">Support</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
+          <a href="/rss.xml">RSS</a>
+          <a href="/llms.txt">LLMs</a>
           <a href="mailto:Waheed786dar@gmail.com">Contact</a>
         </nav>
       </div>

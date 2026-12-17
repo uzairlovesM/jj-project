@@ -11,7 +11,7 @@ import { AuthPendingButton } from '@/components/auth-pending-button';
 import { NexoraIcon, type NexoraIconName } from '@/components/ui/nexora-icon';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 
-type NavItem = { href: string; label: string; icon: NexoraIconName };
+type NavItem = { href: string; label: string; icon: NexoraIconName; i18nKey?: string };
 
 const memberNavigation: NavItem[] = [
   { href: '/dashboard', label: 'Play hub', icon: 'home' },
@@ -22,8 +22,10 @@ const memberNavigation: NavItem[] = [
 ];
 
 const publicNavigation: NavItem[] = [
-  { href: '/topics', label: 'Explore', icon: 'compass' },
-  { href: '/#how', label: 'How it works', icon: 'home' },
+  { href: '/features', label: 'Features', icon: 'compass', i18nKey: 'features' },
+  { href: '/how-it-works', label: 'How it works', icon: 'home', i18nKey: 'how' },
+  { href: '/topics', label: 'Explore', icon: 'compass', i18nKey: 'explore' },
+  { href: '/faq', label: 'FAQ', icon: 'message', i18nKey: 'faq' },
   { href: '/support', label: 'Support', icon: 'message' },
 ];
 
@@ -49,6 +51,15 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
   // Close the mobile menu as soon as navigation changes the pathname, computed during
   // render (no effect) so it can never lag a frame behind the route change.
   if (pathname !== lastPathname) {
@@ -71,7 +82,7 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
           {navigation.map(item => (
             <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? 'page' : undefined} onClick={closeMenu}>
               {signedIn && <NexoraIcon name={item.icon} size={17} />}
-              <span>{signedIn ? item.label : item.label === 'Explore' ? t('explore') : item.label === 'How it works' ? t('how') : item.label}</span>
+              <span>{signedIn ? item.label : item.i18nKey ? t(item.i18nKey) : item.label}</span>
             </Link>
           ))}
           {signedIn && <Link className="nav-secondary-link" href="/settings" onClick={closeMenu}><NexoraIcon name="settings" size={16}/><span>Settings</span></Link>}

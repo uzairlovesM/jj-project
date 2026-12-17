@@ -8,7 +8,9 @@ import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { JsonLd } from '@/components/json-ld';
 import { AppwriteAnalytics } from '@/components/appwrite-analytics';
-import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL } from '@/lib/site';
+import { NetworkStatusBanner } from '@/components/network-status-banner';
+import { BackToTopButton } from '@/components/back-to-top';
+import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
 import { getSupabaseUserSafely } from '@/lib/supabase/server';
 
 const lato = localFont({ src: [{ path: '../public/fonts/lato-regular-subset.woff2', weight: '400', style: 'normal' }, { path: '../public/fonts/lato-bold-subset.woff2', weight: '700', style: 'normal' }], variable: '--font-lato', display: 'swap' });
@@ -20,8 +22,18 @@ export const metadata: Metadata = {
   description: DEFAULT_DESCRIPTION,
   applicationName: 'Nexora',
   category: 'social networking',
-  keywords: ['Nexora', 'social quizzes', 'quiz campaigns', 'friend quizzes', 'community challenges'],
-  alternates: { canonical: absoluteUrl('/'), types: { 'application/rss+xml': absoluteUrl('/rss.xml') } },
+  creator: 'Nexora',
+  publisher: 'Nexora',
+  keywords: ['Nexora', 'social quizzes', 'quiz campaigns', 'friend quizzes', 'community challenges', 'controlled quiz results'],
+  alternates: {
+    canonical: absoluteUrl('/'),
+    languages: {
+      en: absoluteUrl('/'),
+      ur: absoluteUrl('/'),
+      'x-default': absoluteUrl('/'),
+    },
+    types: { 'application/rss+xml': absoluteUrl('/rss.xml') },
+  },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
   icons: {
     icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icon-192.png', type: 'image/png', sizes: '192x192' }, { url: '/icon-512.png', type: 'image/png', sizes: '512x512' }],
@@ -34,6 +46,7 @@ export const metadata: Metadata = {
     siteName: 'Nexora',
     type: 'website',
     locale: 'en_US',
+    alternateLocale: ['ur_PK'],
     images: [{ url: '/og-nexora.jpg', width: 1200, height: 630, alt: 'Nexora — social quiz campaigns' }],
   },
   twitter: {
@@ -66,9 +79,19 @@ const structuredData = {
       '@id': `${SITE_URL}/#organization`,
       name: 'Nexora',
       url: SITE_URL,
-      logo: absoluteUrl('/nexora-mark.webp'),
-      email: 'Waheed786dar@gmail.com',
-      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: 'Waheed786dar@gmail.com', url: absoluteUrl('/support') },
+      logo: {
+        '@type': 'ImageObject',
+        url: absoluteUrl('/nexora-mark.webp'),
+      },
+      email: SUPPORT_EMAIL,
+      publishingPrinciples: absoluteUrl('/privacy'),
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: SUPPORT_EMAIL,
+        url: absoluteUrl('/support'),
+        availableLanguage: ['English', 'Urdu'],
+      },
     },
     {
       '@type': 'WebSite',
@@ -78,6 +101,12 @@ const structuredData = {
       description: DEFAULT_DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#organization` },
       inLanguage: ['en', 'ur'],
+      copyrightYear: 2026,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${absoluteUrl('/topics')}?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
     },
     {
       '@type': 'WebApplication',
@@ -86,14 +115,23 @@ const structuredData = {
       url: SITE_URL,
       applicationCategory: 'SocialNetworkingApplication',
       operatingSystem: 'Web',
+      browserRequirements: 'Requires JavaScript and a modern web browser',
+      softwareVersion: '7.4',
+      screenshot: absoluteUrl('/og-nexora.jpg'),
       description: DEFAULT_DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#organization` },
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
       featureList: [
         'Create quiz campaigns and question sets',
         'Choose public, friends-only or code-only campaign access',
         'Connect through mutual friendships and one-way follows',
         'Choose campaign result-release and leaderboard visibility settings',
         'Use direct and group messaging with available privacy controls',
+        'Save and reuse questions in a private creator question bank',
       ],
     },
   ],
@@ -114,9 +152,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <LanguageProvider>
           <div className="app-shell">
             <a href="#main-content" className="skip-link">Skip to content</a>
+            <NetworkStatusBanner />
             <SiteHeader initialSignedIn={Boolean(user)} />
             <div id="main-content">{children}</div>
             <SiteFooter initialSignedIn={Boolean(user)} />
+            <BackToTopButton />
           </div>
         </LanguageProvider>
       </body>

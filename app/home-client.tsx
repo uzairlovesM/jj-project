@@ -116,7 +116,7 @@ export default function HomePage() {
             <div className="core-top"><span>NEXORA / SAMPLE QUIZ</span><span>INTERACTIVE PREVIEW</span></div>
             <p className="core-card-question">What makes a good idea last?</p>
             <div className="core-card-options" role="radiogroup" aria-label="Sample quiz question">
-              {sampleOptions.map(option => {
+              {sampleOptions.map((option, index) => {
                 const isActive = selectedOption === option.id;
                 return (
                   <button
@@ -125,6 +125,17 @@ export default function HomePage() {
                     role="radio"
                     aria-checked={isActive}
                     onClick={() => setSelectedOption(option.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+                        event.preventDefault();
+                        const next = sampleOptions[(index + 1) % sampleOptions.length];
+                        setSelectedOption(next.id);
+                      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+                        event.preventDefault();
+                        const prev = sampleOptions[(index - 1 + sampleOptions.length) % sampleOptions.length];
+                        setSelectedOption(prev.id);
+                      }
+                    }}
                     className={`answer-line answer-line-button${isActive ? ' active' : ''}`}
                   >
                     <span className="answer-dot" aria-hidden="true" />
