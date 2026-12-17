@@ -155,6 +155,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
+      <head>
+        {/* Static Monetag tags in <head> so Monetag Installation Check verifies cleanly */}
+        <script async nonce={nonce} data-zone="12514949" src="https://n6wxm.com/vignette.min.js" />
+        <script async nonce={nonce} data-zone="12514954" src="https://nap5k.com/tag.min.js" />
+      </head>
       <body>
         <AppwriteAnalytics />
         <WebVitalsReporter />

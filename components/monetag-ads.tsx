@@ -18,26 +18,13 @@ const BLOCKER_DISMISS_KEY = 'nexora-adblock-notice-dismissed';
 
 const FALLBACK_CONFIG: AdConfig = {
   enabled: true,
-  grace_period_ms: 60_000,
-  cooldown_ms: 180_000,
+  grace_period_ms: 0,
+  cooldown_ms: 30_000,
   zones: [
     { id: '12514949', src: 'https://n6wxm.com/vignette.min.js', label: 'vignette', enabled: true },
     { id: '12514954', src: 'https://nap5k.com/tag.min.js', label: 'ipp', enabled: true },
   ],
-  blocked_prefixes: [
-    '/login',
-    '/onboarding',
-    '/messages',
-    '/friends',
-    '/settings',
-    '/notifications',
-    '/profile',
-    '/campaigns',
-    '/auth',
-    '/arena/ludo',
-    '/arena/chess',
-    '/arena/connect-4',
-  ],
+  blocked_prefixes: ['/arena/ludo', '/arena/chess', '/arena/connect-4'],
 };
 
 function reportAdEvent(zoneId: string, status: 'loaded' | 'blocked', pathname: string) {
@@ -83,10 +70,33 @@ export function MonetagAds({ nonce }: { nonce?: string }) {
         // Use fallback config cleanly if API temporarily unavailable
       }
 
-      if (cancelled || !config.enabled) return;
+      if (cancelled) return;
 
-      if (config.blocked_prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+      const isActiveGame = config.blocked_prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+      if (!config.enabled || isActiveGame) {
+        document.documentElement.dataset.nexoraAdsPaused = '1';
         return;
+      }
+      delete document.documentElement.dataset.nexoraAdsPaused;
+
+      const activeZones = config.zones.filter((z) => z.enabled !== false && /^\d{4,16}$/.test(z.id) && z.src.startsWith('https://'));
+      for (const zone of activeZones) {
+        const existing = document.querySelector<HTMLScriptElement>(`script[data-zone="${zone.id}"]`);
+        if (existing) {
+          if (!existing.dataset.nexoraMonitored) {
+            existing.dataset.nexoraMonitored = '1';
+            existing.addEventListener('load', () => reportAdEvent(zone.id, 'loaded', pathname), { once: true });
+            existing.addEventListener('error', () => {
+              reportAdEvent(zone.id, 'blocked', pathname);
+              try {
+                if (window.sessionStorage.getItem(BLOCKER_DISMISS_KEY) !== '1') setShowBlockerNotice(true);
+              } catch {
+                setShowBlockerNotice(true);
+              }
+            }, { once: true });
+          }
+        }
       }
 
       const now = Date.now();
@@ -114,8 +124,6 @@ export function MonetagAds({ nonce }: { nonce?: string }) {
         const target = document.head || document.documentElement || document.body;
         if (!target) return;
 
-        const activeZones = config.zones.filter((z) => z.enabled !== false && /^\d{4,16}$/.test(z.id) && z.src.startsWith('https://'));
-
         for (const zone of activeZones) {
           if (document.querySelector(`script[data-zone="${zone.id}"]`)) continue;
           try {
@@ -125,22 +133,15 @@ export function MonetagAds({ nonce }: { nonce?: string }) {
             script.dataset.nexoraAd = zone.label;
             if (nonce) script.nonce = nonce;
             script.src = zone.src;
-
-            script.onload = () => {
-              reportAdEvent(zone.id, 'loaded', pathname);
-            };
-
+            script.onload = () => reportAdEvent(zone.id, 'loaded', pathname);
             script.onerror = () => {
               reportAdEvent(zone.id, 'blocked', pathname);
               try {
-                if (window.sessionStorage.getItem(BLOCKER_DISMISS_KEY) !== '1') {
-                  setShowBlockerNotice(true);
-                }
+                if (window.sessionStorage.getItem(BLOCKER_DISMISS_KEY) !== '1') setShowBlockerNotice(true);
               } catch {
                 setShowBlockerNotice(true);
               }
             };
-
             target.appendChild(script);
           } catch {
             reportAdEvent(zone.id, 'blocked', pathname);
