@@ -26,6 +26,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: languageAlternates('/'),
     },
     {
+      url: absoluteUrl('/arena'),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+      images: [absoluteUrl('/art/duel-signal.webp'), absoluteUrl('/art/daily-pulse.webp')],
+      alternates: languageAlternates('/arena'),
+    },
+    {
+      url: absoluteUrl('/arena/connect-4'),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.85,
+      alternates: languageAlternates('/arena/connect-4'),
+    },
+    {
+      url: absoluteUrl('/arena/word-race'),
+      lastModified,
+      changeFrequency: 'daily',
+      priority: 0.85,
+      alternates: languageAlternates('/arena/word-race'),
+    },
+    {
       url: absoluteUrl('/features'),
       lastModified,
       changeFrequency: 'weekly',

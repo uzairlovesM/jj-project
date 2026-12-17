@@ -1,0 +1,189 @@
+import { NextResponse } from 'next/server';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createInitialC4State, generateRoomCode } from '@/lib/arena/connect4';
+import { sendWebPushTickle } from '@/lib/web-push';
+import { createClient } from '@supabase/supabase-js';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const RESPONSE_HEADERS = {
+  'Cache-Control': 'private, no-store, max-age=0',
+  'X-Robots-Tag': 'noindex, nofollow, noarchive',
+} as const;
+
+export async function GET() {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: 'Sign in to access Nexora Arena.' }, { status: 401, headers: RESPONSE_HEADERS });
+    }
+
+    const nowIso = new Date().toISOString();
+    const [publicRoomsResult, myWinsResult, wordSolvesResult] = await Promise.all([
+      supabase
+        .from('nexora_game_rooms')
+        .select('id,code,game_type,visibility,host_id,status,created_at,expires_at')
+        .eq('visibility', 'public')
+        .eq('status', 'waiting')
+        .is('guest_id', null)
+        .gt('expires_at', nowIso)
+        .order('created_at', { ascending: false })
+        .limit(12),
+      supabase
+        .from('nexora_game_rooms')
+        .select('id', { count: 'exact', head: true })
+        .eq('winner_id', user.id),
+      supabase
+        .from('nexora_word_race_scores')
+        .select('id', { count: 'exact', head: true })
+        .eq('profile_id', user.id)
+        .eq('solved', true),
+    ]);
+
+    const rooms = publicRoomsResult.data ?? [];
+    const hostIds = [...new Set(rooms.map((r) => r.host_id))];
+    const { data: hosts } = hostIds.length
+      ? await supabase.from('nexora_profiles').select('id,display_name,username').in('id', hostIds)
+      : { data: [] as { id: string; display_name: string; username: string }[] };
+    const hostMap = new Map((hosts ?? []).map((h) => [h.id, h]));
+
+    return NextResponse.json(
+      {
+        rooms: rooms.map((r) => ({
+          ...r,
+          host: hostMap.get(r.host_id) ?? null,
+          isMine: r.host_id === user.id,
+        })),
+        stats: {
+          connect4Wins: myWinsResult.count ?? 0,
+          wordRaceSolves: wordSolvesResult.count ?? 0,
+        },
+      },
+      { headers: RESPONSE_HEADERS },
+    );
+  } catch {
+    return NextResponse.json({ error: 'Arena lobby could not be loaded.' }, { status: 500, headers: RESPONSE_HEADERS });
+  }
+}
+
+async function broadcastPublicMatchPush(hostId: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return;
+
+  try {
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: subs } = await admin
+      .from('nexora_push_subscriptions')
+      .select('id,endpoint,profile_id')
+      .neq('profile_id', hostId)
+      .limit(20);
+    if (!subs?.length) return;
+
+    const results = await Promise.allSettled(subs.map((s) => sendWebPushTickle(s.endpoint)));
+    const expiredIds = subs
+      .filter((_, idx) => {
+        const res = results[idx];
+        return res.status === 'fulfilled' && res.value.gone;
+      })
+      .map((s) => s.id);
+    if (expiredIds.length) {
+      await admin.from('nexora_push_subscriptions').delete().in('id', expiredIds);
+    }
+  } catch {
+    // Non-fatal: lobby matchmaking continues regardless of push delivery
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const [body, userResult] = await Promise.all([request.json().catch(() => ({})), supabase.auth.getUser()]);
+    const user = userResult.data?.user;
+    if (!user) {
+      return NextResponse.json({ error: 'Sign in to create or join a match.' }, { status: 401, headers: RESPONSE_HEADERS });
+    }
+
+    const mode = body.mode === 'quick_join' ? 'quick_join' : 'create';
+    const visibility = body.visibility === 'public' || mode === 'quick_join' ? 'public' : 'private';
+    const gameType = body.gameType === 'chess' ? 'chess' : 'connect4';
+
+    // Quick Join: atomically claim an existing waiting public room first!
+    if (mode === 'quick_join') {
+      const nowIso = new Date().toISOString();
+      const { data: candidates } = await supabase
+        .from('nexora_game_rooms')
+        .select('id,code,host_id')
+        .eq('game_type', gameType)
+        .eq('visibility', 'public')
+        .eq('status', 'waiting')
+        .is('guest_id', null)
+        .neq('host_id', user.id)
+        .gt('expires_at', nowIso)
+        .order('created_at', { ascending: true })
+        .limit(5);
+
+      for (const candidate of candidates ?? []) {
+        const { data: claimed } = await supabase
+          .from('nexora_game_rooms')
+          .update({
+            guest_id: user.id,
+            status: 'playing',
+            turn_profile_id: candidate.host_id,
+            last_move_at: nowIso,
+            updated_at: nowIso,
+          })
+          .eq('id', candidate.id)
+          .eq('status', 'waiting')
+          .is('guest_id', null)
+          .select('code,status,visibility')
+          .maybeSingle();
+
+        if (claimed) {
+          return NextResponse.json(
+            { matched: true, role: 'guest', room: claimed },
+            { status: 200, headers: RESPONSE_HEADERS },
+          );
+        }
+      }
+    }
+
+    // Create a fresh room (retry code collision up to 3 times)
+    const initialState = createInitialC4State();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const code = generateRoomCode();
+      const { data: created, error } = await supabase
+        .from('nexora_game_rooms')
+        .insert({
+          code,
+          game_type: gameType,
+          visibility,
+          host_id: user.id,
+          turn_profile_id: user.id,
+          status: 'waiting',
+          state: initialState,
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        })
+        .select('id,code,status,visibility,game_type,expires_at')
+        .single();
+
+      if (!error && created) {
+        if (visibility === 'public') {
+          void broadcastPublicMatchPush(user.id);
+        }
+        return NextResponse.json(
+          { matched: false, role: 'host', room: created },
+          { status: 201, headers: RESPONSE_HEADERS },
+        );
+      }
+    }
+
+    return NextResponse.json({ error: 'Could not create match room. Please retry.' }, { status: 500, headers: RESPONSE_HEADERS });
+  } catch {
+    return NextResponse.json({ error: 'Arena request failed. Please retry.' }, { status: 500, headers: RESPONSE_HEADERS });
+  }
+}

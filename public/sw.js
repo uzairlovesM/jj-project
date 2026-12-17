@@ -1,4 +1,4 @@
-// Nexora Live Service Worker — Push & Daily Auto-Notifications ONLY.
+// Nexora Live Service Worker — Push, Daily Auto-Notifications & Game Invite Actions.
 // Intentionally does NOT cache HTML, RSC, or API responses so every request
 // communicates live with the backend even on slow connections.
 
@@ -13,17 +13,22 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('push', (event) => {
   const showFallback = () =>
     self.registration.showNotification('Nexora Daily Pulse', {
-      body: 'New quiz challenges and circle activity are waiting for you.',
+      body: 'New quiz challenges and live Arena duels are waiting for you.',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: 'nexora-daily-pulse',
-      data: { url: '/dashboard' },
+      data: { url: '/arena' },
+      actions: [
+        { action: 'join', title: '✅ Open Arena' },
+        { action: 'reject', title: '❌ Dismiss' },
+      ],
       vibrate: [120, 60, 120],
     });
 
   if (event.data) {
     try {
       const parsed = event.data.json();
+      const isInvite = parsed.type === 'arena_invite' && typeof parsed.code === 'string';
       event.waitUntil(
         self.registration.showNotification(
           typeof parsed.title === 'string' ? parsed.title : 'Nexora Daily Pulse',
@@ -37,7 +42,14 @@ self.addEventListener('push', (event) => {
             tag: typeof parsed.tag === 'string' ? parsed.tag : 'nexora-daily-pulse',
             data: {
               url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : '/dashboard',
+              code: isInvite ? parsed.code : null,
             },
+            actions: isInvite
+              ? [
+                  { action: 'join', title: '✅ Join' },
+                  { action: 'reject', title: '❌ Reject' },
+                ]
+              : undefined,
             vibrate: [120, 60, 120],
           },
         ),
@@ -48,7 +60,7 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  // Tickle push received (even when Chrome is closed) — fetch fresh live digest
+  // Tickle push received (even when Chrome is closed) — check live daily digest
   event.waitUntil(
     fetch('/api/notifications/daily-digest', { cache: 'no-store', credentials: 'include' })
       .then((res) => (res.ok ? res.json() : null))
@@ -70,11 +82,27 @@ self.addEventListener('push', (event) => {
 });
 
 self.addEventListener('notificationclick', (event) => {
+  const data = event.notification.data || {};
+  const action = event.action || '';
+  const targetUrl = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/dashboard';
+  const roomCode = typeof data.code === 'string' ? data.code : null;
+
   event.notification.close();
-  const targetUrl =
-    event.notification.data && typeof event.notification.data.url === 'string'
-      ? event.notification.data.url
-      : '/dashboard';
+
+  // Silent background reject without even opening Chrome!
+  if (action === 'reject') {
+    if (roomCode) {
+      event.waitUntil(
+        fetch('/api/arena/invites/respond', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ code: roomCode, decision: 'rejected' }),
+        }).catch(() => undefined),
+      );
+    }
+    return;
+  }
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
