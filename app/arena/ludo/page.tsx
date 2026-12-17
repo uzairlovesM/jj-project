@@ -1,19 +1,16 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { LudoClient } from './ludo-client';
-import { absoluteUrl, languageAlternates } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Ludo Royal — Nexora Arena',
-  description: 'Play ultra-realistic 15×15 Ludo Royal with 3D animated dice, safe stars, captures, Smart AI, and 2–4 player local multiplayer.',
-  alternates: languageAlternates('/arena/ludo'),
-  openGraph: {
-    title: 'Ludo Royal — Nexora Arena',
-    description: 'Luxury 15×15 Ludo board with glossy gem tokens, 3D dice roll, and Smart AI.',
-    url: absoluteUrl('/arena/ludo'),
-    type: 'website',
-  },
+  description: 'Play luxury 15×15 Ludo Royal online in real time with friends, Quick Join matchmaking, 3 Smart AI bots, or local pass-and-play.',
 };
 
 export default function LudoPage() {
-  return <LudoClient />;
+  return (
+    <Suspense fallback={<main className="page-main"><p className="muted">Loading Ludo Royal…</p></main>}>
+      <LudoClient />
+    </Suspense>
+  );
 }
