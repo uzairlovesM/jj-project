@@ -53,6 +53,31 @@ export function GET() {
       ],
     },
     {
+      pageUrl: absoluteUrl('/arena'),
+      images: [
+        {
+          url: absoluteUrl('/art/party-room.webp'),
+          title: 'Ludo Royal Live Multiplayer',
+          caption: 'Play 15×15 Ludo Royal online with Quick Join, Private Invite rooms, and Smart AI.',
+        },
+        {
+          url: absoluteUrl('/art/league-crown.webp'),
+          title: 'Pro Chess Arena',
+          caption: 'Real-time multiplayer chess powered by chess.js and react-chessboard.',
+        },
+        {
+          url: absoluteUrl('/art/duel-signal.webp'),
+          title: 'Connect 4 Duel',
+          caption: 'Live 1v1 Connect 4 duel rooms and AI bot play.',
+        },
+        {
+          url: absoluteUrl('/art/daily-pulse.webp'),
+          title: 'Daily Word Race',
+          caption: 'Daily 5-letter word challenge shared with everyone.',
+        },
+      ],
+    },
+    {
       pageUrl: absoluteUrl('/features'),
       images: [
         {

@@ -2,7 +2,7 @@ export const SITE_URL = 'https://nexora-xi-pied.vercel.app';
 export const SITE_NAME = 'Nexora';
 export const SITE_TAGLINE = 'Social quiz campaigns';
 export const SUPPORT_EMAIL = 'Waheed786dar@gmail.com';
-export const LAST_CONTENT_UPDATE = '2026-12-17T00:00:00.000Z';
+export const LAST_CONTENT_UPDATE = '2026-12-18T00:00:00.000Z';
 
 export function absoluteUrl(path = '/') {
   return new URL(path, SITE_URL).toString();
@@ -21,10 +21,15 @@ export function languageAlternates(path = '/') {
 }
 
 export const DEFAULT_DESCRIPTION =
-  'Create quiz campaigns, challenge your circle, connect with friends and control when results are revealed on Nexora.';
+  'Create quiz campaigns, challenge your circle, play live multiplayer Ludo Royal, Pro Chess, Connect 4 and Word Race, and control when results are revealed on Nexora.';
 
 export const PUBLIC_STATIC_ROUTES = [
   { path: '/', changeFrequency: 'weekly' as const, priority: 1 },
+  { path: '/arena', changeFrequency: 'weekly' as const, priority: 0.95 },
+  { path: '/arena/ludo', changeFrequency: 'weekly' as const, priority: 0.9 },
+  { path: '/arena/chess', changeFrequency: 'weekly' as const, priority: 0.9 },
+  { path: '/arena/connect-4', changeFrequency: 'weekly' as const, priority: 0.85 },
+  { path: '/arena/word-race', changeFrequency: 'daily' as const, priority: 0.85 },
   { path: '/features', changeFrequency: 'weekly' as const, priority: 0.9 },
   { path: '/how-it-works', changeFrequency: 'monthly' as const, priority: 0.85 },
   { path: '/topics', changeFrequency: 'weekly' as const, priority: 0.9 },

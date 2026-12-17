@@ -19,6 +19,7 @@ const disallowedPrivatePaths = [
 
 const publicAllowPaths = [
   '/',
+  '/arena',
   '/features',
   '/how-it-works',
   '/topics',
