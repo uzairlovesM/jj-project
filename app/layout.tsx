@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { preconnect } from 'react-dom';
 import './globals.css';
@@ -15,6 +16,7 @@ import { BackToTopButton } from '@/components/back-to-top';
 import { DailyPulseNotifier } from '@/components/daily-pulse-notifier';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
 import { MotionProvider } from '@/components/motion-provider';
+import { MonetagAds } from '@/components/monetag-ads';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
 import { getSupabaseUserSafely } from '@/lib/supabase/server';
 
@@ -144,7 +146,8 @@ const structuredData = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const user = await getSupabaseUserSafely();
+  const [user, headerList] = await Promise.all([getSupabaseUserSafely(), headers()]);
+  const nonce = headerList.get('x-nonce') ?? undefined;
 
   const supabaseOrigin = getSupabaseOrigin();
   if (supabaseOrigin) preconnect(supabaseOrigin, { crossOrigin: 'anonymous' });
@@ -167,6 +170,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <BackToTopButton />
               <PwaInstallPrompt />
               <DailyPulseNotifier signedIn={Boolean(user)} />
+              <MonetagAds nonce={nonce} />
             </div>
           </MotionProvider>
         </LanguageProvider>

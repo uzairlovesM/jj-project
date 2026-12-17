@@ -3,16 +3,17 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 function buildContentSecurityPolicy(nonce: string) {
   const isDevelopment = process.env.NODE_ENV !== 'production';
+  const monetagOrigins = 'https://n6wxm.com https://nap5k.com https://3nbf4.com';
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'report-sample'${isDevelopment ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'report-sample' ${monetagOrigins}${isDevelopment ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${monetagOrigins}`,
     "font-src 'self' data:",
     "media-src 'self' blob:",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cloud.appwrite.io https://accounts.google.com https://oauth2.googleapis.com${isDevelopment ? ' ws:' : ''}`,
-    "frame-src https://accounts.google.com",
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cloud.appwrite.io https://accounts.google.com https://oauth2.googleapis.com ${monetagOrigins}${isDevelopment ? ' ws:' : ''}`,
+    `frame-src https://accounts.google.com ${monetagOrigins}`,
     "form-action 'self' https://accounts.google.com",
     "base-uri 'self'",
     "frame-ancestors 'none'",
