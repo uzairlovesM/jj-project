@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { applyC4Move, createInitialC4State, type C4State } from '@/lib/arena/connect4';
+import { applyChessOnlineMove, createInitialChessState, type ChessOnlineState } from '@/lib/arena/chess';
+import { applyLudoMove, applyLudoRoll, createInitialLudoState, type LudoColor, type LudoOnlineState } from '@/lib/arena/ludo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,12 +22,15 @@ type RoomRow = {
   turn_profile_id: string | null;
   winner_id: string | null;
   status: string;
-  state: C4State;
+  state: unknown;
   last_move_at: string | null;
   expires_at: string;
   created_at: string;
   updated_at: string;
 };
+
+const SELECT_FIELDS =
+  'id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at';
 
 async function hydrateRoom(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, room: RoomRow, userId: string) {
   const ids = [room.host_id, room.guest_id].filter(Boolean) as string[];
@@ -62,7 +67,7 @@ export async function GET(_request: Request, context: { params: Promise<{ code: 
 
     const { data: room, error } = await supabase
       .from('nexora_game_rooms')
-      .select('id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at')
+      .select(SELECT_FIELDS)
       .eq('code', code)
       .maybeSingle();
 
@@ -95,7 +100,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
     const action = typeof body.action === 'string' ? body.action : '';
     const { data: room, error } = await supabase
       .from('nexora_game_rooms')
-      .select('id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at')
+      .select(SELECT_FIELDS)
       .eq('code', code)
       .maybeSingle();
 
@@ -128,7 +133,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
         .eq('id', room.id)
         .eq('status', 'waiting')
         .is('guest_id', null)
-        .select('id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at')
+        .select(SELECT_FIELDS)
         .maybeSingle();
 
       if (joinError || !updated) {
@@ -137,8 +142,45 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
       return NextResponse.json({ room: await hydrateRoom(supabase, updated as RoomRow, user.id) }, { headers: RESPONSE_HEADERS });
     }
 
+    if (action === 'roll' && room.game_type === 'ludo') {
+      if (room.status !== 'playing') {
+        return NextResponse.json({ error: 'Match is not active.' }, { status: 409, headers: RESPONSE_HEADERS });
+      }
+      if (room.host_id !== user.id && room.guest_id !== user.id) {
+        return NextResponse.json({ error: 'Spectators cannot roll dice.' }, { status: 403, headers: RESPONSE_HEADERS });
+      }
+      if (room.turn_profile_id !== user.id) {
+        return NextResponse.json({ error: 'Wait for your opponent’s roll.' }, { status: 409, headers: RESPONSE_HEADERS });
+      }
+
+      const myColor: LudoColor = room.host_id === user.id ? 'red' : 'yellow';
+      const rollRes = applyLudoRoll(room.state as LudoOnlineState, myColor);
+      if (!rollRes.ok) {
+        return NextResponse.json({ error: rollRes.error }, { status: 400, headers: RESPONSE_HEADERS });
+      }
+
+      const nextTurn = rollRes.keptTurn ? user.id : room.host_id === user.id ? room.guest_id : room.host_id;
+      const { data: updated, error: rollError } = await supabase
+        .from('nexora_game_rooms')
+        .update({
+          state: rollRes.state,
+          turn_profile_id: nextTurn,
+          last_move_at: nowIso,
+          updated_at: nowIso,
+        })
+        .eq('id', room.id)
+        .eq('status', 'playing')
+        .eq('turn_profile_id', user.id)
+        .select(SELECT_FIELDS)
+        .maybeSingle();
+
+      if (rollError || !updated) {
+        return NextResponse.json({ error: 'Roll could not be saved. Syncing board…' }, { status: 409, headers: RESPONSE_HEADERS });
+      }
+      return NextResponse.json({ room: await hydrateRoom(supabase, updated as RoomRow, user.id) }, { headers: RESPONSE_HEADERS });
+    }
+
     if (action === 'move') {
-      const col = Number(body.col);
       if (room.status !== 'playing') {
         return NextResponse.json({ error: 'Match is not active.' }, { status: 409, headers: RESPONSE_HEADERS });
       }
@@ -149,6 +191,92 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
         return NextResponse.json({ error: 'Wait for your opponent’s move.' }, { status: 409, headers: RESPONSE_HEADERS });
       }
 
+      if (room.game_type === 'ludo') {
+        const myColor: LudoColor = room.host_id === user.id ? 'red' : 'yellow';
+        const tokenIdx = Number(body.tokenIdx);
+        const moveRes = applyLudoMove(room.state as LudoOnlineState, myColor, tokenIdx);
+        if (!moveRes.ok) {
+          return NextResponse.json({ error: moveRes.error }, { status: 400, headers: RESPONSE_HEADERS });
+        }
+
+        const nextStatus = moveRes.state.winner ? 'finished' : 'playing';
+        const nextWinnerId = moveRes.state.winner === 'red' ? room.host_id : moveRes.state.winner === 'yellow' ? room.guest_id : null;
+        const nextTurn =
+          nextStatus === 'finished'
+            ? null
+            : moveRes.keptTurn
+              ? user.id
+              : room.host_id === user.id
+                ? room.guest_id
+                : room.host_id;
+
+        const { data: updated, error: moveError } = await supabase
+          .from('nexora_game_rooms')
+          .update({
+            state: moveRes.state,
+            turn_profile_id: nextTurn,
+            winner_id: nextWinnerId,
+            status: nextStatus,
+            last_move_at: nowIso,
+            updated_at: nowIso,
+          })
+          .eq('id', room.id)
+          .eq('status', 'playing')
+          .eq('turn_profile_id', user.id)
+          .select(SELECT_FIELDS)
+          .maybeSingle();
+
+        if (moveError || !updated) {
+          return NextResponse.json({ error: 'Move could not be saved. Syncing board…' }, { status: 409, headers: RESPONSE_HEADERS });
+        }
+        return NextResponse.json(
+          { room: await hydrateRoom(supabase, updated as RoomRow, user.id), eventType: moveRes.eventType },
+          { headers: RESPONSE_HEADERS },
+        );
+      }
+
+      if (room.game_type === 'chess') {
+        const myColor: 'w' | 'b' = room.host_id === user.id ? 'w' : 'b';
+        const moveRes = applyChessOnlineMove(room.state as ChessOnlineState, myColor, {
+          from: String(body.from ?? ''),
+          to: String(body.to ?? ''),
+          promotion: typeof body.promotion === 'string' ? body.promotion : 'q',
+        });
+        if (!moveRes.ok) {
+          return NextResponse.json({ error: moveRes.error }, { status: 400, headers: RESPONSE_HEADERS });
+        }
+
+        const nextStatus = moveRes.state.winner ? 'finished' : 'playing';
+        const nextWinnerId =
+          moveRes.state.winner === 'w' ? room.host_id : moveRes.state.winner === 'b' ? room.guest_id : null;
+        const nextTurn = nextStatus === 'finished' ? null : myColor === 'w' ? room.guest_id : room.host_id;
+
+        const { data: updated, error: moveError } = await supabase
+          .from('nexora_game_rooms')
+          .update({
+            state: moveRes.state,
+            turn_profile_id: nextTurn,
+            winner_id: nextWinnerId,
+            status: nextStatus,
+            last_move_at: nowIso,
+            updated_at: nowIso,
+          })
+          .eq('id', room.id)
+          .eq('status', 'playing')
+          .eq('turn_profile_id', user.id)
+          .select(SELECT_FIELDS)
+          .maybeSingle();
+
+        if (moveError || !updated) {
+          return NextResponse.json({ error: 'Move could not be saved. Syncing board…' }, { status: 409, headers: RESPONSE_HEADERS });
+        }
+        return NextResponse.json(
+          { room: await hydrateRoom(supabase, updated as RoomRow, user.id), isCapture: moveRes.isCapture, inCheck: moveRes.inCheck },
+          { headers: RESPONSE_HEADERS },
+        );
+      }
+
+      const col = Number(body.col);
       const playerNum: 1 | 2 = room.host_id === user.id ? 1 : 2;
       const moveRes = applyC4Move(room.state as C4State, col, playerNum);
       if (!moveRes.ok) {
@@ -178,7 +306,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
         .eq('id', room.id)
         .eq('status', 'playing')
         .eq('turn_profile_id', user.id)
-        .select('id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at')
+        .select(SELECT_FIELDS)
         .maybeSingle();
 
       if (moveError || !updated) {
@@ -191,11 +319,23 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
       if (room.host_id !== user.id && room.guest_id !== user.id) {
         return NextResponse.json({ error: 'Only match players can start a rematch.' }, { status: 403, headers: RESPONSE_HEADERS });
       }
-      const nextStarter = room.winner_id === room.host_id && room.guest_id ? room.guest_id : room.host_id;
+      const nextState =
+        room.game_type === 'chess'
+          ? createInitialChessState()
+          : room.game_type === 'ludo'
+            ? createInitialLudoState(['red', 'yellow'])
+            : createInitialC4State();
+      const nextStarter =
+        room.game_type === 'chess' || room.game_type === 'ludo'
+          ? room.host_id
+          : room.winner_id === room.host_id && room.guest_id
+            ? room.guest_id
+            : room.host_id;
+
       const { data: updated } = await supabase
         .from('nexora_game_rooms')
         .update({
-          state: createInitialC4State(),
+          state: nextState,
           status: room.guest_id ? 'playing' : 'waiting',
           turn_profile_id: nextStarter,
           winner_id: null,
@@ -203,7 +343,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
           updated_at: nowIso,
         })
         .eq('id', room.id)
-        .select('id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at')
+        .select(SELECT_FIELDS)
         .maybeSingle();
       if (!updated) {
         return NextResponse.json({ error: 'Rematch failed.' }, { status: 409, headers: RESPONSE_HEADERS });
@@ -219,7 +359,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
         .from('nexora_game_rooms')
         .update({ status: 'cancelled', updated_at: nowIso })
         .eq('id', room.id)
-        .select('id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at')
+        .select(SELECT_FIELDS)
         .maybeSingle();
       return NextResponse.json(
         { room: updated ? await hydrateRoom(supabase, updated as RoomRow, user.id) : null },
@@ -243,7 +383,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
         .update({ status: 'finished', winner_id: user.id, turn_profile_id: null, updated_at: nowIso })
         .eq('id', room.id)
         .eq('status', 'playing')
-        .select('id,code,game_type,visibility,host_id,guest_id,turn_profile_id,winner_id,status,state,last_move_at,expires_at,created_at,updated_at')
+        .select(SELECT_FIELDS)
         .maybeSingle();
       return NextResponse.json(
         { room: updated ? await hydrateRoom(supabase, updated as RoomRow, user.id) : null },

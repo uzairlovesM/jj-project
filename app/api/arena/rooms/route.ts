@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { createInitialC4State, generateRoomCode } from '@/lib/arena/connect4';
+import { createInitialChessState } from '@/lib/arena/chess';
+import { createInitialLudoState } from '@/lib/arena/ludo';
 import { sendWebPushTickle } from '@/lib/web-push';
 import { createClient } from '@supabase/supabase-js';
 
@@ -11,6 +13,20 @@ const RESPONSE_HEADERS = {
   'Cache-Control': 'private, no-store, max-age=0',
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
 } as const;
+
+type ArenaGameType = 'connect4' | 'chess' | 'ludo';
+
+function parseGameType(raw: unknown): ArenaGameType {
+  if (raw === 'chess') return 'chess';
+  if (raw === 'ludo') return 'ludo';
+  return 'connect4';
+}
+
+function createInitialStateForGame(gameType: ArenaGameType) {
+  if (gameType === 'chess') return createInitialChessState();
+  if (gameType === 'ludo') return createInitialLudoState(['red', 'yellow']);
+  return createInitialC4State();
+}
 
 export async function GET() {
   try {
@@ -32,7 +48,7 @@ export async function GET() {
         .is('guest_id', null)
         .gt('expires_at', nowIso)
         .order('created_at', { ascending: false })
-        .limit(12),
+        .limit(18),
       supabase
         .from('nexora_game_rooms')
         .select('id', { count: 'exact', head: true })
@@ -110,14 +126,13 @@ export async function POST(request: Request) {
 
     const mode = body.mode === 'quick_join' ? 'quick_join' : 'create';
     const visibility = body.visibility === 'public' || mode === 'quick_join' ? 'public' : 'private';
-    const gameType = body.gameType === 'chess' ? 'chess' : 'connect4';
+    const gameType = parseGameType(body.gameType);
 
-    // Quick Join: atomically claim an existing waiting public room first!
     if (mode === 'quick_join') {
       const nowIso = new Date().toISOString();
       const { data: candidates } = await supabase
         .from('nexora_game_rooms')
-        .select('id,code,host_id')
+        .select('id,code,host_id,game_type')
         .eq('game_type', gameType)
         .eq('visibility', 'public')
         .eq('status', 'waiting')
@@ -140,7 +155,7 @@ export async function POST(request: Request) {
           .eq('id', candidate.id)
           .eq('status', 'waiting')
           .is('guest_id', null)
-          .select('code,status,visibility')
+          .select('code,status,visibility,game_type')
           .maybeSingle();
 
         if (claimed) {
@@ -152,8 +167,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // Create a fresh room (retry code collision up to 3 times)
-    const initialState = createInitialC4State();
+    const initialState = createInitialStateForGame(gameType);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const code = generateRoomCode();
       const { data: created, error } = await supabase

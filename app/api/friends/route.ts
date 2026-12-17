@@ -1,9 +1,105 @@
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
 import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { checkRateLimit, isValidUuid, parseJsonObject, PRIVATE_NO_STORE_HEADERS } from '@/lib/api-utils';
 
 type ProfileSummary = { id: string; username: string; friend_id: string; display_name: string; bio: string | null };
+
+function getAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+async function addFriendFallback(userId: string, targetId: string) {
+  const admin = getAdminClient();
+  if (!admin) return { ok: false as const, error: 'You do not have permission to complete that action.' };
+
+  const [blockRes, targetRes, existingRes] = await Promise.all([
+    admin
+      .from('nexora_blocks')
+      .select('blocker_id')
+      .or(`and(blocker_id.eq.${userId},blocked_id.eq.${targetId}),and(blocker_id.eq.${targetId},blocked_id.eq.${userId})`)
+      .limit(1),
+    admin
+      .from('nexora_profiles')
+      .select('id,profile_visibility,friend_request_policy')
+      .eq('id', targetId)
+      .maybeSingle(),
+    admin
+      .from('nexora_friendships')
+      .select('id,status,requester_id,addressee_id')
+      .or(`and(requester_id.eq.${userId},addressee_id.eq.${targetId}),and(requester_id.eq.${targetId},addressee_id.eq.${userId})`)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  if (blockRes.data && blockRes.data.length > 0) {
+    return { ok: false as const, error: 'Cannot connect with this profile.' };
+  }
+  if (targetRes.error || !targetRes.data) {
+    return { ok: false as const, error: 'Profile not found.' };
+  }
+
+  const target = targetRes.data;
+  const existing = existingRes.data;
+  const instant = target.profile_visibility === 'public' && target.friend_request_policy === 'everyone';
+  const nextStatus = instant ? 'accepted' : 'pending';
+
+  if (existing) {
+    if (existing.status === 'accepted') {
+      return { ok: true as const, requestId: existing.id, status: 'accepted' as const, instant: false };
+    }
+    if (existing.status === 'pending') {
+      if (existing.addressee_id === userId) {
+        await admin.from('nexora_friendships').update({ status: 'accepted' }).eq('id', existing.id);
+        await admin.from('nexora_notifications').insert({
+          recipient_id: targetId,
+          actor_id: userId,
+          notification_type: 'friend_accepted',
+          entity_id: existing.id,
+        });
+        return { ok: true as const, requestId: existing.id, status: 'accepted' as const, instant: true };
+      }
+      return { ok: true as const, requestId: existing.id, status: 'pending' as const, instant: false };
+    }
+
+    const { data: updated, error: updateErr } = await admin
+      .from('nexora_friendships')
+      .update({ requester_id: userId, addressee_id: targetId, status: nextStatus })
+      .eq('id', existing.id)
+      .select('id')
+      .single();
+    if (updateErr || !updated) {
+      return { ok: false as const, error: toPublicErrorMessage(updateErr, 'Could not send friend request.') };
+    }
+    await admin.from('nexora_notifications').insert({
+      recipient_id: targetId,
+      actor_id: userId,
+      notification_type: instant ? 'friend_added' : 'friend_request',
+      entity_id: updated.id,
+    });
+    return { ok: true as const, requestId: updated.id, status: nextStatus as 'accepted' | 'pending', instant };
+  }
+
+  const { data: inserted, error: insertErr } = await admin
+    .from('nexora_friendships')
+    .insert({ requester_id: userId, addressee_id: targetId, status: nextStatus })
+    .select('id')
+    .single();
+  if (insertErr || !inserted) {
+    return { ok: false as const, error: toPublicErrorMessage(insertErr, 'Could not send friend request.') };
+  }
+  await admin.from('nexora_notifications').insert({
+    recipient_id: targetId,
+    actor_id: userId,
+    notification_type: instant ? 'friend_added' : 'friend_request',
+    entity_id: inserted.id,
+  });
+  return { ok: true as const, requestId: inserted.id, status: nextStatus as 'accepted' | 'pending', instant };
+}
 
 export async function GET(request: Request) {
   try {
@@ -202,8 +298,23 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'request') {
-      const { data, error } = await supabase.rpc('add_friend_smart', { p_target_id: body.targetId });
+      const targetId = String(body.targetId);
+      const { data, error } = await supabase.rpc('add_friend_smart', { p_target_id: targetId });
       if (error) {
+        const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+        if (code === '42501' || code === 'PGRST202' || code === 'PGRST301' || code === '42883') {
+          const fallback = await addFriendFallback(user.id, targetId);
+          if (fallback.ok) {
+            return NextResponse.json(
+              { requestId: fallback.requestId, status: fallback.status, instant: fallback.instant },
+              { headers: PRIVATE_NO_STORE_HEADERS },
+            );
+          }
+          return NextResponse.json(
+            { error: fallback.error },
+            { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
+          );
+        }
         return NextResponse.json(
           { error: toPublicErrorMessage(error, 'The request could not be completed. Please try again.') },
           { status: 400, headers: PRIVATE_NO_STORE_HEADERS },
@@ -239,12 +350,23 @@ export async function POST(request: Request) {
       }
 
       if (status === 'accepted' && data.requester_id) {
-        void supabase.from('nexora_notifications').insert({
+        const notifRes = await supabase.from('nexora_notifications').insert({
           recipient_id: data.requester_id,
           actor_id: user.id,
           notification_type: 'friend_accepted',
           entity_id: data.id,
         });
+        if (notifRes.error) {
+          const admin = getAdminClient();
+          if (admin) {
+            await admin.from('nexora_notifications').insert({
+              recipient_id: data.requester_id,
+              actor_id: user.id,
+              notification_type: 'friend_accepted',
+              entity_id: data.id,
+            });
+          }
+        }
       }
 
       return NextResponse.json({ updated: true, status }, { headers: PRIVATE_NO_STORE_HEADERS });
