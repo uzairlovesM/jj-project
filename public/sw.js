@@ -11,38 +11,61 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let payload = {
-    title: 'Nexora Daily Pulse',
-    body: 'New quiz challenges and circle activity are waiting for you.',
-    url: '/dashboard',
-    tag: 'nexora-daily-pulse',
-  };
+  const showFallback = () =>
+    self.registration.showNotification('Nexora Daily Pulse', {
+      body: 'New quiz challenges and circle activity are waiting for you.',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: 'nexora-daily-pulse',
+      data: { url: '/dashboard' },
+      vibrate: [120, 60, 120],
+    });
 
   if (event.data) {
     try {
       const parsed = event.data.json();
-      payload = {
-        title: typeof parsed.title === 'string' ? parsed.title : payload.title,
-        body: typeof parsed.body === 'string' ? parsed.body : payload.body,
-        url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : '/dashboard',
-        tag: typeof parsed.tag === 'string' ? parsed.tag : payload.tag,
-      };
+      event.waitUntil(
+        self.registration.showNotification(
+          typeof parsed.title === 'string' ? parsed.title : 'Nexora Daily Pulse',
+          {
+            body:
+              typeof parsed.body === 'string'
+                ? parsed.body
+                : 'New quiz challenges and circle activity are waiting for you.',
+            icon: '/icon-192.png',
+            badge: '/icon-192.png',
+            tag: typeof parsed.tag === 'string' ? parsed.tag : 'nexora-daily-pulse',
+            data: {
+              url: typeof parsed.url === 'string' && parsed.url.startsWith('/') ? parsed.url : '/dashboard',
+            },
+            vibrate: [120, 60, 120],
+          },
+        ),
+      );
+      return;
     } catch {
-      const text = event.data.text();
-      if (text) payload.body = text;
+      // Empty or non-JSON tickle push falls through to live backend fetch below
     }
   }
 
+  // Tickle push received (even when Chrome is closed) — fetch fresh live digest
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: payload.tag,
-      renotify: false,
-      data: { url: payload.url },
-      vibrate: [120, 60, 120],
-    }),
+    fetch('/api/notifications/daily-digest', { cache: 'no-store', credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((digest) => {
+        if (!digest || typeof digest.title !== 'string') return showFallback();
+        return self.registration.showNotification(digest.title, {
+          body: typeof digest.body === 'string' ? digest.body : 'Check your latest Nexora updates.',
+          icon: '/icon-192.png',
+          badge: '/icon-192.png',
+          tag: typeof digest.tag === 'string' ? digest.tag : 'nexora-daily-pulse',
+          data: {
+            url: typeof digest.url === 'string' && digest.url.startsWith('/') ? digest.url : '/dashboard',
+          },
+          vibrate: [120, 60, 120],
+        });
+      })
+      .catch(() => showFallback()),
   );
 });
 
