@@ -11,6 +11,7 @@ import { AppwriteAnalytics } from '@/components/appwrite-analytics';
 import { WebVitalsReporter } from '@/components/web-vitals-reporter';
 import { NetworkStatusBanner } from '@/components/network-status-banner';
 import { BackToTopButton } from '@/components/back-to-top';
+import { DailyPulseNotifier } from '@/components/daily-pulse-notifier';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
 import { getSupabaseUserSafely } from '@/lib/supabase/server';
 
@@ -159,6 +160,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <div id="main-content">{children}</div>
             <SiteFooter initialSignedIn={Boolean(user)} />
             <BackToTopButton />
+            <DailyPulseNotifier signedIn={Boolean(user)} />
           </div>
         </LanguageProvider>
       </body>
