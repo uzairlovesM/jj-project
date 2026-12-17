@@ -6,14 +6,21 @@ export function GET() {
     (topic) => `- [${topic.title}](${absoluteUrl(`/topics/${topic.slug}`)}): ${topic.description}`,
   ).join('\n');
 
-  const content = `# ${SITE_NAME} — ${SITE_TAGLINE}
+  const content = `# ${SITE_NAME} — ${SITE_TAGLINE} & Live Multiplayer Arena
 
 > ${DEFAULT_DESCRIPTION}
 
-Nexora is a social quiz campaign platform where creators build question sets, invite friends or communities with flexible visibility controls (public, friends-only, or code-only), and control exactly when answers and leaderboards are revealed.
+Nexora (official web app at ${SITE_URL}) is a free, installable Progressive Web App (PWA) combining **social quiz campaigns**, **friend circles**, and **real-time multiplayer browser games** (Ludo Royal, Pro Chess, Connect 4 Duel, and Daily Word Race). It is distinct from unrelated companies or cryptocurrency tokens that also use the name "Nexora".
+
+## Live Multiplayer Arena (Play Free in Browser)
+- [Nexora Arena Lobby](${absoluteUrl('/arena')}): Quick Join matchmaking, open public rooms, private 6-character invite codes, and live game stats.
+- [Ludo Royal](${absoluteUrl('/arena/ludo')}): Classic 15×15 board with 3D tumbling dice, real-time 1v1 multiplayer (server-verified dice), Private Invite links, 3 Smart AI bots, and 2P/4P local pass-and-play.
+- [Pro Chess Arena](${absoluteUrl('/arena/chess')}): Full-rule chess powered by chess.js and react-chessboard with real-time multiplayer, auto board orientation, tactical Smart AI, move history, and undo.
+- [Connect 4 Duel](${absoluteUrl('/arena/connect-4')}): Live 1v1 duels with turn timers, rematch, and Smart AI.
+- [Daily Word Race](${absoluteUrl('/arena/word-race')}): One shared 5-letter word challenge every day solvable in 6 tries with shareable results.
 
 ## Core Public Pages
-- [Home](${SITE_URL}): Overview of Nexora social quiz campaigns, sample quiz preview, and core workflow.
+- [Home](${SITE_URL}): Overview of Nexora social quiz campaigns, live multiplayer Arena, interactive sample quiz, and workflow.
 - [Features](${absoluteUrl('/features')}): Deep dive into Campaign Forge, Creator Question Bank, Eclipse Arena Player, Friend Circles, and Result Controls.
 - [How It Works](${absoluteUrl('/how-it-works')}): Three-step guide to creating a campaign, connecting your circle, and revealing results on your terms.
 - [Topics & Guides Hub](${absoluteUrl('/topics')}): Complete library of social quiz and privacy guides.
@@ -31,6 +38,7 @@ ${topicLines}
 - [Full LLM Knowledge Document](${absoluteUrl('/llms-full.txt')})
 - [RSS Feed](${absoluteUrl('/rss.xml')})
 - [XML Sitemap](${absoluteUrl('/sitemap.xml')})
+- [Image Sitemap](${absoluteUrl('/image-sitemap.xml')})
 `;
 
   return new Response(content, {
