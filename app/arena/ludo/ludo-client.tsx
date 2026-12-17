@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { fireCaptureSparks, fireVictoryConfetti, triggerHaptic } from '@/lib/fx';
 import {
   createInitialLudoTokens,
   getLudoOuterIndex,
@@ -143,33 +144,25 @@ const DICE_PIPS: Record<number, number[]> = {
   6: [0, 2, 3, 5, 6, 8],
 };
 
-function DiceFace({ value, rolling }: { value: number; rolling: boolean }) {
+const DICE_FACE_ROTATION: Record<number, string> = {
+  1: 'rotateX(0deg) rotateY(0deg)',
+  2: 'rotateX(0deg) rotateY(-90deg)',
+  3: 'rotateX(-90deg) rotateY(0deg)',
+  4: 'rotateX(90deg) rotateY(0deg)',
+  5: 'rotateX(0deg) rotateY(90deg)',
+  6: 'rotateX(0deg) rotateY(180deg)',
+};
+
+function DiceFacePips({ value }: { value: number }) {
   const pips = DICE_PIPS[value] ?? DICE_PIPS[1];
   return (
-    <div
-      aria-label={`Dice showing ${value}`}
-      style={{
-        width: '56px',
-        height: '56px',
-        borderRadius: '14px',
-        background: 'linear-gradient(145deg, #fffdf5 0%, #f1e6c8 65%, #d6c391 100%)',
-        boxShadow: '0 8px 20px rgba(0,0,0,0.45), inset 0 2px 4px rgba(255,255,255,0.9), inset 0 -3px 6px rgba(120,90,20,0.28)',
-        border: '1px solid rgba(250,204,21,0.55)',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, 1fr)',
-        gridTemplateRows: 'repeat(3, 1fr)',
-        padding: '8px',
-        gap: '2px',
-        transform: rolling ? 'rotate(25deg) scale(1.08)' : 'rotate(0deg) scale(1)',
-        transition: 'transform 0.14s ease',
-      }}
-    >
+    <>
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
           style={{
-            width: '9px',
-            height: '9px',
+            width: '8px',
+            height: '8px',
             borderRadius: '50%',
             alignSelf: 'center',
             justifySelf: 'center',
@@ -181,6 +174,23 @@ function DiceFace({ value, rolling }: { value: number; rolling: boolean }) {
           }}
         />
       ))}
+    </>
+  );
+}
+
+function DiceFace({ value, rolling }: { value: number; rolling: boolean }) {
+  return (
+    <div className="dice-3d-stage" aria-label={`Dice showing ${value}`}>
+      <div
+        className={`dice-3d-cube${rolling ? ' is-rolling' : ''}`}
+        style={rolling ? undefined : { transform: DICE_FACE_ROTATION[value] ?? DICE_FACE_ROTATION[1] }}
+      >
+        {[1, 2, 3, 4, 5, 6].map((face) => (
+          <div key={face} className={`dice-3d-face dice-3d-face-${face}`}>
+            <DiceFacePips value={face} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -334,6 +344,7 @@ export function LudoClient() {
     setLiveBusy(true);
     setError('');
     playSound('dice', soundOn);
+    triggerHaptic('dice');
     try {
       const res = await fetch(`/api/arena/rooms/${room.code}`, {
         method: 'PATCH',
@@ -372,6 +383,10 @@ export function LudoClient() {
       }
       setRoom(data.room);
       playSound(data.eventType === 'cut' ? 'cut' : data.eventType === 'win' || data.eventType === 'home' ? 'win' : 'move', soundOn);
+      if (data.eventType === 'cut') { fireCaptureSparks('#ef4444'); triggerHaptic('capture'); }
+      else if (data.eventType === 'win') { fireVictoryConfetti('gold'); triggerHaptic('win'); }
+      else if (data.eventType === 'home') { fireCaptureSparks('#facc15'); triggerHaptic('win'); }
+      else { triggerHaptic('tap'); }
       broadcastUpdate();
     } catch {
       setError('Connection hiccup — syncing board…');
@@ -482,21 +497,28 @@ export function LudoClient() {
       setRolled(false);
       setLog(`👑 ${COLOR_META[color].label} wins Ludo Royal!`);
       playSound('win', soundOn);
+      fireVictoryConfetti(color === 'red' ? 'ruby' : 'gold');
+      triggerHaptic('win');
       return;
     }
     if (captured) {
       playSound('cut', soundOn);
+      fireCaptureSparks(COLOR_META[color].main);
+      triggerHaptic('capture');
       setLog(`💥 ${COLOR_META[color].label} captured a token! Roll again.`);
       nextLocalTurn(true);
       return;
     }
     if (reachedHome) {
       playSound('win', soundOn);
+      fireCaptureSparks('#facc15');
+      triggerHaptic('win');
       setLog(`🏠 ${COLOR_META[color].label} brought a token home! Roll again.`);
       nextLocalTurn(true);
       return;
     }
     playSound('move', soundOn);
+    triggerHaptic('tap');
     if (roll === 6) {
       setLog(`🎲 ${COLOR_META[color].label} rolled 6 — bonus roll!`);
       nextLocalTurn(true);
@@ -510,6 +532,7 @@ export function LudoClient() {
     if (isOnline || rolling || rolled || winner) return;
     setRolling(true);
     playSound('dice', soundOn);
+    triggerHaptic('dice');
     let ticks = 0;
     const anim = setInterval(() => {
       ticks += 1;
@@ -809,7 +832,9 @@ export function LudoClient() {
                             disabled={!tok.isMovable}
                             onClick={() => (isOnline ? void handleOnlineMove(tok.idx) : executeLocalMove(tok.color, tok.idx, dice))}
                             aria-label={`${meta.label} token ${tok.idx + 1}`}
+                            className={tok.isMovable ? 'ludo-token-movable' : undefined}
                             style={{
+                              '--tok-offset': `${offset}px`,
                               position: here.length > 1 ? 'absolute' : 'relative',
                               transform: `translateX(${offset}px) scale(${tok.isMovable ? 1.15 : 1})`,
                               width: '82%',
@@ -824,7 +849,7 @@ export function LudoClient() {
                               padding: 0,
                               zIndex: tok.isMovable ? 20 : 5 + idx,
                               transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                            }}
+                            } as CSSProperties}
                           />
                         );
                       })}

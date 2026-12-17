@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { fireCaptureSparks, fireVictoryConfetti, triggerHaptic } from '@/lib/fx';
 import type { ChessOnlineState } from '@/lib/arena/chess';
 
 type ChessMode = 'ai' | 'local';
@@ -208,6 +209,10 @@ export function ChessClient() {
       }
       setRoom(data.room);
       playChessSound(data.inCheck ? 'check' : data.isCapture ? 'capture' : 'move', soundOn);
+      if (data.room?.state?.winner && data.room.state.winner !== 'draw') { fireVictoryConfetti('chess'); triggerHaptic('win'); }
+      else if (data.inCheck) { fireCaptureSparks('#ef4444'); triggerHaptic('check'); }
+      else if (data.isCapture) { fireCaptureSparks('#facc15'); triggerHaptic('capture'); }
+      else { triggerHaptic('tap'); }
       broadcastUpdate();
     } catch {
       setError('Connection hiccup — syncing board…');
@@ -277,6 +282,9 @@ export function ChessClient() {
       const applied = chess.move(best);
       if (applied) {
         playChessSound(chess.inCheck() ? 'check' : applied.captured ? 'capture' : 'move', soundOn);
+        if (chess.isCheckmate()) { fireVictoryConfetti('chess'); triggerHaptic('win'); }
+        else if (chess.inCheck()) { fireCaptureSparks('#ef4444'); triggerHaptic('check'); }
+        else if (applied.captured) { fireCaptureSparks('#facc15'); triggerHaptic('capture'); }
         setFen(chess.fen());
       }
       setThinking(false);
@@ -323,6 +331,10 @@ export function ChessClient() {
       const move = chess.move({ from: sourceSquare, to: targetSquare, promotion: 'q' });
       if (!move) return false;
       playChessSound(chess.inCheck() ? 'check' : move.captured ? 'capture' : 'move', soundOn);
+      if (chess.isCheckmate()) { fireVictoryConfetti('chess'); triggerHaptic('win'); }
+      else if (chess.inCheck()) { fireCaptureSparks('#ef4444'); triggerHaptic('check'); }
+      else if (move.captured) { fireCaptureSparks('#facc15'); triggerHaptic('capture'); }
+      else { triggerHaptic('tap'); }
       setFen(chess.fen());
       if (mode === 'ai' && !chess.isGameOver()) {
         makeAiMove();
@@ -470,6 +482,7 @@ export function ChessClient() {
           </section>
 
           <section
+            className={statusText.includes('Check') ? 'chess-check-glow' : undefined}
             style={{
               width: '100%',
               maxWidth: '520px',
