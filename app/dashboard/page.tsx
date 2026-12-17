@@ -54,6 +54,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <p className="dashboard-identity">@{profile.username} <span aria-hidden="true">/</span> Friend ID <strong>{profile.friend_id}</strong></p>
         </div>
         <div className="dashboard-heading-actions">
+          <Link href="/arena" className="btn btn-secondary"><NexoraIcon name="trophy" size={18}/> Live Arena</Link>
           <Link href="/join" className="btn btn-secondary"><NexoraIcon name="target" size={18}/> Join with code</Link>
           <Link href="/campaigns/new" className="btn btn-primary"><NexoraIcon name="plus" size={18}/> Create campaign</Link>
         </div>
@@ -65,7 +66,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <span className="play-hub-kicker"><NexoraIcon name="spark" size={15}/> YOUR NEXT MOVE</span>
           <h2 id="play-hub-feature-title" className="display">{nextTitle}</h2>
           <p>{nextDescription}</p>
-          <Link href={nextHref} className="btn btn-primary">{inProgress ? 'Continue playing' : 'Explore challenges'} <NexoraIcon name="arrow-up-right" size={17}/></Link>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <Link href={nextHref} className="btn btn-primary">{inProgress ? 'Continue playing' : 'Explore challenges'} <NexoraIcon name="arrow-up-right" size={17}/></Link>
+            <Link href="/arena" className="btn btn-secondary">Open Live Arena</Link>
+          </div>
         </div>
         <div className="play-hub-index" aria-hidden="true"><span>NX</span><span>01 / PLAY</span></div>
       </section>
@@ -120,6 +124,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="eyebrow">QUICK ACCESS</span>
             <h2 className="display">Make a move.</h2>
             <div className="dashboard-quick-links">
+              <Link href="/arena" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="trophy"/></span><span><strong>Live Arena</strong><small>Ludo Royal, Pro Chess &amp; Connect 4</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
               <Link href="/join" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="target"/></span><span><strong>Join a challenge</strong><small>Enter a campaign code</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
               <Link href="/community" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="compass"/></span><span><strong>Explore community</strong><small>Find your next quiz</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
               <Link href="/friends" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="users"/></span><span><strong>Grow your circle</strong><small>Friends and followers</small></span><NexoraIcon name="chevron-right" size={17}/></Link>

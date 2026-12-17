@@ -22,6 +22,7 @@ const memberNavigation: NavItem[] = [
 ];
 
 const publicNavigation: NavItem[] = [
+  { href: '/arena', label: 'Arena', icon: 'trophy' },
   { href: '/features', label: 'Features', icon: 'compass', i18nKey: 'features' },
   { href: '/how-it-works', label: 'How it works', icon: 'home', i18nKey: 'how' },
   { href: '/topics', label: 'Explore', icon: 'compass', i18nKey: 'explore' },
@@ -34,6 +35,23 @@ function isActive(pathname: string, href: string) {
   if (href === '/community') return pathname === '/community';
   if (href === '/campaigns/new') return pathname.startsWith('/campaigns/new');
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function syncAppIconBadge(count: number) {
+  if (typeof window === 'undefined' || !('navigator' in window)) return;
+  const nav = window.navigator as Navigator & {
+    setAppBadge?: (contents?: number) => Promise<void>;
+    clearAppBadge?: () => Promise<void>;
+  };
+  try {
+    if (count > 0 && typeof nav.setAppBadge === 'function') {
+      void nav.setAppBadge(count).catch(() => undefined);
+    } else if (typeof nav.clearAppBadge === 'function') {
+      void nav.clearAppBadge().catch(() => undefined);
+    }
+  } catch {
+    // Unsupported browser / permission context
+  }
 }
 
 export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: boolean }) {
@@ -64,19 +82,26 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
   useEffect(() => {
     if (!signedIn) {
       setUnreadCount(0);
+      syncAppIconBadge(0);
       return;
     }
     const controller = new AbortController();
     fetch('/api/notifications/daily-digest', { cache: 'no-store', credentials: 'same-origin', signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (typeof data?.metrics?.unreadCount === 'number') setUnreadCount(data.metrics.unreadCount);
+        if (typeof data?.metrics?.unreadCount === 'number') {
+          setUnreadCount(data.metrics.unreadCount);
+          syncAppIconBadge(data.metrics.unreadCount);
+        }
       })
       .catch(() => undefined);
 
     const onUpdate = (event: Event) => {
       const detail = (event as CustomEvent<{ unreadCount?: number }>).detail;
-      if (typeof detail?.unreadCount === 'number') setUnreadCount(detail.unreadCount);
+      if (typeof detail?.unreadCount === 'number') {
+        setUnreadCount(detail.unreadCount);
+        syncAppIconBadge(detail.unreadCount);
+      }
     };
     window.addEventListener('nexora:notifications-updated', onUpdate);
     return () => {
@@ -85,8 +110,6 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
     };
   }, [signedIn]);
 
-  // Close the mobile menu as soon as navigation changes the pathname, computed during
-  // render (no effect) so it can never lag a frame behind the route change.
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
     if (menuOpen) setMenuOpen(false);
@@ -105,7 +128,7 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
 
         <nav id="primary-navigation" className={`nav-links nav-links-premium${menuOpen ? ' open' : ''}`} aria-label="Main navigation">
           {navigation.map(item => {
-            const isPublicDocRoute = !signedIn || ['/features', '/how-it-works', '/topics', '/faq', '/about', '/changelog', '/support'].includes(item.href);
+            const isPublicDocRoute = !signedIn || ['/arena', '/features', '/how-it-works', '/topics', '/faq', '/about', '/changelog', '/support'].includes(item.href);
             if (isPublicDocRoute) {
               return (
                 <a key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? 'page' : undefined} onClick={closeMenu}>
@@ -121,6 +144,12 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
               </Link>
             );
           })}
+          {signedIn && (
+            <Link href="/arena" aria-current={isActive(pathname, '/arena') ? 'page' : undefined} onClick={closeMenu}>
+              <NexoraIcon name="trophy" size={17} />
+              <span>Arena</span>
+            </Link>
+          )}
           {signedIn && <Link className="nav-secondary-link" href="/settings" onClick={closeMenu}><NexoraIcon name="settings" size={16}/><span>Settings</span></Link>}
           {signedIn && <form action={signOut} className="nav-logout-form"><AuthPendingButton className="nav-logout" pendingLabel="Signing out…"><NexoraIcon name="logout" size={16}/> Log out</AuthPendingButton></form>}
         </nav>

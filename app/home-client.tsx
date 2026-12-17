@@ -14,6 +14,50 @@ const sampleOptions = [
 
 const arenaModes = [
   {
+    id: 'party-room',
+    title: 'Ludo Royal',
+    badge: 'Live now',
+    statusTone: 'live',
+    art: '/art/party-room.webp',
+    alt: 'Ludo Royal live multiplayer board game artwork',
+    description: 'Full 15×15 classic board with server-verified dice, private invite codes, Quick Join matchmaking, and 3 Smart AI bots.',
+    href: '/arena/ludo',
+    cta: 'Play Ludo Royal',
+  },
+  {
+    id: 'league-crown',
+    title: 'Pro Chess Arena',
+    badge: 'Live now',
+    statusTone: 'live',
+    art: '/art/league-crown.webp',
+    alt: 'Pro Chess Arena crown artwork',
+    description: 'Powered by chess.js & react-chessboard. Live 1v1 matches, private rooms, move history, and a tactical Smart AI.',
+    href: '/arena/chess',
+    cta: 'Play Pro Chess',
+  },
+  {
+    id: 'duel-signal',
+    title: 'Connect 4 Duel',
+    badge: 'Live now',
+    statusTone: 'live',
+    art: '/art/duel-signal.webp',
+    alt: 'Connect 4 Duel geometric clash artwork',
+    description: 'Drop glowing gold & amethyst discs in real time. Race to 4-in-a-row against friends or Quick Join players.',
+    href: '/arena/connect-4',
+    cta: 'Play Connect 4',
+  },
+  {
+    id: 'daily-pulse',
+    title: 'Daily Word Race',
+    badge: 'Live now',
+    statusTone: 'live',
+    art: '/art/daily-pulse.webp',
+    alt: 'Daily Word Race signal waveform artwork',
+    description: 'One secret 5-letter word every day for everyone. Solve in 6 tries and share your golden grid with friends.',
+    href: '/arena/word-race',
+    cta: 'Play Word Race',
+  },
+  {
     id: 'creator-studio',
     title: 'Creator Studio',
     badge: 'Live now',
@@ -35,50 +79,6 @@ const arenaModes = [
     href: '/topics',
     cta: 'Browse topics',
   },
-  {
-    id: 'daily-pulse',
-    title: 'Daily Pulse',
-    badge: 'Design preview',
-    statusTone: 'preview',
-    art: '/art/daily-pulse.webp',
-    alt: 'Daily Pulse signal waveform artwork',
-    description: 'A focused daily challenge rhythm designed around account-anchored resets and clean, spoiler-free reveals.',
-    href: '/topics/community-challenges',
-    cta: 'Read guide',
-  },
-  {
-    id: 'duel-signal',
-    title: 'Friend Duels',
-    badge: 'Design preview',
-    statusTone: 'preview',
-    art: '/art/duel-signal.webp',
-    alt: 'Friend Duels geometric clash artwork',
-    description: 'Head-to-head challenges built for accepted friends and private groups without noisy public leaderboards.',
-    href: '/topics/friend-quiz',
-    cta: 'Read guide',
-  },
-  {
-    id: 'league-crown',
-    title: 'Arena Leagues',
-    badge: 'Design preview',
-    statusTone: 'preview',
-    art: '/art/league-crown.webp',
-    alt: 'Arena Leagues crown artwork',
-    description: 'Structured seasonal standings for recurring quiz circles with transparent, creator-verified scoring.',
-    href: '/topics/quiz-results-and-leaderboards',
-    cta: 'Read guide',
-  },
-  {
-    id: 'party-room',
-    title: 'Party Rooms',
-    badge: 'Design preview',
-    statusTone: 'preview',
-    art: '/art/party-room.webp',
-    alt: 'Party Rooms portal artwork',
-    description: 'Synchronized live rooms where everyone answers together and celebrates the final reveal in real time.',
-    href: '/topics/quiz-campaigns',
-    cta: 'Read guide',
-  },
 ] as const;
 
 export default function HomePage() {
@@ -94,8 +94,8 @@ export default function HomePage() {
           <h1 className="display">{t('welcome')}</h1>
           <p className="hero-copy">{t('tagline')}</p>
           <div className="hero-actions">
-            <Link href="/login" className="btn btn-primary">{t('startFree')} <span aria-hidden="true">↗</span></Link>
-            <Link href="/#how" className="btn btn-secondary">{t('seeHow')}</Link>
+            <Link href="/arena" className="btn btn-primary">Play Live Arena <span aria-hidden="true">↗</span></Link>
+            <Link href="/login" className="btn btn-secondary">{t('startFree')}</Link>
           </div>
           <p className="hero-note">{t('noCard')}</p>
         </div>
@@ -152,6 +152,28 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="section" id="arena-modes" aria-labelledby="arena-modes-title">
+        <div className="section-head">
+          <div><span className="eyebrow">NEXORA ARENA · LIVE NOW</span><h2 id="arena-modes-title" className="display">Jump into live games.</h2></div>
+          <p>Play Ludo Royal, Pro Chess, Connect 4 and Daily Word Race right in your browser — or create quiz campaigns for your circle.</p>
+        </div>
+        <div className="arena-modes-grid">
+          {arenaModes.map(mode => (
+            <article className="arena-mode-card" key={mode.id}>
+              <div className="arena-mode-media">
+                <Image src={mode.art} alt={mode.alt} width={480} height={360} className="arena-mode-image" />
+                <span className={`arena-mode-badge${mode.statusTone === 'live' ? ' is-live' : ''}`}>{mode.badge}</span>
+              </div>
+              <div className="arena-mode-body">
+                <h3>{mode.title}</h3>
+                <p>{mode.description}</p>
+                <Link href={mode.href} className="text-action">{mode.cta} <NexoraIcon name="arrow-up-right" size={15} /></Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="section" id="explore">
         <div className="section-head">
           <div><span className="eyebrow">BUILT FOR CONNECTION</span><h2 className="display">{t('builtFor')}</h2></div>
@@ -197,28 +219,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="section" id="arena-modes" aria-labelledby="arena-modes-title">
-        <div className="section-head">
-          <div><span className="eyebrow">{t('arenaEyebrow')}</span><h2 id="arena-modes-title" className="display">{t('arenaTitle')}</h2></div>
-          <p>{t('arenaText')}</p>
-        </div>
-        <div className="arena-modes-grid">
-          {arenaModes.map(mode => (
-            <article className="arena-mode-card" key={mode.id}>
-              <div className="arena-mode-media">
-                <Image src={mode.art} alt={mode.alt} width={480} height={360} className="arena-mode-image" />
-                <span className={`arena-mode-badge${mode.statusTone === 'live' ? ' is-live' : ''}`}>{mode.badge}</span>
-              </div>
-              <div className="arena-mode-body">
-                <h3>{mode.title}</h3>
-                <p>{mode.description}</p>
-                <Link href={mode.href} className="text-action">{mode.cta} <NexoraIcon name="arrow-up-right" size={15} /></Link>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
       <section className="section home-topics" aria-labelledby="home-topics-title">
         <div className="section-head">
           <div><span className="eyebrow">EXPLORE IDEAS</span><h2 id="home-topics-title" className="display">Find your next question.</h2></div>
@@ -238,7 +238,7 @@ export default function HomePage() {
       <section className="section" id="get-started">
         <div className="cta-panel">
           <div><span className="eyebrow">YOUR NEXT CHAPTER</span><h2 className="display">{t('begin')}</h2><p>{t('beginText')}</p></div>
-          <Link href="/login" className="btn btn-primary">{t('getStarted')} <span aria-hidden="true">↗</span></Link>
+          <Link href="/arena" className="btn btn-primary">Open Live Arena <span aria-hidden="true">↗</span></Link>
         </div>
       </section>
     </main>

@@ -12,6 +12,7 @@ import { WebVitalsReporter } from '@/components/web-vitals-reporter';
 import { NetworkStatusBanner } from '@/components/network-status-banner';
 import { BackToTopButton } from '@/components/back-to-top';
 import { DailyPulseNotifier } from '@/components/daily-pulse-notifier';
+import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
 import { getSupabaseUserSafely } from '@/lib/supabase/server';
 
@@ -129,6 +130,7 @@ const structuredData = {
       },
       featureList: [
         'Create quiz campaigns and question sets',
+        'Play live multiplayer Ludo Royal, Pro Chess, Connect 4 and Daily Word Race',
         'Choose public, friends-only or code-only campaign access',
         'Connect through mutual friendships and one-way follows',
         'Choose campaign result-release and leaderboard visibility settings',
@@ -160,6 +162,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <div id="main-content">{children}</div>
             <SiteFooter initialSignedIn={Boolean(user)} />
             <BackToTopButton />
+            <PwaInstallPrompt />
             <DailyPulseNotifier signedIn={Boolean(user)} />
           </div>
         </LanguageProvider>
