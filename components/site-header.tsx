@@ -79,12 +79,23 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
         </Link>
 
         <nav id="primary-navigation" className={`nav-links nav-links-premium${menuOpen ? ' open' : ''}`} aria-label="Main navigation">
-          {navigation.map(item => (
-            <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? 'page' : undefined} onClick={closeMenu}>
-              {signedIn && <NexoraIcon name={item.icon} size={17} />}
-              <span>{signedIn ? item.label : item.i18nKey ? t(item.i18nKey) : item.label}</span>
-            </Link>
-          ))}
+          {navigation.map(item => {
+            const isPublicDocRoute = !signedIn || ['/features', '/how-it-works', '/topics', '/faq', '/about', '/changelog', '/support'].includes(item.href);
+            if (isPublicDocRoute) {
+              return (
+                <a key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? 'page' : undefined} onClick={closeMenu}>
+                  {signedIn && <NexoraIcon name={item.icon} size={17} />}
+                  <span>{signedIn ? item.label : item.i18nKey ? t(item.i18nKey) : item.label}</span>
+                </a>
+              );
+            }
+            return (
+              <Link key={item.href} href={item.href} aria-current={isActive(pathname, item.href) ? 'page' : undefined} onClick={closeMenu}>
+                {signedIn && <NexoraIcon name={item.icon} size={17} />}
+                <span>{signedIn ? item.label : item.i18nKey ? t(item.i18nKey) : item.label}</span>
+              </Link>
+            );
+          })}
           {signedIn && <Link className="nav-secondary-link" href="/settings" onClick={closeMenu}><NexoraIcon name="settings" size={16}/><span>Settings</span></Link>}
           {signedIn && <form action={signOut} className="nav-logout-form"><AuthPendingButton className="nav-logout" pendingLabel="Signing out…"><NexoraIcon name="logout" size={16}/> Log out</AuthPendingButton></form>}
         </nav>

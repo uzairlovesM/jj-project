@@ -12,8 +12,9 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
         {error?.digest ? <p className="subtle">Reference ID: <code>{error.digest}</code></p> : null}
         <div className="form-actions">
           <button className="btn btn-primary" type="button" onClick={reset}>Try again</button>
-          <Link href="/dashboard" className="btn btn-secondary">Go to dashboard</Link>
-          <Link href="/support" className="btn btn-ghost">Contact support</Link>
+          <button className="btn btn-secondary" type="button" onClick={() => window.location.reload()}>Reload page</button>
+          <a href="/dashboard" className="btn btn-ghost">Go to dashboard</a>
+          <a href="/support" className="btn btn-ghost">Contact support</a>
         </div>
       </section>
     </main>

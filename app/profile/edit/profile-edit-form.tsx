@@ -26,15 +26,47 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function uploadCoverWithProgress(
+function normalizeCoverMimeType(file: File): string {
+  const raw = (file.type || '').toLowerCase().trim();
+  if (raw === 'image/jpg') return 'image/jpeg';
+  if (raw === 'image/jpeg' || raw === 'image/png' || raw === 'image/webp') return raw;
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  if (name.endsWith('.png')) return 'image/png';
+  if (name.endsWith('.webp')) return 'image/webp';
+  return raw;
+}
+
+async function materializeImageBlob(file: File, mimeType: string): Promise<{ blob: Blob; filename: string }> {
+  const bytes = await file.arrayBuffer();
+  const safeName = (file.name || 'cover.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+  return {
+    blob: new Blob([bytes], { type: mimeType }),
+    filename: safeName,
+  };
+}
+
+async function uploadCoverWithProgress(
   file: File,
   onProgress: (percent: number, stage: 'uploading-cover' | 'processing-cover') => void,
 ): Promise<{ ok: boolean; status: number; payload: { error?: string; coverFileId?: string } }> {
+  const mimeType = normalizeCoverMimeType(file);
+  let uploadBlob: Blob;
+  let uploadName: string;
+  try {
+    const materialized = await materializeImageBlob(file, mimeType);
+    uploadBlob = materialized.blob;
+    uploadName = materialized.filename;
+  } catch (readError) {
+    throw new Error(
+      `Could not read the selected image from your device (${readError instanceof Error ? readError.message : 'file access error'}). Please pick the photo again.`,
+    );
+  }
+
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/profile/cover', true);
     xhr.timeout = 60000;
-    xhr.withCredentials = true;
 
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return;
@@ -52,7 +84,7 @@ function uploadCoverWithProgress(
       try {
         payload = JSON.parse(xhr.responseText || '{}');
       } catch {
-        payload = {};
+        payload = xhr.status >= 400 ? { error: `Server returned HTTP ${xhr.status}.` } : {};
       }
       resolve({
         ok: xhr.status >= 200 && xhr.status < 300,
@@ -61,21 +93,29 @@ function uploadCoverWithProgress(
       });
     };
 
-    xhr.ontimeout = () => reject(new Error('Upload timed out. Try a smaller image or stronger connection.'));
+    xhr.ontimeout = () => reject(new Error('Upload timed out (60s). Try a smaller image or stronger connection.'));
     xhr.onerror = () => {
       const fallback = new FormData();
-      fallback.set('file', file);
+      fallback.set('file', uploadBlob, uploadName);
       fetch('/api/profile/cover', { method: 'POST', body: fallback, credentials: 'same-origin' })
         .then(async (res) => {
-          const payload = await res.json().catch(() => ({}));
+          const payload = await res.json().catch(() => ({
+            error: !res.ok ? `Server returned HTTP ${res.status}.` : undefined,
+          }));
           resolve({ ok: res.ok, status: res.status, payload });
         })
-        .catch(() => reject(new Error('Network error while uploading cover image. Check your connection and try again.')));
+        .catch((fetchErr) =>
+          reject(
+            new Error(
+              `Network error while uploading cover image (${fetchErr instanceof Error ? fetchErr.message : 'connection failed'}). Check your connection and try again.`,
+            ),
+          ),
+        );
     };
     xhr.onabort = () => reject(new Error('Upload was cancelled.'));
 
     const formData = new FormData();
-    formData.set('file', file);
+    formData.set('file', uploadBlob, uploadName);
     xhr.send(formData);
   });
 }
@@ -125,7 +165,7 @@ export function ProfileEditForm({ initial }: { initial: ProfileEditDefaults }) {
       setError('Review the highlighted details before saving.');
       return;
     }
-    if (coverFile && (coverFile.size > 8 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(coverFile.type))) {
+    if (coverFile && (coverFile.size > 8 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(normalizeCoverMimeType(coverFile)))) {
       setError('Choose a JPG, PNG or WebP cover image up to 8 MB.');
       return;
     }
