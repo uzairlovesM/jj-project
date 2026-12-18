@@ -5,7 +5,8 @@ function buildContentSecurityPolicy(nonce: string) {
   const isDevelopment = process.env.NODE_ENV !== 'production';
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' 'nonce-${nonce}' https:${isDevelopment ? " 'unsafe-eval'" : ''}`,
+    // Omit nonce from script-src so browsers honor 'unsafe-inline' for exact verbatim Monetag <script> snippets in <head>
+    `script-src 'self' 'unsafe-inline' https:${isDevelopment ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob: https:",

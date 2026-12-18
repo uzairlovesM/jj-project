@@ -160,8 +160,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" dir="ltr" className={`${lato.variable} ${notoNaskhArabic.variable}`}>
       <head>
         {/* Exact verbatim Monetag snippets in <head> for automated Installation Check verification */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MONETAG_VIGNETTE_SNIPPET }} />
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: MONETAG_IPP_SNIPPET }} />
+        <script dangerouslySetInnerHTML={{ __html: MONETAG_VIGNETTE_SNIPPET }} />
+        <script dangerouslySetInnerHTML={{ __html: MONETAG_IPP_SNIPPET }} />
       </head>
       <body>
         <AppwriteAnalytics />
