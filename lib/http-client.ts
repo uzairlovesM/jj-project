@@ -1,12 +1,12 @@
-/**
- * Lightweight, fast HTTP client helper with keepalive, configurable timeout,
- * and automatic single retry for transient network failures.
- */
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
 export async function fetchJsonFast<T = Record<string, unknown>>(
   url: string,
   options: RequestInit & { timeoutMs?: number; retries?: number } = {},
 ): Promise<{ ok: boolean; status: number; data: T }> {
-  const { timeoutMs = 15000, retries = 1, ...init } = options;
+  const method = (options.method ?? 'GET').toUpperCase();
+  const defaultRetries = IDEMPOTENT_METHODS.has(method) ? 1 : 0;
+  const { timeoutMs = 15000, retries = defaultRetries, ...init } = options;
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {

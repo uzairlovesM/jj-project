@@ -1,4 +1,7 @@
 import { createPrivateKey, sign } from 'node:crypto';
+import { isAllowedPushEndpoint } from '@/lib/api-utils';
+
+const jwtCache = new Map<string, { header: string; expiresAt: number }>();
 
 function base64UrlEncode(input: Buffer | string): string {
   return Buffer.from(input)
@@ -21,13 +24,22 @@ function createVapidAuthorizationHeader(
   privateKeyBase64Url: string,
 ): { authorization: string; cryptoKey: string } {
   const origin = new URL(endpoint).origin;
+  const cacheKey = `${origin}:${publicKeyBase64Url}`;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const cached = jwtCache.get(cacheKey);
+  if (cached && cached.expiresAt - 600 > nowSec) {
+    return {
+      authorization: cached.header,
+      cryptoKey: `p256ecdsa=${publicKeyBase64Url}`,
+    };
+  }
+
   const header = base64UrlEncode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
-  const exp = Math.floor(Date.now() / 1000) + 12 * 60 * 60;
+  const exp = nowSec + 12 * 60 * 60;
   const payload = base64UrlEncode(JSON.stringify({ aud: origin, exp, sub: subject }));
   const unsignedToken = `${header}.${payload}`;
 
   const pubRaw = base64UrlDecode(publicKeyBase64Url);
-  // Uncompressed P-256 public key is 65 bytes: 0x04 || x (32) || y (32)
   if (pubRaw.length !== 65 || pubRaw[0] !== 0x04) {
     throw new Error('Invalid VAPID public key format.');
   }
@@ -40,15 +52,16 @@ function createVapidAuthorizationHeader(
     format: 'jwk',
   });
 
-  // Web Push VAPID JWT requires IEEE P1363 raw 64-byte (r || s) signature
   const signature = sign('sha256', Buffer.from(unsignedToken), {
     key: privateKey,
     dsaEncoding: 'ieee-p1363',
   });
 
   const jwt = `${unsignedToken}.${base64UrlEncode(signature)}`;
+  const authorization = `vapid t=${jwt}, k=${publicKeyBase64Url}`;
+  jwtCache.set(cacheKey, { header: authorization, expiresAt: exp });
   return {
-    authorization: `vapid t=${jwt}, k=${publicKeyBase64Url}`,
+    authorization,
     cryptoKey: `p256ecdsa=${publicKeyBase64Url}`,
   };
 }
@@ -61,13 +74,17 @@ export type PushSendResult = {
 };
 
 /**
- * Zero-dependency RFC 8292 VAPID tickle push sender.
- * Wakes up public/sw.js even when Chrome is closed so it fetches fresh live content.
+ * Zero-dependency RFC 8292 VAPID tickle push sender with SSRF host allowlist,
+ * redirect refusal, timeout, and origin-level JWT caching.
  */
 export async function sendWebPushTickle(endpoint: string): Promise<PushSendResult> {
+  if (!isAllowedPushEndpoint(endpoint)) {
+    return { ok: false, status: 400, gone: true, error: 'Disallowed push endpoint host.' };
+  }
+
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
   const privateKey = process.env.VAPID_PRIVATE_KEY || '';
-  const subject = process.env.VAPID_SUBJECT || 'mailto:Waheed786dar@gmail.com';
+  const subject = process.env.VAPID_SUBJECT || 'mailto:support@nexora.invalid';
 
   if (!publicKey || !privateKey) {
     return { ok: false, status: 503, gone: false, error: 'VAPID keys are not configured.' };
@@ -83,6 +100,8 @@ export async function sendWebPushTickle(endpoint: string): Promise<PushSendResul
         Urgency: 'normal',
         'Content-Length': '0',
       },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
       cache: 'no-store',
     });
 
