@@ -1,3 +1,60 @@
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
-import {NextResponse} from 'next/server';import {createSupabaseServerClient} from '@/lib/supabase/server';
-export async function GET(request:Request,context:{params:Promise<{fileId:string}>}){try{const {fileId}=await context.params;const campaignId=new URL(request.url).searchParams.get('campaign');if(!campaignId)return NextResponse.json({error:'Campaign reference required.'},{status:400});const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:'Authentication required.'},{status:401});const {data:campaign}=await supabase.from('nexora_campaigns').select('cover_file_id').eq('id',campaignId).eq('cover_file_id',fileId).maybeSingle();if(!campaign)return NextResponse.json({error:'Cover not found.'},{status:404});const endpoint=(process.env.APPWRITE_ENDPOINT||'https://sgp.cloud.appwrite.io/v1').replace(/\/$/,'');const project=process.env.APPWRITE_PROJECT_ID;const key=process.env.APPWRITE_API_KEY;const bucket=process.env.APPWRITE_MEDIA_BUCKET_ID;if(!project||!key||!bucket)return NextResponse.json({error:'Appwrite Storage is not configured.'},{status:503});const upstream=await fetch(`${endpoint}/storage/buckets/${encodeURIComponent(bucket)}/files/${encodeURIComponent(fileId)}/view`,{headers:{'X-Appwrite-Project':project,'X-Appwrite-Key':key},cache:'no-store'});if(!upstream.ok)return NextResponse.json({error:'Cover could not be loaded.'},{status:upstream.status});return new NextResponse(upstream.body,{headers:{'Content-Type':upstream.headers.get('content-type')||'image/jpeg','Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'}});}catch(error){return NextResponse.json({error:error instanceof Error?toPublicErrorMessage(error, 'The request could not be completed. Please try again.'):'Cover could not be loaded.'},{status:500});}}
+import { NextResponse } from 'next/server';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isValidFileId, isValidUuid, PRIVATE_NO_STORE_HEADERS } from '@/lib/api-utils';
+
+const IMAGE_TYPES = new Set([
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp', 'image/tiff',
+]);
+
+export async function GET(request: Request, context: { params: Promise<{ fileId: string }> }) {
+  try {
+    const { fileId } = await context.params;
+    const campaignId = new URL(request.url).searchParams.get('campaign');
+    if (!isValidFileId(fileId) || !isValidUuid(campaignId)) {
+      return NextResponse.json({ error: 'Valid campaign cover reference required.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
+    }
+    const supabase = await createSupabaseServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE_HEADERS });
+
+    const { data: campaign } = await supabase
+      .from('nexora_campaigns')
+      .select('cover_file_id')
+      .eq('id', campaignId)
+      .eq('cover_file_id', fileId)
+      .maybeSingle();
+    if (!campaign) return NextResponse.json({ error: 'Cover not found.' }, { status: 404, headers: PRIVATE_NO_STORE_HEADERS });
+
+    const endpoint = (process.env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1').replace(/\/$/, '');
+    const project = process.env.APPWRITE_PROJECT_ID;
+    const key = process.env.APPWRITE_API_KEY;
+    const bucket = process.env.APPWRITE_MEDIA_BUCKET_ID;
+    if (!project || !key || !bucket) return NextResponse.json({ error: 'Appwrite Storage is not configured.' }, { status: 503, headers: PRIVATE_NO_STORE_HEADERS });
+
+    const upstream = await fetch(
+      `${endpoint}/storage/buckets/${encodeURIComponent(bucket)}/files/${encodeURIComponent(fileId)}/view`,
+      { headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key }, cache: 'no-store' },
+    );
+    if (!upstream.ok || !upstream.body) return NextResponse.json({ error: 'Cover could not be loaded.' }, { status: upstream.status || 502, headers: PRIVATE_NO_STORE_HEADERS });
+
+    const contentType = upstream.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+    if (!IMAGE_TYPES.has(contentType)) {
+      return NextResponse.json({ error: 'Cover is not a supported image type.' }, { status: 415, headers: PRIVATE_NO_STORE_HEADERS });
+    }
+
+    return new NextResponse(upstream.body, {
+      headers: {
+        'Content-Type': contentType,
+        'Cache-Control': 'private, max-age=300',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? toPublicErrorMessage(error, 'The request could not be completed. Please try again.') : 'Cover could not be loaded.' },
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS },
+    );
+  }
+}

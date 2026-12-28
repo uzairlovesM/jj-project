@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { SUPPORT_EMAIL } from '@/lib/site';
 
 export function SiteFooter({ initialSignedIn = false }: { initialSignedIn?: boolean }) {
   return (
@@ -34,7 +35,7 @@ export function SiteFooter({ initialSignedIn = false }: { initialSignedIn?: bool
           >
             Monetize with Monetag
           </a>
-          <a href="mailto:Waheed786dar@gmail.com">Contact</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Contact</a>
         </nav>
       </div>
       <div className="footer-meta"><span>© {new Date().getFullYear()} Nexora</span><span>Built for curious minds.</span></div>

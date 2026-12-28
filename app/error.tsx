@@ -13,8 +13,8 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
         <div className="form-actions">
           <button className="btn btn-primary" type="button" onClick={reset}>Try again</button>
           <button className="btn btn-secondary" type="button" onClick={() => window.location.reload()}>Reload page</button>
-          <a href="/dashboard" className="btn btn-ghost">Go to dashboard</a>
-          <a href="/support" className="btn btn-ghost">Contact support</a>
+          <Link href="/dashboard" className="btn btn-ghost">Go to dashboard</Link>
+          <Link href="/support" className="btn btn-ghost">Contact support</Link>
         </div>
       </section>
     </main>
