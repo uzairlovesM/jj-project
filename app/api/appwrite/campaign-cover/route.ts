@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { checkRateLimit, hasValidImageSignature } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,10 +58,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Campaign covers must be between 1 byte and 12 MB.' }, { status: 413, headers: RESPONSE_HEADERS });
     }
     const mimeType = normalizeMimeType(file);
+    const rate = checkRateLimit(`campaign-cover:${user.id}`, 15, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Too many uploads. Please wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
+    }
     if (!ALLOWED_TYPES.has(mimeType)) {
       return NextResponse.json({ error: `Unsupported image format (${mimeType || 'unknown'}). Try JPG, PNG, WebP, GIF, AVIF, BMP, HEIC, or TIFF.` }, { status: 415, headers: RESPONSE_HEADERS });
     }
 
+    const signature = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (!hasValidImageSignature(signature, mimeType)) {
+      return NextResponse.json({ error: 'The selected file does not match its image type.' }, { status: 415, headers: RESPONSE_HEADERS });
+    }
     const endpoint = (process.env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1').replace(/\/$/, '');
     const project = process.env.APPWRITE_PROJECT_ID;
     const key = process.env.APPWRITE_API_KEY;

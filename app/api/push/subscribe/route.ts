@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { checkRateLimit, isAllowedPushEndpoint, parseJsonObject } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,8 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([request.json().catch(() => ({})), supabase.auth.getUser()]);
+    const [parsedBody, userResult] = await Promise.all([parseJsonObject(request), supabase.auth.getUser()]);
+    const body = parsedBody ?? {};
     const user = userResult.data?.user;
     if (!user) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
@@ -55,7 +57,11 @@ export async function POST(request: Request) {
     const p256dh = typeof body.keys?.p256dh === 'string' ? body.keys.p256dh.trim() : '';
     const auth = typeof body.keys?.auth === 'string' ? body.keys.auth.trim() : '';
 
-    if (!endpoint || !endpoint.startsWith('https://') || !p256dh || !auth) {
+    const rate = checkRateLimit(`push-sub:${user.id}`, 15, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Too many requests.' }, { status: 429, headers: RESPONSE_HEADERS });
+    }
+    if (!isAllowedPushEndpoint(endpoint) || p256dh.length < 16 || p256dh.length > 256 || auth.length < 8 || auth.length > 128) {
       return NextResponse.json(
         { error: 'A valid HTTPS Web Push subscription is required.' },
         { status: 400, headers: RESPONSE_HEADERS },
@@ -94,7 +100,8 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([request.json().catch(() => ({})), supabase.auth.getUser()]);
+    const [parsedBody, userResult] = await Promise.all([parseJsonObject(request), supabase.auth.getUser()]);
+    const body = parsedBody ?? {};
     const user = userResult.data?.user;
     if (!user) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });

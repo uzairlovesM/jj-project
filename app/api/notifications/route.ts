@@ -1,6 +1,7 @@
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isValidUuid } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -76,6 +77,9 @@ export async function PATCH(request: Request) {
     }
 
     const id = typeof body.id === 'string' ? body.id : '';
+    if (id !== 'all' && !isValidUuid(id)) {
+      return NextResponse.json({ error: 'Invalid notification ID.' }, { status: 400, headers: RESPONSE_HEADERS });
+    }
     const nowIso = new Date().toISOString();
 
     const query =
@@ -117,8 +121,8 @@ export async function DELETE(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id') || '';
-    if (!id) {
-      return NextResponse.json({ error: 'Notification ID is required.' }, { status: 400, headers: RESPONSE_HEADERS });
+    if (!isValidUuid(id)) {
+      return NextResponse.json({ error: 'Valid notification ID is required.' }, { status: 400, headers: RESPONSE_HEADERS });
     }
 
     const { error } = await supabase.from('nexora_notifications').delete().eq('id', id).eq('recipient_id', user.id);

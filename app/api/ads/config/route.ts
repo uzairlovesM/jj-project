@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { checkRateLimit, parseJsonObject, PRIVATE_NO_STORE_HEADERS } from '@/lib/api-utils';
+import { checkRateLimit, isAllowedAdScriptUrl, parseJsonObject, PRIVATE_NO_STORE_HEADERS, timingSafeEqualStrings } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,10 +33,10 @@ function getAdminClient() {
 }
 
 function isAuthorizedAdmin(request: Request) {
-  const secret = process.env.CRON_SECRET;
+  const secret = process.env.ADS_ADMIN_SECRET || process.env.CRON_SECRET;
   if (!secret) return false;
   const authHeader = request.headers.get('authorization') || '';
-  return authHeader === `Bearer ${secret}`;
+  return timingSafeEqualStrings(authHeader, `Bearer ${secret}`);
 }
 
 export async function GET(request: Request) {
@@ -135,7 +135,7 @@ export async function PATCH(request: Request) {
             typeof z === 'object' &&
             typeof (z as AdZone).id === 'string' &&
             typeof (z as AdZone).src === 'string' &&
-            (z as AdZone).src.startsWith('https://'),
+            isAllowedAdScriptUrl((z as AdZone).src),
         )
         .slice(0, 10);
     }
@@ -163,7 +163,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
     }
 
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anon';
+    const rawIp = request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anon';
+    const ip = rawIp.slice(0, 64).replace(/[^a-fA-F0-9:.]/g, '') || 'anon';
     const rate = checkRateLimit(`ads-telemetry:${ip}`, 20, 60_000);
     if (!rate.allowed) {
       return NextResponse.json(

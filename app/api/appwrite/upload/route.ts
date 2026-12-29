@@ -1,6 +1,7 @@
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { checkRateLimit, hasValidImageSignature, isValidUuid } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,17 +50,27 @@ export async function POST(request: Request) {
 
     const file = form.get('file');
     const conversationId = form.get('conversationId');
-    if (!(file instanceof File) || typeof conversationId !== 'string') {
+    if (!(file instanceof File) || !isValidUuid(conversationId)) {
       return NextResponse.json({ error: 'A file and conversation are required.' }, { status: 400, headers: RESPONSE_HEADERS });
     }
     if (file.size < 1 || file.size > MAX_FILE_BYTES) {
       return NextResponse.json({ error: 'Files must be between 1 byte and 20 MB.' }, { status: 413, headers: RESPONSE_HEADERS });
     }
     const mimeType = normalizeMimeType(file);
+    const rate = checkRateLimit(`upload:${user.id}`, 20, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Too many uploads. Please wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
+    }
     if (!ALLOWED_TYPES.has(mimeType)) {
       return NextResponse.json({ error: 'This file type is not supported.' }, { status: 415, headers: RESPONSE_HEADERS });
     }
 
+    if (mimeType.startsWith('image/')) {
+      const signature = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (!hasValidImageSignature(signature, mimeType)) {
+        return NextResponse.json({ error: 'The selected image does not match its declared type.' }, { status: 415, headers: RESPONSE_HEADERS });
+      }
+    }
     const { data: membership } = await supabase
       .from('nexora_conversation_members')
       .select('conversation_id')
