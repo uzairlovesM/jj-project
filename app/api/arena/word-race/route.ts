@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/api-utils';
 import {
   buildWordShareGrid,
   evaluateWordGuess,
@@ -104,6 +105,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Sign in to submit a guess.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
 
+    const rate = checkRateLimit(`word-race:${user.id}`, 20, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Too many guesses. Wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
+    }
     const guess = typeof body.guess === 'string' ? body.guess.trim().toUpperCase() : '';
     if (!/^[A-Z]{5}$/.test(guess) || guess.length !== WORD_LENGTH) {
       return NextResponse.json({ error: 'Enter exactly 5 letters (A–Z).' }, { status: 400, headers: RESPONSE_HEADERS });

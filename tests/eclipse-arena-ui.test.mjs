@@ -66,7 +66,7 @@ test('new motion respects reduced motion and avoids transition-all', async () =>
 test('public feature grid uses original art with differentiated composition', async () => {
   const home = await read('app/home-client.tsx');
   const css = await read('app/globals.css');
-  for (const asset of ['campaign-forge.svg', 'friend-network.svg', 'result-reveal.webp']) {
+  for (const asset of ['campaign-forge.webp', 'friend-network.webp', 'result-reveal.webp']) {
     assert.ok(home.includes(asset), `homepage should use ${asset}`);
   }
   assert.match(css, /\.feature-forge\s*\{[^}]*grid-row:\s*span 2/s);
@@ -79,7 +79,7 @@ test('shared footer preserves public policy and support destinations', async () 
   for (const route of ['/topics', '/community', '/support', '/privacy', '/terms']) {
     assert.ok(footer.includes(`href="${route}"`), `footer missing ${route}`);
   }
-  assert.match(footer, /mailto:Waheed786dar@gmail\.com/);
+  assert.match(footer, /mailto:\$\{SUPPORT_EMAIL\}/);
 });
 
 test('new V7.3 expansion art is local, vector-based and wired across pages', async () => {
@@ -91,16 +91,16 @@ test('new V7.3 expansion art is local, vector-based and wired across pages', asy
     assert.match(svg.trimEnd(), /<\/svg>$/);
   }
   const home = await read('app/home-client.tsx');
-  for (const modeArt of ['creator-studio.svg', 'community-square.svg', 'daily-pulse.svg', 'duel-signal.svg', 'league-crown.svg', 'party-room.svg']) {
+  for (const modeArt of ['creator-studio.webp', 'community-square.webp', 'daily-pulse.webp', 'duel-signal.webp', 'league-crown.webp', 'party-room.webp']) {
     assert.ok(home.includes(modeArt), `homepage should wire ${modeArt}`);
   }
   const community = await read('app/community/community-client.tsx');
-  assert.ok(community.includes('community-square.svg'));
-  assert.ok(community.includes('empty-horizon.svg'));
+  assert.ok(community.includes('community-square.webp'));
+  assert.ok(community.includes('empty-horizon.webp'));
   const joinPage = await read('app/join/page.tsx');
-  assert.ok(joinPage.includes('join-portal.svg'));
+  assert.ok(joinPage.includes('join-portal.webp'));
   const bankPanel = await read('components/question-bank-panel.tsx');
-  assert.ok(bankPanel.includes('question-vault.svg'));
+  assert.ok(bankPanel.includes('question-vault.webp'));
 });
 
 test('community client supports search, category filtering and pacing controls', async () => {

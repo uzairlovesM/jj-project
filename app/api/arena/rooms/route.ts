@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/api-utils';
 import { createInitialC4State, generateRoomCode } from '@/lib/arena/connect4';
 import { createInitialChessState } from '@/lib/arena/chess';
 import { createInitialLudoState } from '@/lib/arena/ludo';
@@ -124,6 +125,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Sign in to create or join a match.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
 
+    const rate = checkRateLimit(`arena-rooms:${user.id}`, 12, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Too many room requests. Wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
+    }
     const mode = body.mode === 'quick_join' ? 'quick_join' : 'create';
     const visibility = body.visibility === 'public' || mode === 'quick_join' ? 'public' : 'private';
     const gameType = parseGameType(body.gameType);

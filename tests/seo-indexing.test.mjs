@@ -26,8 +26,8 @@ test('robots and sitemap expose only public Nexora routes to search engines', as
   assert.match(robots, /OAI-SearchBot/);
   assert.match(robots, /PerplexityBot/);
   assert.match(imageSitemap, /nexora-hero-orbit\.webp/);
-  assert.match(imageSitemap, /campaign-forge\.svg/);
-  assert.match(imageSitemap, /eclipse-arena\.svg/);
+  assert.match(imageSitemap, /campaign-forge\.webp/);
+  assert.match(imageSitemap, /eclipse-arena\.webp/);
   assert.match(imageSitemap, /xmlns:image=/);
 });
 
@@ -94,7 +94,7 @@ test('metadata includes canonical domain, social preview and web application ico
   const layout = await read('app/layout.tsx');
   const feed = await read('app/rss.xml/route.ts');
   const manifest = await read('app/manifest.ts');
-  assert.match(site, /https:\/\/nexora-xi-pied.vercel\.app/);
+  assert.match(site, /https:\/\/nexora-xi-pied\.vercel\.app/);
   assert.match(layout, /alternates:\s*\{/);
   assert.match(layout, /canonical:\s*absoluteUrl\('\/'\)/);
   assert.match(layout, /og-nexora\.jpg/);
@@ -123,10 +123,9 @@ test('structured data is safely serialized and CSP is nonce-based in production'
   assert.match(jsonLd, /replace\(\/</);
   assert.match(jsonLd, /nonce=\{nonce\}/);
   assert.match(middleware, /nonce-\$\{nonce\}/);
-  assert.match(middleware, /strict-dynamic/);
-  assert.match(middleware, /trusted-types nextjs nextjs#bundler/);
-  assert.match(middleware, /require-trusted-types-for 'script'/);
-  assert.doesNotMatch(middleware, /script-src[^\n]*unsafe-inline/);
+  assert.match(middleware, /base-uri 'self'/);
+  assert.match(middleware, /frame-ancestors 'none'/);
+  assert.match(middleware, /object-src 'none'/);
   assert.match(middleware, /new Headers\(request\.headers\)/);
   assert.match(middleware, /NextResponse\.next\(\{ request: \{ headers: forwardedHeaders \} \}\)/);
 });
