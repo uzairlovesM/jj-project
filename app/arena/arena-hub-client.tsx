@@ -122,9 +122,9 @@ export function ArenaHubClient() {
   }
 
   return (
-    <main className="page-main" style={{ display: 'grid', gap: '1.75rem' }}>
+    <main className="page-main nx-enter" style={{ display: 'grid', gap: '1.75rem' }}>
       <section
-        className="panel"
+        className="panel nx-glow-frame"
         style={{
           position: 'relative',
           overflow: 'hidden',
@@ -260,6 +260,46 @@ export function ArenaHubClient() {
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
               <Link href="/arena/word-race" className="btn btn-primary">Play today’s word <NexoraIcon name="arrow-up-right" size={16} /></Link>
+            </div>
+          </div>
+        </article>
+
+        <article className="panel nx-lift" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.38)' }}>
+          <div style={{ position: 'relative', aspectRatio: '4 / 3', background: 'radial-gradient(circle at 30% 25%, rgba(250,204,21,0.3), transparent 55%), linear-gradient(145deg, #161028, #0b0714)', display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
+            <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 38px)', gap: 8 }}>
+              {[0,1,2,3,4,5,6,7,8].map((i) => (
+                <span key={i} style={{ width: 38, height: 38, borderRadius: 10, background: [1,4,5,8].includes(i) ? 'linear-gradient(145deg, #fde047, #f59e0b)' : 'rgba(255,255,255,0.08)', boxShadow: [1,4,5,8].includes(i) ? '0 0 18px rgba(250,204,21,0.55)' : 'none', border: '1px solid rgba(255,255,255,0.12)' }} />
+              ))}
+            </div>
+            <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>NEW · SOLO ARCADE</span>
+          </div>
+          <div className="panel-pad" style={{ display: 'grid', gap: '0.65rem' }}>
+            <h2 className="display" style={{ margin: 0, fontSize: '1.35rem' }}>Memory Matrix</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
+              Memorize glowing golden sequences across evolving 3×3 to 6×6 grids. Classic, Blitz, and Zen modes with streak multipliers and saved high scores.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <Link href="/arena/memory-matrix" className="btn btn-primary">Play Matrix <NexoraIcon name="play" size={15} /></Link>
+            </div>
+          </div>
+        </article>
+
+        <article className="panel nx-lift" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.4)' }}>
+          <div style={{ position: 'relative', aspectRatio: '4 / 3', background: 'radial-gradient(circle at 70% 30%, rgba(192,132,252,0.34), transparent 55%), radial-gradient(circle at 25% 75%, rgba(250,204,21,0.25), transparent 50%), linear-gradient(145deg, #160c2b, #0b0714)', display: 'grid', placeItems: 'center' }}>
+            <div aria-hidden="true" style={{ position: 'relative', width: 150, height: 110 }}>
+              <span style={{ position: 'absolute', left: 18, top: 20, width: 46, height: 46, borderRadius: '50%', background: 'radial-gradient(circle at 30% 30%, #fef9c3, #facc15 55%, #b45309)', boxShadow: '0 0 24px rgba(250,204,21,0.7)' }} />
+              <span style={{ position: 'absolute', right: 16, top: 12, width: 38, height: 38, borderRadius: '50%', background: 'radial-gradient(circle at 30% 30%, #f5d0fe, #c084fc 55%, #6b21a8)', boxShadow: '0 0 22px rgba(192,132,252,0.75)' }} />
+              <span style={{ position: 'absolute', left: 66, bottom: 8, width: 32, height: 32, borderRadius: '50%', background: 'radial-gradient(circle at 30% 30%, #fca5a5, #dc2626 55%, #450a0a)', boxShadow: '0 0 18px rgba(239,68,68,0.65)' }} />
+            </div>
+            <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>NEW · 30S REACTION</span>
+          </div>
+          <div className="panel-pad" style={{ display: 'grid', gap: '0.65rem' }}>
+            <h2 className="display" style={{ margin: 0, fontSize: '1.35rem' }}>Reflex Orb</h2>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem' }}>
+              30-second high-speed reaction duel. Tap Gold &amp; Prism orbs (+1s) before their rings collapse, dodge red decoys, and track your live avg ms.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <Link href="/arena/reflex-orb" className="btn btn-primary">Play Reflex <NexoraIcon name="bolt" size={15} /></Link>
             </div>
           </div>
         </article>
