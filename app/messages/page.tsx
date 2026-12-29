@@ -2,53 +2,206 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { MessagesClient } from './messages-client';
 
-type ConversationRow = { conversation_id: string; conversations: { id: string; title: string | null; conversation_type: 'direct' | 'group'; updated_at: string } | null };
+type MembershipRow = {
+  conversation_id: string;
+  role: string;
+  last_read_at: string | null;
+  muted_until: string | null;
+  joined_at: string;
+};
 
-export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ conversation?: string }> }) {
+type ConversationMeta = {
+  id: string;
+  title: string | null;
+  conversation_type: 'direct' | 'group';
+  updated_at: string;
+};
+
+type LatestMessageRow = {
+  conversation_id: string;
+  body: string;
+  message_type: string;
+  sender_id: string;
+  created_at: string;
+  deleted_at: string | null;
+};
+
+export default async function MessagesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ conversation?: string }>;
+}) {
   const { conversation } = await searchParams;
   const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect('/login');
-  const { data: onboarding, error: onboardingError } = await supabase.from('nexora_profiles').select('onboarding_completed').eq('id', user.id).maybeSingle();
+
+  const { data: onboarding, error: onboardingError } = await supabase
+    .from('nexora_profiles')
+    .select('onboarding_completed')
+    .eq('id', user.id)
+    .maybeSingle();
   if (onboardingError) throw new Error('Messages could not be loaded.');
   if (!onboarding?.onboarding_completed) redirect('/onboarding');
 
+  // Plain scalar queries only — avoids fragile nested PostgREST embeds (PGRST200).
   const [membershipsResult, profileResult, requestsResult] = await Promise.all([
-    supabase.from('nexora_conversation_members').select('conversation_id,role,conversations:nexora_conversations(id,title,conversation_type,updated_at)').eq('profile_id', user.id).is('archived_at', null).order('joined_at', { ascending: false }),
-    supabase.from('nexora_profiles').select('show_online_status,show_read_receipts').eq('id', user.id).maybeSingle(),
-    supabase.from('nexora_message_requests').select('id,sender_id,initial_message,created_at').eq('recipient_id', user.id).eq('status', 'pending').order('created_at', { ascending: false }),
+    supabase
+      .from('nexora_conversation_members')
+      .select('conversation_id,role,last_read_at,muted_until,joined_at')
+      .eq('profile_id', user.id)
+      .is('archived_at', null)
+      .order('joined_at', { ascending: false }),
+    supabase
+      .from('nexora_profiles')
+      .select('show_online_status,show_read_receipts')
+      .eq('id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('nexora_message_requests')
+      .select('id,sender_id,initial_message,created_at')
+      .eq('recipient_id', user.id)
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false }),
   ]);
-  if (membershipsResult.error || profileResult.error || requestsResult.error) throw new Error('Messages could not be loaded.');
-  const memberships = (membershipsResult.data ?? []) as unknown as ConversationRow[];
-  const requests = requestsResult.data ?? [];
-  const conversationIds = memberships.map(row => row.conversation_id);
-  let otherMembers: { conversation_id: string; profile_id: string }[] = [];
-  if (conversationIds.length) {
-    const result = await supabase.from('nexora_conversation_members').select('conversation_id,profile_id').in('conversation_id', conversationIds).neq('profile_id', user.id);
-    if (result.error) throw new Error('Conversation members could not be loaded.');
-    otherMembers = result.data ?? [];
-  }
-  const otherProfileIds = [...new Set(otherMembers.map(row => row.profile_id))];
-  let otherProfiles: { id: string; display_name: string | null; username: string }[] = [];
-  if (otherProfileIds.length) {
-    const result = await supabase.from('nexora_profiles').select('id,display_name,username').in('id', otherProfileIds);
-    if (result.error) throw new Error('Conversation profiles could not be loaded.');
-    otherProfiles = result.data ?? [];
-  }
-  const conversations = memberships.map(row => {
-    const item = row.conversations;
-    const other = otherMembers.find(member => member.conversation_id === row.conversation_id);
-    const otherProfile = otherProfiles.find(profile => profile.id === other?.profile_id);
-    return item ? { id: item.id, title: item.title ?? '', conversation_type: item.conversation_type, updated_at: item.updated_at, otherName: item.conversation_type === 'group' ? item.title ?? 'Group conversation' : otherProfile?.display_name ?? 'Direct message' } : null;
-  }).filter((item): item is NonNullable<typeof item> => item !== null);
 
-  const senderIds = [...new Set(requests.map(row => row.sender_id))];
-  let senders: { id: string; display_name: string | null }[] = [];
-  if (senderIds.length) {
-    const result = await supabase.from('nexora_profiles').select('id,display_name').in('id', senderIds);
-    if (result.error) throw new Error('Message request senders could not be loaded.');
-    senders = result.data ?? [];
+  if (membershipsResult.error || profileResult.error || requestsResult.error) {
+    throw new Error('Messages could not be loaded.');
   }
-  const requestRows = requests.map(row => ({ ...row, senderName: senders.find(item => item.id === row.sender_id)?.display_name ?? 'Nexora member' }));
-  return <main className="page-main"><span className="eyebrow">YOUR PRIVATE SPACE</span><h1 className="page-title display">Messages.</h1><p className="muted" style={{ marginBottom: 25 }}>Private conversations, groups and shared moments.</p><MessagesClient initialConversations={conversations} userId={user.id} requests={requestRows} showOnlineStatus={profileResult.data?.show_online_status ?? true} showReadReceipts={profileResult.data?.show_read_receipts ?? true} initialConversation={conversation}/></main>;
+
+  const memberships = (membershipsResult.data ?? []) as MembershipRow[];
+  const requests = requestsResult.data ?? [];
+  const conversationIds = memberships.map((row) => row.conversation_id);
+
+  let conversationRows: ConversationMeta[] = [];
+  let otherMembers: { conversation_id: string; profile_id: string }[] = [];
+  let latestMessages: LatestMessageRow[] = [];
+
+  if (conversationIds.length) {
+    const [convRes, othersRes, latestRes] = await Promise.all([
+      supabase
+        .from('nexora_conversations')
+        .select('id,title,conversation_type,updated_at')
+        .in('id', conversationIds),
+      supabase
+        .from('nexora_conversation_members')
+        .select('conversation_id,profile_id')
+        .in('conversation_id', conversationIds)
+        .neq('profile_id', user.id),
+      supabase
+        .from('nexora_messages')
+        .select('conversation_id,body,message_type,sender_id,created_at,deleted_at')
+        .in('conversation_id', conversationIds)
+        .order('created_at', { ascending: false })
+        .limit(Math.min(300, Math.max(50, conversationIds.length * 6))),
+    ]);
+
+    if (convRes.error) throw new Error('Conversations could not be loaded.');
+    if (othersRes.error) throw new Error('Conversation members could not be loaded.');
+    conversationRows = (convRes.data ?? []) as ConversationMeta[];
+    otherMembers = othersRes.data ?? [];
+    if (!latestRes.error && latestRes.data) {
+      latestMessages = latestRes.data as LatestMessageRow[];
+    }
+  }
+
+  const latestByConversation = new Map<string, LatestMessageRow>();
+  for (const msg of latestMessages) {
+    if (!latestByConversation.has(msg.conversation_id)) {
+      latestByConversation.set(msg.conversation_id, msg);
+    }
+  }
+
+  const otherProfileIds = [...new Set(otherMembers.map((row) => row.profile_id))];
+  const senderIds = [...new Set(requests.map((row) => row.sender_id))];
+  const allProfileIds = [...new Set([...otherProfileIds, ...senderIds])];
+
+  let profileRows: { id: string; display_name: string | null; username: string }[] = [];
+  if (allProfileIds.length) {
+    const result = await supabase
+      .from('nexora_profiles')
+      .select('id,display_name,username')
+      .in('id', allProfileIds);
+    if (result.error) throw new Error('Conversation profiles could not be loaded.');
+    profileRows = result.data ?? [];
+  }
+
+  const profileById = new Map(profileRows.map((p) => [p.id, p]));
+  const convById = new Map(conversationRows.map((c) => [c.id, c]));
+
+  const conversations = memberships
+    .map((membership) => {
+      const item = convById.get(membership.conversation_id);
+      if (!item) return null;
+      const other = otherMembers.find((member) => member.conversation_id === membership.conversation_id);
+      const otherProfile = other ? profileById.get(other.profile_id) : undefined;
+      const lastMsg = latestByConversation.get(membership.conversation_id);
+
+      let lastPreview = '';
+      if (lastMsg) {
+        if (lastMsg.deleted_at) {
+          lastPreview = 'Message deleted';
+        } else if (lastMsg.message_type === 'image') {
+          lastPreview = '📷 Photo';
+        } else if (lastMsg.message_type === 'video') {
+          lastPreview = '🎥 Video';
+        } else if (lastMsg.message_type === 'voice') {
+          lastPreview = '🎤 Voice note';
+        } else if (lastMsg.message_type === 'file') {
+          lastPreview = '📎 File attachment';
+        } else {
+          lastPreview = lastMsg.body.slice(0, 80);
+        }
+      }
+
+      const lastActivityAt = lastMsg?.created_at ?? item.updated_at;
+      const hasUnread = Boolean(
+        lastMsg &&
+          lastMsg.sender_id !== user.id &&
+          (!membership.last_read_at || new Date(lastMsg.created_at) > new Date(membership.last_read_at)),
+      );
+
+      return {
+        id: item.id,
+        title: item.title ?? '',
+        conversation_type: item.conversation_type,
+        updated_at: lastActivityAt,
+        otherName:
+          item.conversation_type === 'group'
+            ? item.title ?? 'Group conversation'
+            : otherProfile?.display_name ?? 'Direct message',
+        otherUsername: item.conversation_type === 'group' ? undefined : otherProfile?.username,
+        lastMessagePreview: lastPreview,
+        lastMessageMine: lastMsg ? lastMsg.sender_id === user.id : false,
+        unread: hasUnread,
+        mutedUntil: membership.muted_until,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
+
+  const requestRows = requests.map((row) => ({
+    ...row,
+    senderName: profileById.get(row.sender_id)?.display_name ?? 'Nexora member',
+  }));
+
+  return (
+    <main className="page-main">
+      <span className="eyebrow">YOUR PRIVATE SPACE</span>
+      <h1 className="page-title display">Messages.</h1>
+      <p className="muted" style={{ marginBottom: 25 }}>
+        Private conversations, groups, voice notes and shared moments.
+      </p>
+      <MessagesClient
+        initialConversations={conversations}
+        userId={user.id}
+        requests={requestRows}
+        showOnlineStatus={profileResult.data?.show_online_status ?? true}
+        showReadReceipts={profileResult.data?.show_read_receipts ?? true}
+        initialConversation={conversation}
+      />
+    </main>
+  );
 }
