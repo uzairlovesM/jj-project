@@ -1,0 +1,278 @@
+/* === NEXORA DESIGN SYSTEM v2 — DARK LUXURY TOKENS, TYPOGRAPHY & MOTION === */
+
+:root {
+  /* 5-layer dark elevation scale (avoid harsh #000000 on large surfaces) */
+  --nx-surface-0: #0a0713;
+  --nx-surface-1: #110c1e;
+  --nx-surface-2: #171029;
+  --nx-surface-3: #1f1636;
+  --nx-surface-4: #2a1f45;
+
+  /* Desaturated, halation-free royal gold & soft readable inks */
+  --nx-gold-300: #f2dc8c;
+  --nx-gold-400: #e6c15a;
+  --nx-gold-500: #c99a2e;
+  --nx-violet-400: #b794f4;
+  --nx-ink-heading: #f6f3fb;
+  --nx-ink-body: #eae6f2;
+  --nx-ink-muted: #aea6c2;
+
+  /* Semantic states */
+  --nx-ok: #4ade80;
+  --nx-warn: #f5b942;
+  --nx-danger: #f87171;
+  --nx-info: #93c5fd;
+
+  /* Hairline specular borders */
+  --nx-border: rgba(255, 255, 255, 0.085);
+  --nx-border-strong: rgba(255, 255, 255, 0.14);
+  --nx-border-gold: rgba(230, 193, 90, 0.36);
+
+  /* Unified radii */
+  --nx-r-sm: 10px;
+  --nx-r-md: 12px;
+  --nx-r-lg: 16px;
+  --nx-r-xl: 20px;
+  --nx-r-2xl: 24px;
+  --nx-r-pill: 999px;
+
+  /* Motion curves */
+  --nx-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --nx-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Base typography refinements */
+body {
+  color: var(--nx-ink-body);
+  background-color: var(--nx-surface-0);
+}
+
+.page-title {
+  font-size: clamp(1.9rem, 4.4vw, 3.15rem);
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  text-wrap: balance;
+  color: var(--nx-ink-heading);
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--nx-gold-400);
+}
+
+/* Tabular numerals so scores, timers, counts & ranks never jitter */
+.nx-tabular,
+.dashboard-stat-card strong,
+.nx-hud-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle atmospheric vignette + film grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.09), transparent 55%),
+    radial-gradient(circle at 90% 90%, rgba(230, 193, 90, 0.06), transparent 48%);
+}
+
+/* Single-layer restrained glassmorphism with solid fallback */
+.nx-glass {
+  background: rgba(17, 12, 30, 0.78);
+  border: 1px solid var(--nx-border);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .nx-glass {
+    background: var(--nx-surface-2);
+  }
+}
+
+/* Metallic brushed-obsidian bezel for Arena boards & ready-made embeds */
+.nx-game-bezel {
+  border-radius: var(--nx-r-xl);
+  padding: 6px;
+  background: linear-gradient(145deg, rgba(230, 193, 90, 0.34), rgba(255, 255, 255, 0.08) 45%, rgba(183, 148, 244, 0.28));
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.nx-game-bezel-inner {
+  border-radius: calc(var(--nx-r-xl) - 5px);
+  overflow: hidden;
+  background: var(--nx-surface-1);
+}
+
+/* Arena perspective dot-grid backdrop */
+.nx-arena-floor {
+  background-image: radial-gradient(rgba(230, 193, 90, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Constellation subtle wallpaper behind chat stream */
+.msg-stream {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    radial-gradient(rgba(230, 193, 90, 0.03) 1px, transparent 1px);
+  background-size: 28px 28px, 46px 46px;
+  background-position: 0 0, 14px 23px;
+}
+
+/* Active conversation crisp vertical gold edge bar */
+.msg-conv-row.is-active {
+  position: relative;
+}
+.msg-conv-row.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--nx-gold-300), var(--nx-gold-500));
+}
+
+/* Skeleton shimmer placeholder */
+@keyframes nxShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.nx-skeleton {
+  border-radius: var(--nx-r-md);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background-size: 200% 100%;
+  animation: nxShimmer 1.4s ease-in-out infinite;
+}
+
+/* Custom gold checkbox styling */
+input[type='checkbox'] {
+  accent-color: var(--nx-gold-400);
+}
+
+/* Safe-area bottom spacing on mobile gesture bars */
+@media (max-width: 899px) {
+  .msg-composer {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Staggered list entrance choreography */
+@media (prefers-reduced-motion: no-preference) {
+  .nx-stagger > * {
+    animation: nxFadeUp 340ms var(--nx-ease-out) both;
+  }
+  .nx-stagger > *:nth-child(1) { animation-delay: 20ms; }
+  .nx-stagger > *:nth-child(2) { animation-delay: 55ms; }
+  .nx-stagger > *:nth-child(3) { animation-delay: 90ms; }
+  .nx-stagger > *:nth-child(4) { animation-delay: 125ms; }
+  .nx-stagger > *:nth-child(5) { animation-delay: 160ms; }
+  .nx-stagger > *:nth-child(6) { animation-delay: 195ms; }
+  .nx-stagger > *:nth-child(n+7) { animation-delay: 220ms; }
+
+  .dashboard-row-action {
+    transition: transform 180ms var(--nx-ease-out), background 180ms ease;
+  }
+  .dashboard-campaign-row:hover .dashboard-row-action,
+  .dashboard-attempt-row:hover .dashboard-row-action {
+    transform: translate3d(2px, -1px, 0);
+  }
+}
+
+/* Reading progress bar */
+.nx-reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 95;
+  pointer-events: none;
+  background: transparent;
+}
+.nx-reading-progress-fill {
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--nx-gold-400), var(--nx-violet-400));
+  box-shadow: 0 0 10px rgba(230, 193, 90, 0.55);
+}
+
+/* Command palette dialog */
+.nx-cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(6, 4, 12, 0.72);
+  backdrop-filter: blur(8px);
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  padding: min(12vh, 96px) 16px 24px;
+}
+.nx-cmd-panel {
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--nx-r-2xl);
+  background: rgba(20, 14, 34, 0.96);
+  border: 1px solid rgba(230, 193, 90, 0.3);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+.nx-cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--nx-r-md);
+  border: 0;
+  background: transparent;
+  color: var(--nx-ink-body);
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 140ms ease, color 140ms ease;
+}
+.nx-cmd-item.is-selected,
+.nx-cmd-item:hover {
+  background: rgba(230, 193, 90, 0.14);
+  color: var(--nx-gold-300);
+}
+
+/* Icebreaker starter chips in empty chat */
+.nx-icebreaker-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.nx-icebreaker-chip {
+  padding: 7px 13px;
+  border-radius: var(--nx-r-pill);
+  border: 1px solid rgba(230, 193, 90, 0.32);
+  background: rgba(230, 193, 90, 0.08);
+  color: var(--nx-gold-300);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms var(--nx-ease-out), background 160ms ease, border-color 160ms ease;
+}
+.nx-icebreaker-chip:hover {
+  background: rgba(230, 193, 90, 0.18);
+  border-color: rgba(230, 193, 90, 0.6);
+  transform: translateY(-1px);
+}

@@ -6,6 +6,7 @@ import { preconnect } from 'react-dom';
 import './globals.css';
 import '../styles/animations.css';
 import './nexora-motion.css';
+import './nexora-design-system.css';
 import { LanguageProvider } from '@/lib/i18n';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
@@ -17,6 +18,8 @@ import { BackToTopButton } from '@/components/back-to-top';
 import { DailyPulseNotifier } from '@/components/daily-pulse-notifier';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
 import { MotionProvider } from '@/components/motion-provider';
+import { ReadingProgressBar } from '@/components/reading-progress';
+import { CommandPalette } from '@/components/command-palette';
 import { MonetagAds } from '@/components/monetag-ads';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
 import { getSupabaseUserSafely } from '@/lib/supabase/server';
@@ -171,6 +174,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <LanguageProvider>
           <MotionProvider>
             <div className="app-shell">
+              <ReadingProgressBar />
+              <CommandPalette />
               <a href="#main-content" className="skip-link">Skip to content</a>
               <NetworkStatusBanner />
               <SiteHeader initialSignedIn={Boolean(user)} />
