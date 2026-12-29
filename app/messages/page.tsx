@@ -188,7 +188,7 @@ export default async function MessagesPage({
   }));
 
   return (
-    <main className="page-main">
+    <main className="page-main msg-page-main nx-enter">
       <span className="eyebrow">YOUR PRIVATE SPACE</span>
       <h1 className="page-title display">Messages.</h1>
       <p className="muted" style={{ marginBottom: 25 }}>

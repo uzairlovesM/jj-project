@@ -65,7 +65,7 @@ export function MessagesClient({
   const [activeId, setActiveId] = useState<string>(
     initialConversation && initialConversations.some((item) => item.id === initialConversation)
       ? initialConversation
-      : initialConversations[0]?.id ?? '',
+      : '',
   );
   const [inboxQuery, setInboxQuery] = useState('');
   const [filter, setFilter] = useState<InboxFilter>('all');
@@ -78,6 +78,14 @@ export function MessagesClient({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [requestBusy, setRequestBusy] = useState('');
+
+  // On desktop auto-select first conversation; on mobile keep full Inbox list first unless deep-linked
+  useEffect(() => {
+    if (activeId || !initialConversations.length) return;
+    if (typeof window !== 'undefined' && window.innerWidth >= 900) {
+      setActiveId(initialConversations[0].id);
+    }
+  }, [activeId, initialConversations]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -210,16 +218,22 @@ export function MessagesClient({
   }
 
   return (
-    <div className="messages-grid">
-      <aside className="panel panel-pad" style={{ alignSelf: 'start' }}>
+    <div className={`msg-shell nx-enter${active ? ' has-active-chat' : ''}`}>
+      <aside className="msg-sidebar" aria-label="Conversations inbox">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h2 className="display" style={{ fontSize: 27, margin: 0 }}>Inbox</h2>
+            <h2 className="display" style={{ fontSize: 25, margin: 0 }}>Inbox</h2>
             {unreadCount > 0 && (
               <span
-                className="tag"
                 aria-label={`${unreadCount} unread conversations`}
-                style={{ background: 'rgba(255,215,0,.18)', borderColor: 'rgba(255,215,0,.5)', color: '#ffd700' }}
+                style={{
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  background: 'linear-gradient(135deg, #ffd700, #f59e0b)',
+                  color: '#140f1d',
+                }}
               >
                 {unreadCount}
               </span>
@@ -228,15 +242,26 @@ export function MessagesClient({
           <button
             className="btn btn-secondary"
             type="button"
-            style={{ minHeight: 36, padding: '0 10px' }}
+            style={{ minHeight: 34, padding: '0 11px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
             onClick={() => setShowGroup((v) => !v)}
           >
-            {showGroup ? 'Close' : '+ Group'}
+            <NexoraIcon name={showGroup ? 'close' : 'plus'} size={14} />
+            {showGroup ? 'Close' : 'Group'}
           </button>
         </div>
 
         {showGroup && (
-          <form onSubmit={createGroup} style={{ marginTop: 15, padding: 12, borderRadius: 12, border: '1px solid var(--color-border)', background: 'rgba(255,255,255,.025)' }}>
+          <form
+            onSubmit={createGroup}
+            className="msg-sheet-in"
+            style={{
+              marginTop: 12,
+              padding: 12,
+              borderRadius: 14,
+              border: '1px solid rgba(255,215,0,.22)',
+              background: 'rgba(255,255,255,.035)',
+            }}
+          >
             <div className="field">
               <label htmlFor="group-name">Group name</label>
               <input
@@ -258,14 +283,14 @@ export function MessagesClient({
                 onChange={(e) => setFriendSearch(e.target.value)}
                 placeholder="Filter friends…"
               />
-              <div style={{ maxHeight: 170, overflowY: 'auto', display: 'grid', gap: 8 }}>
+              <div style={{ maxHeight: 150, overflowY: 'auto', display: 'grid', gap: 7 }}>
                 {peopleLoading ? (
-                  <p className="muted" role="status">Loading your friends…</p>
+                  <p className="muted" role="status" style={{ fontSize: 12 }}>Loading friends…</p>
                 ) : filteredPeople.length === 0 ? (
                   <p className="muted" style={{ fontSize: 12 }}>No matching friends available.</p>
                 ) : (
                   filteredPeople.map((person) => (
-                    <label key={person.id} style={{ display: 'flex', gap: 8, fontSize: 13, alignItems: 'center' }}>
+                    <label key={person.id} style={{ display: 'flex', gap: 8, fontSize: 13, alignItems: 'center', cursor: 'pointer' }}>
                       <input
                         type="checkbox"
                         checked={selected.includes(person.id)}
@@ -287,7 +312,7 @@ export function MessagesClient({
             <button
               className="btn btn-primary"
               type="submit"
-              style={{ width: '100%' }}
+              style={{ width: '100%', minHeight: 38 }}
               disabled={busy || peopleLoading || selected.length < 2}
             >
               {busy ? 'Creating…' : 'Create group'}
@@ -295,22 +320,41 @@ export function MessagesClient({
           </form>
         )}
 
-        <div style={{ marginTop: 14 }}>
+        <div className="msg-input-wrap" style={{ marginTop: 12, paddingLeft: 10 }}>
+          <NexoraIcon name="search" size={15} style={{ opacity: 0.55, flexShrink: 0, alignSelf: 'center' }} />
           <label htmlFor="inbox-search" className="sr-only">Search conversations</label>
           <input
             id="inbox-search"
-            className="input"
-            style={{ width: '100%' }}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              background: 'transparent',
+              border: 0,
+              outline: 'none',
+              color: 'inherit',
+              fontSize: 13,
+              padding: '9px 0',
+            }}
             value={inboxQuery}
             onChange={(e) => setInboxQuery(e.target.value)}
             placeholder="Search people or messages…"
           />
+          {inboxQuery && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setInboxQuery('')}
+              style={{ background: 'none', border: 0, color: 'inherit', opacity: 0.65, cursor: 'pointer', alignSelf: 'center', padding: 4 }}
+            >
+              <NexoraIcon name="close" size={14} />
+            </button>
+          )}
         </div>
 
         <div
           role="tablist"
           aria-label="Filter conversations"
-          style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}
+          style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', overflowX: 'auto', marginTop: 10, paddingBottom: 2 }}
         >
           {(['all', 'direct', 'group', 'unread'] as const).map((tab) => {
             const activeTab = filter === tab;
@@ -320,8 +364,19 @@ export function MessagesClient({
                 type="button"
                 role="tab"
                 aria-selected={activeTab}
-                className={activeTab ? 'btn btn-primary' : 'btn btn-ghost'}
-                style={{ minHeight: 28, padding: '0 10px', fontSize: 11, textTransform: 'capitalize' }}
+                style={{
+                  minHeight: 30,
+                  padding: '0 11px',
+                  fontSize: 11,
+                  fontWeight: activeTab ? 700 : 500,
+                  borderRadius: 999,
+                  textTransform: 'capitalize',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  border: `1px solid ${activeTab ? 'rgba(255,215,0,.55)' : 'rgba(255,255,255,.1)'}`,
+                  background: activeTab ? 'rgba(255,215,0,.16)' : 'rgba(255,255,255,.03)',
+                  color: activeTab ? '#ffd700' : 'var(--ink-300)',
+                }}
                 onClick={() => setFilter(tab)}
               >
                 {tab === 'unread' && unreadCount > 0 ? `Unread (${unreadCount})` : tab}
@@ -330,13 +385,15 @@ export function MessagesClient({
           })}
         </div>
 
-        <div className="campaign-list" style={{ marginTop: 14, maxHeight: 460, overflowY: 'auto' }}>
+        <div className="msg-list-scroll">
           {filteredConversations.length === 0 ? (
-            <p className="muted" style={{ fontSize: 13 }}>
-              {conversations.length === 0
-                ? 'No conversations yet. Open a profile and send a message to start one.'
-                : 'No conversations match this filter.'}
-            </p>
+            <div style={{ padding: '24px 12px', textAlign: 'center' }}>
+              <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+                {conversations.length === 0
+                  ? 'No conversations yet. Open a friend’s profile to start chatting.'
+                  : 'No conversations match this filter.'}
+              </p>
+            </div>
           ) : (
             filteredConversations.map((conversation) => {
               const label = conversation.title || conversation.otherName || 'Conversation';
@@ -349,33 +406,25 @@ export function MessagesClient({
                   key={conversation.id}
                   type="button"
                   onClick={() => selectConversation(conversation.id)}
-                  style={{
-                    textAlign: 'left',
-                    width: '100%',
-                    padding: 11,
-                    borderRadius: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    border: `1px solid ${isSelected ? 'rgba(255,215,0,.48)' : 'var(--color-border)'}`,
-                    background: isSelected ? 'rgba(255,215,0,.08)' : 'rgba(255,255,255,.02)',
-                    cursor: 'pointer',
-                  }}
+                  className={`msg-conv-row${isSelected ? ' is-active' : ''}`}
                 >
                   <div
                     aria-hidden="true"
                     style={{
-                      width: 38,
-                      height: 38,
+                      width: 42,
+                      height: 42,
                       borderRadius: '50%',
                       flexShrink: 0,
                       display: 'grid',
                       placeItems: 'center',
                       fontSize: 13,
                       fontWeight: 700,
-                      background: conversation.conversation_type === 'group' ? 'rgba(139,92,246,.22)' : 'rgba(255,215,0,.15)',
-                      color: conversation.conversation_type === 'group' ? '#c4b5fd' : '#ffd700',
-                      border: '1px solid rgba(255,255,255,.08)',
+                      background:
+                        conversation.conversation_type === 'group'
+                          ? 'linear-gradient(135deg, rgba(139,92,246,.32), rgba(168,85,247,.16))'
+                          : 'linear-gradient(135deg, rgba(255,215,0,.28), rgba(245,158,11,.14))',
+                      color: conversation.conversation_type === 'group' ? '#e9d5ff' : '#fde047',
+                      border: '1px solid rgba(255,255,255,.12)',
                     }}
                   >
                     {initialsOf(label)}
@@ -392,15 +441,15 @@ export function MessagesClient({
                       >
                         {label}
                       </strong>
-                      <span className="subtle" style={{ fontSize: 10, flexShrink: 0 }}>
+                      <span className="subtle" style={{ fontSize: 10, flexShrink: 0, color: conversation.unread ? '#ffd700' : undefined }}>
                         {formatRelativeTime(conversation.updated_at)}
                       </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
                       <span
                         className="subtle"
                         style={{
-                          fontSize: 11,
+                          fontSize: 12,
                           flex: 1,
                           minWidth: 0,
                           overflow: 'hidden',
@@ -419,7 +468,7 @@ export function MessagesClient({
                               : 'Direct message'}
                       </span>
                       {isMuted && (
-                        <span title="Muted" aria-label="Muted" style={{ opacity: 0.65, display: 'inline-flex' }}>
+                        <span title="Muted" aria-label="Muted" style={{ opacity: 0.55, display: 'inline-flex' }}>
                           <NexoraIcon name="bell" size={12} />
                         </span>
                       )}
@@ -427,10 +476,11 @@ export function MessagesClient({
                         <span
                           aria-label="Unread messages"
                           style={{
-                            width: 8,
-                            height: 8,
+                            width: 9,
+                            height: 9,
                             borderRadius: '50%',
                             background: '#ffd700',
+                            boxShadow: '0 0 10px rgba(255,215,0,.7)',
                             flexShrink: 0,
                           }}
                         />
@@ -444,44 +494,49 @@ export function MessagesClient({
         </div>
 
         {requests.length > 0 && (
-          <div style={{ marginTop: 22 }}>
-            <h3 style={{ fontSize: 14, marginBottom: 4 }}>Message requests ({requests.length})</h3>
-            {requests.map((request) => (
-              <div key={request.id} style={{ padding: '12px 0', borderTop: '1px solid var(--color-border)' }}>
-                <p style={{ fontSize: 12, margin: '0 0 9px' }}>
-                  <strong>{request.senderName ?? 'A member'}:</strong> {request.initial_message}
-                </p>
-                <div style={{ display: 'flex', gap: 7 }}>
-                  <button
-                    className="btn btn-primary"
-                    style={{ minHeight: 34, padding: '0 10px', fontSize: 12 }}
-                    onClick={() => void respond(request.id, 'accept')}
-                    disabled={requestBusy === request.id}
-                  >
-                    Accept
-                  </button>
-                  <button
-                    className="btn btn-secondary"
-                    style={{ minHeight: 34, padding: '0 10px', fontSize: 12 }}
-                    onClick={() => void respond(request.id, 'decline')}
-                    disabled={requestBusy === request.id}
-                  >
-                    Decline
-                  </button>
+          <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,.08)' }}>
+            <h3 style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#ffd700', margin: '0 0 8px' }}>
+              Requests ({requests.length})
+            </h3>
+            <div style={{ display: 'grid', gap: 8, maxHeight: 150, overflowY: 'auto' }}>
+              {requests.map((request) => (
+                <div key={request.id} style={{ padding: 10, borderRadius: 12, background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.08)' }}>
+                  <p style={{ fontSize: 12, margin: '0 0 8px' }}>
+                    <strong>{request.senderName ?? 'Member'}:</strong> {request.initial_message}
+                  </p>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      className="btn btn-primary"
+                      style={{ minHeight: 30, padding: '0 10px', fontSize: 11, flex: 1 }}
+                      onClick={() => void respond(request.id, 'accept')}
+                      disabled={requestBusy === request.id}
+                    >
+                      Accept
+                    </button>
+                    <button
+                      className="btn btn-secondary"
+                      style={{ minHeight: 30, padding: '0 10px', fontSize: 11, flex: 1 }}
+                      onClick={() => void respond(request.id, 'decline')}
+                      disabled={requestBusy === request.id}
+                    >
+                      Decline
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
-        <div style={{ marginTop: 18 }}>
-          <Link href="/friends" className="subtle" style={{ fontSize: 12 }}>
-            Find more people →
+        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,.06)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Link href="/friends" className="subtle" style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <NexoraIcon name="users" size={14} /> Find people
           </Link>
+          <span className="subtle" style={{ fontSize: 11 }}>{conversations.length} chats</span>
         </div>
       </aside>
 
-      <div>
+      <div className="msg-stage">
         {active ? (
           <ChatPanel
             key={active.id}
@@ -492,6 +547,7 @@ export function MessagesClient({
             initialMutedUntil={active.mutedUntil ?? null}
             showOnlineStatus={showOnlineStatus}
             showReadReceipts={showReadReceipts}
+            onBack={() => selectConversation('')}
             onConversationChange={(id) => {
               if (!id) {
                 const remaining = conversations.filter((item) => item.id !== active.id);
@@ -503,9 +559,26 @@ export function MessagesClient({
             onMuteChange={handleMuteChange}
           />
         ) : (
-          <div className="empty-state">
-            <h3>Your conversations live here.</h3>
-            <p>Message an accepted friend, respond to a request, or create a private group.</p>
+          <div className="msg-panel" style={{ alignItems: 'center', justifyContent: 'center', padding: 28, textAlign: 'center' }}>
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 20,
+                display: 'grid',
+                placeItems: 'center',
+                background: 'linear-gradient(135deg, rgba(255,215,0,.18), rgba(139,92,246,.2))',
+                border: '1px solid rgba(255,215,0,.32)',
+                color: '#ffd700',
+                marginBottom: 14,
+              }}
+            >
+              <NexoraIcon name="message" size={28} />
+            </div>
+            <h3 className="display" style={{ margin: '0 0 6px', fontSize: 22 }}>Your private lounge.</h3>
+            <p className="muted" style={{ maxWidth: 340, margin: '0 0 18px', fontSize: 14 }}>
+              Select a conversation on the left, message a friend, or spin up a private group.
+            </p>
             <Link href="/friends" className="btn btn-primary">Find friends</Link>
           </div>
         )}
