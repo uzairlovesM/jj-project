@@ -106,7 +106,7 @@ function renderRichBody(text: string, query: string): ReactNode {
           href={part}
           target="_blank"
           rel="noopener noreferrer"
-          style={{ color: '#ffd700', textDecoration: 'underline', overflowWrap: 'anywhere' }}
+          style={{ color: '#fde047', textDecoration: 'underline', overflowWrap: 'anywhere' }}
         >
           {part}
         </a>
@@ -121,9 +121,9 @@ function renderRichBody(text: string, query: string): ReactNode {
             <mark
               key={`m-${subIdx}`}
               style={{
-                background: 'rgba(255,215,0,.35)',
+                background: 'rgba(255,215,0,.38)',
                 color: '#fff',
-                borderRadius: 3,
+                borderRadius: 4,
                 padding: '0 2px',
               }}
             >
@@ -146,6 +146,7 @@ export function ChatPanel({
   initialMutedUntil = null,
   showOnlineStatus,
   showReadReceipts,
+  onBack,
   onConversationChange,
   onLatestMessage,
   onMuteChange,
@@ -157,6 +158,7 @@ export function ChatPanel({
   initialMutedUntil?: string | null;
   showOnlineStatus: boolean;
   showReadReceipts: boolean;
+  onBack?: () => void;
   onConversationChange: (id: string) => void;
   onLatestMessage?: (conversationId: string, preview: string, createdAt: string, mine: boolean) => void;
   onMuteChange?: (conversationId: string, mutedUntil: string | null) => void;
@@ -172,6 +174,7 @@ export function ChatPanel({
   const [loadingMore, setLoadingMore] = useState(false);
 
   const [body, setBody] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
   const [matchIndex, setMatchIndex] = useState(0);
@@ -180,7 +183,7 @@ export function ChatPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [openReactId, setOpenReactId] = useState<string | null>(null);
+  const [activeActionId, setActiveActionId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -219,7 +222,6 @@ export function ChatPanel({
     [],
   );
 
-  // Restore draft per conversation
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(draftKey);
@@ -229,7 +231,6 @@ export function ChatPanel({
     }
   }, [draftKey]);
 
-  // Persist draft per conversation
   useEffect(() => {
     try {
       if (body) window.localStorage.setItem(draftKey, body);
@@ -239,12 +240,11 @@ export function ChatPanel({
     }
   }, [body, draftKey]);
 
-  // Auto-resize composer textarea
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   }, [body]);
 
   const isNearBottom = useCallback(() => {
@@ -325,7 +325,7 @@ export function ChatPanel({
     [getSupabase],
   );
 
-  // Plain scalar select only (never fragile nested PostgREST embeds) so PGRST200 can never break chat.
+  // Plain scalar select only (no nested PostgREST embeds) so PGRST200 can never break chat.
   const loadMessages = useCallback(
     async (query = '', before?: string) => {
       if (before) setLoadingMore(true);
@@ -379,7 +379,6 @@ export function ChatPanel({
     [conversationId, getSupabase, hydrateExtras, scrollToBottom],
   );
 
-  // Debounced search
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setActiveSearch(search.trim());
@@ -391,7 +390,6 @@ export function ChatPanel({
     void loadMessages(activeSearch);
   }, [activeSearch, loadMessages]);
 
-  // Voice recording elapsed timer
   useEffect(() => {
     if (!recording) {
       setRecordingSec(0);
@@ -453,7 +451,6 @@ export function ChatPanel({
             if (!row?.id) return;
             setMessages((current) => {
               if (payload.eventType === 'DELETE') return current.filter((item) => item.id !== row.id);
-              // Reconcile optimistic duplicate if this row belongs to current user
               const withoutMatchingTemp =
                 payload.eventType === 'INSERT' && row.sender_id === userId
                   ? current.filter((item) => !(item._tempId && item.body === row.body))
@@ -468,11 +465,8 @@ export function ChatPanel({
             if (payload.eventType === 'INSERT') {
               void hydrateExtras([row]);
               onLatestMessage?.(conversationId, previewTextFor(row), row.created_at, row.sender_id === userId);
-              if (nearBottomRef.current || row.sender_id === userId) {
-                scrollToBottom(true);
-              } else {
-                setUnseenCount((n) => n + 1);
-              }
+              if (nearBottomRef.current || row.sender_id === userId) scrollToBottom(true);
+              else setUnseenCount((n) => n + 1);
             }
           },
         )
@@ -593,7 +587,7 @@ export function ChatPanel({
 
       if (sendError || !inserted) {
         setMessages((prev) => prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'failed' as const } : m)));
-        setError('Message could not be sent. Tap Retry on the message or try again.');
+        setError('Message could not be sent. Tap Retry to send again.');
         if (!retryTemp) setBody(text);
       } else {
         trackAppwriteEvent('message_sent', { message_type: 'text' });
@@ -607,7 +601,7 @@ export function ChatPanel({
       }
     } catch {
       setMessages((prev) => prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'failed' as const } : m)));
-      setError('Message could not be sent. Tap Retry on the message or try again.');
+      setError('Message could not be sent. Tap Retry to send again.');
       if (!retryTemp) setBody(text);
     } finally {
       setBusy(false);
@@ -738,7 +732,7 @@ export function ChatPanel({
           : [...cur, { message_id: message.id, profile_id: userId, reaction }],
       };
     });
-    setOpenReactId(null);
+    setActiveActionId(null);
 
     try {
       const supabase = getSupabase();
@@ -777,6 +771,7 @@ export function ChatPanel({
     );
     setEditingId(null);
     setEditingText('');
+    setActiveActionId(null);
   }
 
   async function confirmRemove(message: ChatMessage) {
@@ -794,6 +789,7 @@ export function ChatPanel({
       prev.map((m) => (m.id === message.id ? { ...m, body: 'Message deleted', deleted_at: deletedAt } : m)),
     );
     setConfirmDeleteId(null);
+    setActiveActionId(null);
   }
 
   async function pin(message: ChatMessage) {
@@ -808,6 +804,7 @@ export function ChatPanel({
       setMessages((prev) =>
         prev.map((m) => (m.id === message.id ? { ...m, pinned_at: nextPinned } : m)),
       );
+      setActiveActionId(null);
     }
   }
 
@@ -865,6 +862,7 @@ export function ChatPanel({
     if (e.key === 'Escape') {
       if (showEmojiPicker) setShowEmojiPicker(false);
       else if (reply) setReply(null);
+      else if (activeActionId) setActiveActionId(null);
       return;
     }
     if (e.key === 'ArrowUp' && !body && latestOwnMessageId) {
@@ -900,7 +898,7 @@ export function ChatPanel({
 
   return (
     <section
-      className="panel chat-panel-shell"
+      className="msg-panel chat-panel-shell"
       onDragOver={(e) => {
         e.preventDefault();
         if (!draggingFile) setDraggingFile(true);
@@ -909,15 +907,7 @@ export function ChatPanel({
         if (e.currentTarget === e.target) setDraggingFile(false);
       }}
       onDrop={handleDrop}
-      style={{
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: 580,
-        maxHeight: 790,
-        overflow: 'hidden',
-        border: draggingFile ? '1px dashed rgba(255,215,0,.7)' : undefined,
-      }}
+      style={{ borderColor: draggingFile ? 'rgba(255,215,0,.7)' : undefined }}
     >
       {draggingFile && (
         <div
@@ -925,14 +915,14 @@ export function ChatPanel({
           style={{
             position: 'absolute',
             inset: 0,
-            zIndex: 20,
-            background: 'rgba(10,10,18,.86)',
+            zIndex: 25,
+            background: 'rgba(10,8,20,.88)',
             display: 'grid',
             placeItems: 'center',
             pointerEvents: 'none',
           }}
         >
-          <div style={{ textAlign: 'center', padding: 24, borderRadius: 16, border: '1px dashed #ffd700' }}>
+          <div style={{ textAlign: 'center', padding: 26, borderRadius: 18, border: '1px dashed #ffd700' }}>
             <strong style={{ color: '#ffd700', fontSize: 16 }}>Drop file to send</strong>
             <p className="subtle" style={{ fontSize: 12, margin: '6px 0 0' }}>Images, video, audio or PDF up to 20 MB</p>
           </div>
@@ -949,26 +939,26 @@ export function ChatPanel({
             position: 'fixed',
             inset: 0,
             zIndex: 80,
-            background: 'rgba(0,0,0,.88)',
+            background: 'rgba(0,0,0,.9)',
             display: 'grid',
             placeItems: 'center',
             padding: 20,
           }}
         >
-          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 'min(94vw, 900px)', display: 'grid', gap: 10 }}>
+          <div className="msg-sheet-in" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 'min(94vw, 900px)', display: 'grid', gap: 10 }}>
             <Image
               src={lightbox.url}
               alt={lightbox.name}
               width={900}
               height={600}
               unoptimized
-              style={{ width: '100%', height: 'auto', maxHeight: '78vh', objectFit: 'contain', borderRadius: 12 }}
+              style={{ width: '100%', height: 'auto', maxHeight: '78vh', objectFit: 'contain', borderRadius: 14 }}
             />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <span className="subtle" style={{ fontSize: 12 }}>{lightbox.name}</span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <a href={lightbox.url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary" style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }}>
-                  Open / Save
+                  Save
                 </a>
                 <button type="button" className="btn btn-primary" style={{ minHeight: 34, padding: '0 12px', fontSize: 12 }} onClick={() => setLightbox(null)}>
                   Close
@@ -979,31 +969,32 @@ export function ChatPanel({
         </div>
       )}
 
-      <header
-        style={{
-          padding: '13px 16px',
-          borderBottom: '1px solid var(--color-border)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 10,
-        }}
-      >
+      <header className="msg-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          {onBack && (
+            <button
+              type="button"
+              className="msg-back-btn"
+              aria-label="Back to inbox"
+              onClick={onBack}
+            >
+              <NexoraIcon name="chevron-right" size={18} style={{ transform: 'rotate(180deg)' }} />
+            </button>
+          )}
           <div
             aria-hidden="true"
             style={{
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               borderRadius: '50%',
               flexShrink: 0,
               display: 'grid',
               placeItems: 'center',
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 700,
-              background: 'rgba(255,215,0,.15)',
-              color: '#ffd700',
-              border: '1px solid rgba(255,215,0,.28)',
+              background: 'linear-gradient(135deg, rgba(255,215,0,.28), rgba(139,92,246,.22))',
+              color: '#fde047',
+              border: '1px solid rgba(255,215,0,.3)',
               position: 'relative',
             }}
           >
@@ -1014,17 +1005,18 @@ export function ChatPanel({
                   position: 'absolute',
                   right: 0,
                   bottom: 0,
-                  width: 9,
-                  height: 9,
+                  width: 10,
+                  height: 10,
                   borderRadius: '50%',
                   background: '#22c55e',
-                  border: '2px solid var(--bg-surface, #12101a)',
+                  border: '2px solid #120e1e',
+                  boxShadow: '0 0 8px rgba(34,197,94,.75)',
                 }}
               />
             )}
           </div>
           <div style={{ minWidth: 0 }}>
-            <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <strong style={{ display: 'block', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {otherUsername ? (
                 <Link href={`/profile/${otherUsername}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                   {title}
@@ -1033,7 +1025,7 @@ export function ChatPanel({
                 title
               )}
             </strong>
-            <div className="subtle" style={{ fontSize: 11 }} role="status" aria-live="polite">
+            <div className="subtle" style={{ fontSize: 11, color: typing ? '#fde047' : onlineCount > 0 ? '#4ade80' : undefined }} role="status" aria-live="polite">
               {typing
                 ? 'typing…'
                 : onlineCount > 0
@@ -1042,42 +1034,58 @@ export function ChatPanel({
                     ? 'Muted'
                     : otherUsername
                       ? `@${otherUsername}`
-                      : 'Conversation'}
+                      : 'Encrypted private chat'}
             </div>
           </div>
         </div>
+
         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           <button
             type="button"
-            className="icon-button"
+            className="msg-composer-btn"
+            style={{ width: 34, height: 34, color: showSearch ? '#ffd700' : undefined }}
+            aria-label="Toggle search in conversation"
+            aria-pressed={showSearch}
+            onClick={() => {
+              setShowSearch((v) => !v);
+              if (showSearch) setSearch('');
+            }}
+          >
+            <NexoraIcon name="search" size={15} />
+          </button>
+          <button
+            type="button"
+            className="msg-composer-btn"
+            style={{ width: 34, height: 34, color: isMuted ? '#ffd700' : undefined }}
             aria-label={isMuted ? 'Unmute conversation' : 'Mute conversation for 24 hours'}
             aria-pressed={isMuted}
-            title={isMuted ? 'Unmute conversation' : 'Mute for 24 hours'}
-            style={{ color: isMuted ? '#ffd700' : undefined }}
+            title={isMuted ? 'Unmute' : 'Mute 24h'}
             onClick={() =>
               void memberSetting('muted_until', isMuted ? null : new Date(Date.now() + 86_400_000).toISOString())
             }
           >
-            <NexoraIcon name="bell" size={16} />
+            <NexoraIcon name="bell" size={15} />
           </button>
           <button
             type="button"
-            className="icon-button"
+            className="msg-composer-btn"
+            style={{ width: 34, height: 34 }}
             aria-label="Archive conversation"
-            title="Archive conversation"
+            title="Archive"
             onClick={() => void memberSetting('archived_at', new Date().toISOString())}
           >
-            <NexoraIcon name="layers" size={16} />
+            <NexoraIcon name="layers" size={15} />
           </button>
         </div>
       </header>
 
       {activePinned && (
         <div
+          className="msg-sheet-in"
           style={{
             padding: '8px 14px',
             borderBottom: '1px solid rgba(255,215,0,.22)',
-            background: 'rgba(255,215,0,.06)',
+            background: 'rgba(255,215,0,.07)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -1103,7 +1111,7 @@ export function ChatPanel({
             }}
           >
             <strong style={{ color: '#ffd700', marginRight: 6 }}>
-              Pinned{pinnedMessages.length > 1 ? ` ${(pinnedIndex % pinnedMessages.length) + 1}/${pinnedMessages.length}` : ''}:
+              Pinned{pinnedMessages.length > 1 ? ` ${(pinnedIndex % pinnedMessages.length) + 1}/${pinnedMessages.length}` : ''}
             </strong>
             <span>{previewTextFor(activePinned)}</span>
           </button>
@@ -1124,64 +1132,72 @@ export function ChatPanel({
         </div>
       )}
 
-      <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--color-border)', display: 'flex', gap: 6, alignItems: 'center' }}>
-        <label htmlFor="conversation-search" className="sr-only">Search messages</label>
-        <input
-          id="conversation-search"
-          className="input"
-          style={{ flex: 1, minWidth: 0 }}
-          aria-label="Search messages"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search this conversation…"
-        />
-        {activeSearch && searchMatches.length > 0 && (
-          <>
-            <span className="subtle" style={{ fontSize: 11, flexShrink: 0 }}>
-              {(matchIndex % searchMatches.length) + 1}/{searchMatches.length}
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ minHeight: 30, padding: '0 6px', fontSize: 11 }}
-              aria-label="Previous search match"
-              onClick={() => {
-                const nextIdx = (matchIndex - 1 + searchMatches.length) % searchMatches.length;
-                setMatchIndex(nextIdx);
-                jumpToMessage(searchMatches[nextIdx]);
-              }}
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ minHeight: 30, padding: '0 6px', fontSize: 11 }}
-              aria-label="Next search match"
-              onClick={() => {
-                const nextIdx = (matchIndex + 1) % searchMatches.length;
-                setMatchIndex(nextIdx);
-                jumpToMessage(searchMatches[nextIdx]);
-              }}
-            >
-              ↓
-            </button>
-          </>
-        )}
-        {search && (
+      {showSearch && (
+        <div
+          className="msg-sheet-in"
+          style={{ padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,.08)', background: 'rgba(10,8,18,.7)', display: 'flex', gap: 6, alignItems: 'center' }}
+        >
+          <label htmlFor="conversation-search" className="sr-only">Search messages</label>
+          <input
+            id="conversation-search"
+            className="input"
+            style={{ flex: 1, minWidth: 0, minHeight: 34, padding: '0 10px', fontSize: 13 }}
+            aria-label="Search messages"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search this conversation…"
+            autoFocus
+          />
+          {activeSearch && searchMatches.length > 0 && (
+            <>
+              <span className="subtle" style={{ fontSize: 11, flexShrink: 0 }}>
+                {(matchIndex % searchMatches.length) + 1}/{searchMatches.length}
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ minHeight: 28, padding: '0 6px', fontSize: 12 }}
+                aria-label="Previous search match"
+                onClick={() => {
+                  const nextIdx = (matchIndex - 1 + searchMatches.length) % searchMatches.length;
+                  setMatchIndex(nextIdx);
+                  jumpToMessage(searchMatches[nextIdx]);
+                }}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ minHeight: 28, padding: '0 6px', fontSize: 12 }}
+                aria-label="Next search match"
+                onClick={() => {
+                  const nextIdx = (matchIndex + 1) % searchMatches.length;
+                  setMatchIndex(nextIdx);
+                  jumpToMessage(searchMatches[nextIdx]);
+                }}
+              >
+                ↓
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="btn btn-ghost"
-            style={{ minHeight: 34, padding: '0 10px', fontSize: 12 }}
-            onClick={() => setSearch('')}
+            style={{ minHeight: 28, padding: '0 8px', fontSize: 11 }}
+            onClick={() => {
+              setSearch('');
+              setShowSearch(false);
+            }}
           >
-            Clear
+            Done
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <div
         ref={scrollRef}
+        className="msg-stream"
         role="log"
         aria-live="polite"
         aria-relevant="additions"
@@ -1191,13 +1207,12 @@ export function ChatPanel({
           nearBottomRef.current = near;
           if (near && unseenCount > 0) setUnseenCount(0);
         }}
-        style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'grid', alignContent: 'start', gap: 6 }}
       >
         {hasMore && !loading && (
           <button
             type="button"
             className="btn btn-secondary"
-            style={{ justifySelf: 'center', minHeight: 32, padding: '0 14px', fontSize: 12, marginBottom: 8 }}
+            style={{ alignSelf: 'center', minHeight: 30, padding: '0 14px', fontSize: 11, marginBottom: 10, borderRadius: 999 }}
             disabled={loadingMore}
             onClick={() => {
               const oldest = messages[0]?.created_at;
@@ -1209,13 +1224,35 @@ export function ChatPanel({
         )}
 
         {loading ? (
-          <p className="muted" role="status" style={{ textAlign: 'center', padding: '24px 0' }}>
-            Loading messages…
-          </p>
+          <div style={{ margin: 'auto', textAlign: 'center', padding: '32px 0' }} role="status">
+            <div className="msg-typing-dots" style={{ margin: '0 auto 10px' }} aria-hidden="true">
+              <span /><span /><span />
+            </div>
+            <p className="subtle" style={{ margin: 0, fontSize: 12 }}>Loading conversation…</p>
+          </div>
         ) : messages.length === 0 ? (
-          <div className="empty-state">
-            <h3>{activeSearch ? 'No matching messages.' : 'No messages yet.'}</h3>
-            <p>{activeSearch ? 'Try another keyword or clear your search.' : 'Start the conversation with a thoughtful hello.'}</p>
+          <div style={{ margin: 'auto', textAlign: 'center', padding: '32px 16px' }}>
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 16,
+                margin: '0 auto 12px',
+                display: 'grid',
+                placeItems: 'center',
+                background: 'rgba(255,215,0,.1)',
+                border: '1px solid rgba(255,215,0,.25)',
+                color: '#ffd700',
+              }}
+            >
+              <NexoraIcon name="spark" size={22} />
+            </div>
+            <h3 className="display" style={{ margin: '0 0 6px', fontSize: 19 }}>
+              {activeSearch ? 'No matching messages.' : 'Say hello.'}
+            </h3>
+            <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
+              {activeSearch ? 'Try another keyword or clear your search.' : `Start your conversation with ${title}.`}
+            </p>
           </div>
         ) : (
           messages.map((message, idx) => {
@@ -1236,6 +1273,7 @@ export function ChatPanel({
             const mediaUrl = attachment ? `/api/media/${attachment.file_id}?message=${message.id}` : null;
             const reactions = reactionMap[message.id] ?? [];
             const isFlashed = flashId === message.id;
+            const isActionsOpen = activeActionId === message.id;
             const isReadByOther = Boolean(
               mine &&
                 message.id === latestOwnMessageId &&
@@ -1260,17 +1298,19 @@ export function ChatPanel({
                     role="separator"
                     aria-label={formatDayLabel(message.created_at)}
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
+                      alignSelf: 'center',
                       margin: '12px 0 8px',
-                      fontSize: 11,
-                      color: 'var(--ink-400)',
+                      padding: '4px 12px',
+                      borderRadius: 999,
+                      fontSize: 10,
+                      fontWeight: 600,
+                      letterSpacing: '0.04em',
+                      color: 'rgba(255,255,255,.68)',
+                      background: 'rgba(255,255,255,.06)',
+                      border: '1px solid rgba(255,255,255,.08)',
                     }}
                   >
-                    <span aria-hidden="true" style={{ flex: 1, height: 1, background: 'var(--color-border)' }} />
-                    <span>{formatDayLabel(message.created_at)}</span>
-                    <span aria-hidden="true" style={{ flex: 1, height: 1, background: 'var(--color-border)' }} />
+                    {formatDayLabel(message.created_at)}
                   </div>
                 )}
 
@@ -1279,14 +1319,8 @@ export function ChatPanel({
                     if (el) messageNodeMap.current.set(message.id, el);
                     else messageNodeMap.current.delete(message.id);
                   }}
-                  style={{
-                    justifySelf: mine ? 'end' : 'start',
-                    marginTop: groupedWithPrev ? 0 : 8,
-                    maxWidth: 'min(90%, 540px)',
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    gap: 8,
-                  }}
+                  className={`msg-row ${mine ? 'is-mine msg-bubble-mine' : 'is-other msg-bubble-other'}`}
+                  style={{ marginTop: groupedWithPrev ? 0 : 8 }}
                 >
                   {!mine && (
                     <div
@@ -1301,8 +1335,8 @@ export function ChatPanel({
                         placeItems: 'center',
                         fontSize: 10,
                         fontWeight: 700,
-                        background: 'rgba(255,255,255,.08)',
-                        color: 'var(--ink-200)',
+                        background: 'rgba(255,255,255,.1)',
+                        color: 'var(--ink-100)',
                       }}
                     >
                       {initialsOf(senderName)}
@@ -1310,30 +1344,11 @@ export function ChatPanel({
                   )}
 
                   <div
-                    style={{
-                      padding: '9px 13px',
-                      borderRadius: mine ? '14px 14px 4px 14px' : '14px 14px 14px 4px',
-                      background: isFlashed
-                        ? 'rgba(255,215,0,.22)'
-                        : mine
-                          ? 'rgba(255,215,0,.11)'
-                          : 'rgba(255,255,255,.055)',
-                      border: `1px solid ${
-                        isFlashed
-                          ? '#ffd700'
-                          : message._status === 'failed'
-                            ? 'rgba(248,113,113,.65)'
-                            : message.pinned_at
-                              ? 'rgba(255,215,0,.45)'
-                              : 'var(--color-border)'
-                      }`,
-                      transition: 'background 0.25s ease, border-color 0.25s ease',
-                      opacity: message._status === 'sending' ? 0.72 : 1,
-                      minWidth: 0,
-                    }}
+                    className={`msg-bubble ${mine ? 'is-mine' : 'is-other'}${message.pinned_at ? ' is-pinned' : ''}${message._status === 'failed' ? ' is-failed' : ''}${isFlashed ? ' msg-bubble-flash' : ''}`}
+                    style={{ opacity: message._status === 'sending' ? 0.72 : 1 }}
                   >
                     {!mine && !groupedWithPrev && (
-                      <div className="subtle" style={{ fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#fde047', marginBottom: 3 }}>
                         {senderName}
                       </div>
                     )}
@@ -1346,14 +1361,14 @@ export function ChatPanel({
                           display: 'block',
                           width: '100%',
                           textAlign: 'left',
-                          background: 'rgba(255,255,255,.04)',
+                          background: 'rgba(0,0,0,.22)',
                           border: 0,
-                          borderLeft: '2px solid var(--gold-400)',
-                          borderRadius: 4,
-                          padding: '4px 8px',
+                          borderLeft: '2px solid #ffd700',
+                          borderRadius: 6,
+                          padding: '5px 8px',
                           marginBottom: 6,
                           fontSize: 11,
-                          color: 'var(--ink-300)',
+                          color: 'rgba(255,255,255,.72)',
                           cursor: 'pointer',
                         }}
                       >
@@ -1365,7 +1380,7 @@ export function ChatPanel({
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <input
                           className="input"
-                          style={{ flex: 1, minWidth: 160 }}
+                          style={{ flex: 1, minWidth: 160, minHeight: 34, fontSize: 13 }}
                           value={editingText}
                           onChange={(e) => setEditingText(e.target.value)}
                           onKeyDown={(e) => {
@@ -1375,6 +1390,7 @@ export function ChatPanel({
                               setEditingText('');
                             }
                           }}
+                          autoFocus
                         />
                         <button type="button" className="btn btn-primary" style={{ minHeight: 32, padding: '0 10px', fontSize: 12 }} onClick={() => void saveEdit(message)}>
                           Save
@@ -1384,7 +1400,7 @@ export function ChatPanel({
                         </button>
                       </div>
                     ) : message.deleted_at ? (
-                      <p className="subtle" style={{ fontStyle: 'italic', margin: 0 }}>Message deleted</p>
+                      <p className="subtle" style={{ fontStyle: 'italic', margin: 0, fontSize: 13 }}>Message deleted</p>
                     ) : message.message_type === 'image' && mediaUrl ? (
                       <button
                         type="button"
@@ -1395,21 +1411,21 @@ export function ChatPanel({
                           src={mediaUrl}
                           alt={attachment?.file_name ?? 'Shared image'}
                           width={520}
-                          height={260}
+                          height={280}
                           unoptimized
-                          style={{ width: '100%', height: 'auto', maxHeight: 280, objectFit: 'contain', borderRadius: 8 }}
+                          style={{ width: '100%', height: 'auto', maxHeight: 280, objectFit: 'contain', borderRadius: 10 }}
                         />
                       </button>
                     ) : message.message_type === 'video' && mediaUrl ? (
-                      <video src={mediaUrl} controls style={{ maxWidth: '100%', maxHeight: 280, borderRadius: 8 }} />
+                      <video src={mediaUrl} controls style={{ maxWidth: '100%', maxHeight: 280, borderRadius: 10 }} />
                     ) : message.message_type === 'voice' && mediaUrl ? (
                       <audio src={mediaUrl} controls style={{ maxWidth: '100%' }} />
                     ) : message.message_type === 'file' && mediaUrl ? (
-                      <a href={mediaUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
+                      <a href={mediaUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary" style={{ fontSize: 12 }}>
                         {attachment?.file_name ?? 'Download file'}
                       </a>
                     ) : (
-                      <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.45 }}>
+                      <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.48, fontSize: 14 }}>
                         {renderRichBody(message.body, activeSearch)}
                       </p>
                     )}
@@ -1425,11 +1441,11 @@ export function ChatPanel({
                             onClick={() => void reactTo(message, emoji)}
                             style={{
                               borderRadius: 999,
-                              padding: '2px 7px',
+                              padding: '2px 8px',
                               fontSize: 11,
                               cursor: 'pointer',
-                              border: `1px solid ${info.byMe ? 'rgba(255,215,0,.6)' : 'var(--color-border)'}`,
-                              background: info.byMe ? 'rgba(255,215,0,.16)' : 'rgba(255,255,255,.04)',
+                              border: `1px solid ${info.byMe ? 'rgba(255,215,0,.65)' : 'rgba(255,255,255,.12)'}`,
+                              background: info.byMe ? 'rgba(255,215,0,.2)' : 'rgba(0,0,0,.25)',
                               color: 'inherit',
                             }}
                           >
@@ -1439,105 +1455,116 @@ export function ChatPanel({
                       </div>
                     )}
 
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5, alignItems: 'center' }}>
-                      <span className="subtle" style={{ fontSize: 10 }}>
+                    <div className="msg-meta-line">
+                      {message.pinned_at && <span style={{ color: '#ffd700' }}>Pinned</span>}
+                      {message.edited_at && !message.deleted_at && <span>edited</span>}
+                      <span>
                         {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
-                      {message.edited_at && !message.deleted_at && (
-                        <span className="subtle" style={{ fontSize: 10 }}>edited</span>
-                      )}
-                      {message.pinned_at && <span className="tag" style={{ fontSize: 9 }}>Pinned</span>}
-                      {mine && message._status === 'sending' && (
-                        <span className="subtle" style={{ fontSize: 10 }}>Sending…</span>
-                      )}
+                      {mine && message._status === 'sending' && <span>Sending…</span>}
                       {mine && message._status === 'failed' && (
                         <button
                           type="button"
-                          className="btn btn-ghost"
-                          style={{ minHeight: 20, padding: '0 6px', fontSize: 10, color: '#f87171' }}
                           onClick={() => void send(message)}
+                          style={{ background: 'none', border: 0, padding: 0, color: '#fca5a5', fontSize: 10, fontWeight: 700, cursor: 'pointer' }}
                         >
-                          Failed · Retry
+                          Retry
                         </button>
                       )}
                       {mine && (!message._status || message._status === 'sent') && (
-                        <span className="subtle" style={{ fontSize: 10, color: isReadByOther ? '#ffd700' : undefined }}>
-                          {isReadByOther ? '✓✓ Read' : message.id === latestOwnMessageId ? '✓ Sent' : ''}
+                        <span style={{ color: isReadByOther ? '#fde047' : undefined }}>
+                          {isReadByOther ? '✓✓' : '✓'}
                         </span>
                       )}
-
                       {!message._tempId && !message.deleted_at && (
-                        <>
-                          <button type="button" className="btn btn-ghost" style={{ minHeight: 22, padding: '0 4px', fontSize: 10 }} onClick={() => setReply(message)}>
-                            Reply
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost"
-                            style={{ minHeight: 22, padding: '0 4px', fontSize: 10 }}
-                            aria-expanded={openReactId === message.id}
-                            onClick={() => setOpenReactId((cur) => (cur === message.id ? null : message.id))}
-                          >
-                            React
-                          </button>
-                          {message.message_type === 'text' && (
-                            <button type="button" className="btn btn-ghost" style={{ minHeight: 22, padding: '0 4px', fontSize: 10 }} onClick={() => void copyMessage(message)}>
-                              {copiedId === message.id ? 'Copied' : 'Copy'}
-                            </button>
-                          )}
-                          <button type="button" className="btn btn-ghost" style={{ minHeight: 22, padding: '0 4px', fontSize: 10 }} onClick={() => void pin(message)}>
-                            {message.pinned_at ? 'Unpin' : 'Pin'}
-                          </button>
-                          {!mine && <ReportButton type="message" id={message.id} label="Report" />}
-                          {mine && (
-                            <>
-                              {message.message_type === 'text' && (
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost"
-                                  style={{ minHeight: 22, padding: '0 4px', fontSize: 10 }}
-                                  onClick={() => {
-                                    setEditingId(message.id);
-                                    setEditingText(message.body);
-                                  }}
-                                >
-                                  Edit
-                                </button>
-                              )}
-                              {confirmDeleteId === message.id ? (
-                                <>
-                                  <button type="button" className="btn btn-ghost" style={{ minHeight: 22, padding: '0 4px', fontSize: 10, color: '#f87171' }} onClick={() => void confirmRemove(message)}>
-                                    Confirm
-                                  </button>
-                                  <button type="button" className="btn btn-ghost" style={{ minHeight: 22, padding: '0 4px', fontSize: 10 }} onClick={() => setConfirmDeleteId(null)}>
-                                    Keep
-                                  </button>
-                                </>
-                              ) : (
-                                <button type="button" className="btn btn-ghost" style={{ minHeight: 22, padding: '0 4px', fontSize: 10 }} onClick={() => setConfirmDeleteId(message.id)}>
-                                  Delete
-                                </button>
-                              )}
-                            </>
-                          )}
-                        </>
+                        <button
+                          type="button"
+                          aria-label="Message actions"
+                          aria-expanded={isActionsOpen}
+                          onClick={() => setActiveActionId((cur) => (cur === message.id ? null : message.id))}
+                          style={{
+                            background: isActionsOpen ? 'rgba(255,215,0,.2)' : 'rgba(255,255,255,.08)',
+                            border: 0,
+                            borderRadius: 6,
+                            padding: '1px 5px',
+                            color: isActionsOpen ? '#ffd700' : 'inherit',
+                            fontSize: 11,
+                            lineHeight: 1.2,
+                            cursor: 'pointer',
+                            marginLeft: 2,
+                          }}
+                        >
+                          ⋯
+                        </button>
                       )}
                     </div>
 
-                    {openReactId === message.id && (
-                      <div style={{ display: 'flex', gap: 4, marginTop: 6, padding: '4px 6px', borderRadius: 999, background: 'rgba(0,0,0,.35)', border: '1px solid var(--color-border)', width: 'fit-content' }}>
-                        {QUICK_REACTIONS.map((emoji) => (
-                          <button
-                            key={emoji}
-                            type="button"
-                            className="btn btn-ghost"
-                            style={{ minHeight: 24, padding: '0 5px', fontSize: 14 }}
-                            aria-label={`React ${emoji}`}
-                            onClick={() => void reactTo(message, emoji)}
-                          >
-                            {emoji}
+                    {isActionsOpen && !message._tempId && !message.deleted_at && (
+                      <div className="msg-action-bar msg-sheet-in">
+                        <div style={{ display: 'flex', gap: 2, width: '100%', marginBottom: 4 }}>
+                          {QUICK_REACTIONS.map((emoji) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              aria-label={`React ${emoji}`}
+                              onClick={() => void reactTo(message, emoji)}
+                              style={{
+                                background: 'rgba(255,255,255,.05)',
+                                border: 0,
+                                borderRadius: 8,
+                                padding: '3px 6px',
+                                fontSize: 14,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </div>
+                        <button type="button" className="btn btn-ghost" style={{ minHeight: 26, padding: '0 8px', fontSize: 11 }} onClick={() => { setReply(message); setActiveActionId(null); }}>
+                          Reply
+                        </button>
+                        {message.message_type === 'text' && (
+                          <button type="button" className="btn btn-ghost" style={{ minHeight: 26, padding: '0 8px', fontSize: 11 }} onClick={() => void copyMessage(message)}>
+                            {copiedId === message.id ? 'Copied' : 'Copy'}
                           </button>
-                        ))}
+                        )}
+                        <button type="button" className="btn btn-ghost" style={{ minHeight: 26, padding: '0 8px', fontSize: 11 }} onClick={() => void pin(message)}>
+                          {message.pinned_at ? 'Unpin' : 'Pin'}
+                        </button>
+                        {!mine && <ReportButton type="message" id={message.id} label="Report" />}
+                        {mine && (
+                          <>
+                            {message.message_type === 'text' && (
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                style={{ minHeight: 26, padding: '0 8px', fontSize: 11 }}
+                                onClick={() => {
+                                  setEditingId(message.id);
+                                  setEditingText(message.body);
+                                  setActiveActionId(null);
+                                }}
+                              >
+                                Edit
+                              </button>
+                            )}
+                            {confirmDeleteId === message.id ? (
+                              <>
+                                <button type="button" className="btn btn-ghost" style={{ minHeight: 26, padding: '0 8px', fontSize: 11, color: '#f87171' }} onClick={() => void confirmRemove(message)}>
+                                  Confirm
+                                </button>
+                                <button type="button" className="btn btn-ghost" style={{ minHeight: 26, padding: '0 8px', fontSize: 11 }} onClick={() => setConfirmDeleteId(null)}>
+                                  Keep
+                                </button>
+                              </>
+                            ) : (
+                              <button type="button" className="btn btn-ghost" style={{ minHeight: 26, padding: '0 8px', fontSize: 11, color: '#fca5a5' }} onClick={() => setConfirmDeleteId(message.id)}>
+                                Delete
+                              </button>
+                            )}
+                          </>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1546,49 +1573,76 @@ export function ChatPanel({
             );
           })
         )}
+
+        {typing && (
+          <div className="msg-row is-other msg-bubble-other" style={{ marginTop: 6 }} aria-label={`${title} is typing`}>
+            <div className="msg-typing-dots" aria-hidden="true">
+              <span /><span /><span />
+            </div>
+          </div>
+        )}
         <div ref={bottomRef} />
       </div>
 
       {unseenCount > 0 && (
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-primary msg-float-pill"
           onClick={() => scrollToBottom(true)}
           style={{
             position: 'absolute',
-            right: 18,
-            bottom: 86,
+            right: 16,
+            bottom: 78,
             zIndex: 10,
             minHeight: 34,
-            padding: '0 12px',
+            padding: '0 13px',
             fontSize: 12,
             borderRadius: 999,
-            boxShadow: '0 6px 20px rgba(0,0,0,.45)',
+            boxShadow: '0 8px 24px rgba(0,0,0,.5)',
           }}
         >
-          ↓ {unseenCount} new {unseenCount === 1 ? 'message' : 'messages'}
+          ↓ {unseenCount} new
         </button>
       )}
 
       {reply && (
-        <div style={{ padding: '8px 14px', borderTop: '1px solid var(--color-border)', fontSize: 12, color: 'var(--ink-300)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <div
+          className="msg-sheet-in"
+          style={{
+            padding: '8px 14px',
+            borderTop: '1px solid rgba(255,215,0,.25)',
+            background: 'rgba(255,215,0,.06)',
+            fontSize: 12,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            Replying to: {previewTextFor(reply)}
+            <strong style={{ color: '#ffd700', marginRight: 6 }}>Replying:</strong>
+            {previewTextFor(reply)}
           </span>
-          <button type="button" className="btn btn-ghost" style={{ minHeight: 28, padding: '0 8px', fontSize: 11 }} onClick={() => setReply(null)}>
-            Cancel
+          <button
+            type="button"
+            aria-label="Cancel reply"
+            onClick={() => setReply(null)}
+            style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', padding: 4 }}
+          >
+            <NexoraIcon name="close" size={14} />
           </button>
         </div>
       )}
 
       {showEmojiPicker && (
         <div
+          className="msg-sheet-in"
           role="dialog"
           aria-label="Emoji picker"
           style={{
-            padding: '8px 12px',
-            borderTop: '1px solid var(--color-border)',
-            background: 'rgba(18,16,28,.95)',
+            padding: '10px 12px',
+            borderTop: '1px solid rgba(255,255,255,.08)',
+            background: 'rgba(15,11,26,.98)',
             display: 'grid',
             gridTemplateColumns: 'repeat(8, minmax(0, 1fr))',
             gap: 4,
@@ -1599,7 +1653,7 @@ export function ChatPanel({
               key={emoji}
               type="button"
               className="btn btn-ghost"
-              style={{ minHeight: 32, padding: 0, fontSize: 18 }}
+              style={{ minHeight: 34, padding: 0, fontSize: 19 }}
               aria-label={`Insert ${emoji}`}
               onClick={() => insertEmoji(emoji)}
             >
@@ -1610,7 +1664,7 @@ export function ChatPanel({
       )}
 
       {error && (
-        <div className="error-notice" role="alert" style={{ margin: '0 14px 8px' }}>
+        <div className="error-notice" role="alert" style={{ margin: '0 12px 8px' }}>
           <span className="error-notice-icon" aria-hidden="true">!</span>
           <p>{error}</p>
           <button type="button" className="error-retry" onClick={() => void loadMessages(activeSearch)}>
@@ -1620,65 +1674,23 @@ export function ChatPanel({
       )}
 
       <form
-        className="chat-composer-form"
+        className="msg-composer"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
         }}
-        style={{
-          display: 'flex',
-          flexWrap: 'nowrap',
-          gap: 6,
-          padding: 10,
-          borderTop: '1px solid var(--color-border)',
-          alignItems: 'flex-end',
-        }}
       >
-        <label htmlFor="message-composer" className="sr-only">Message</label>
         <button
           type="button"
-          className="icon-button"
-          style={{ flexShrink: 0 }}
-          title="Attach image, video, voice note or file"
+          className="msg-composer-btn"
+          title="Attach file"
           aria-label="Attach image, video, voice note or file"
           onClick={() => fileRef.current?.click()}
           disabled={busy || recording}
         >
-          +
+          <NexoraIcon name="plus" size={18} />
         </button>
-        <button
-          type="button"
-          className="icon-button"
-          style={{ flexShrink: 0 }}
-          title="Emoji picker"
-          aria-label="Toggle emoji picker"
-          aria-expanded={showEmojiPicker}
-          onClick={() => setShowEmojiPicker((v) => !v)}
-          disabled={recording}
-        >
-          ☺
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          style={{ flexShrink: 0, color: recording ? '#f87171' : undefined }}
-          title={recording ? 'Stop and send voice note' : 'Record voice note'}
-          aria-label={recording ? 'Stop and send voice note' : 'Record voice note'}
-          onClick={() => void toggleVoiceRecording(false)}
-          disabled={busy}
-        >
-          {recording ? '■' : '●'}
-        </button>
-        {recording && (
-          <button
-            type="button"
-            className="btn btn-ghost"
-            style={{ flexShrink: 0, minHeight: 38, padding: '0 8px', fontSize: 11, color: '#f87171' }}
-            onClick={() => void toggleVoiceRecording(true)}
-          >
-            Discard
-          </button>
-        )}
+
         <input
           ref={fileRef}
           type="file"
@@ -1690,45 +1702,94 @@ export function ChatPanel({
             e.currentTarget.value = '';
           }}
         />
-        <textarea
-          ref={textareaRef}
-          id="message-composer"
-          className="input"
-          rows={1}
-          style={{
-            flex: 1,
-            minWidth: 0,
-            resize: 'none',
-            minHeight: 40,
-            maxHeight: 132,
-            paddingTop: 9,
-            paddingBottom: 9,
-            lineHeight: 1.35,
-          }}
-          maxLength={MAX_MESSAGE_CHARS}
-          aria-label="Message"
-          value={body}
-          onKeyDown={handleComposerKeyDown}
-          onPaste={handlePaste}
-          onChange={(e) => {
-            setBody(e.target.value);
-            const now = Date.now();
-            if (now - lastTypingSentRef.current > 1200) {
-              lastTypingSentRef.current = now;
-              void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { userId } });
-            }
-          }}
-          placeholder={recording ? `Recording… ${formatDuration(recordingSec)}` : 'Write a message…'}
-        />
-        <button
-          className="btn btn-primary"
-          style={{ flexShrink: 0, padding: '0 14px', minHeight: 40 }}
-          type="submit"
-          disabled={busy || recording || !body.trim()}
-          aria-busy={busy}
-        >
-          Send
-        </button>
+
+        <div className="msg-input-wrap">
+          <label htmlFor="message-composer" className="sr-only">Message</label>
+          <textarea
+            ref={textareaRef}
+            id="message-composer"
+            className="msg-textarea"
+            rows={1}
+            maxLength={MAX_MESSAGE_CHARS}
+            aria-label="Message"
+            value={body}
+            onKeyDown={handleComposerKeyDown}
+            onPaste={handlePaste}
+            onChange={(e) => {
+              setBody(e.target.value);
+              const now = Date.now();
+              if (now - lastTypingSentRef.current > 1200) {
+                lastTypingSentRef.current = now;
+                void channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { userId } });
+              }
+            }}
+            placeholder={recording ? `Recording ${formatDuration(recordingSec)}…` : 'Message…'}
+          />
+          <button
+            type="button"
+            aria-label="Toggle emoji picker"
+            aria-expanded={showEmojiPicker}
+            onClick={() => setShowEmojiPicker((v) => !v)}
+            disabled={recording}
+            style={{
+              background: 'none',
+              border: 0,
+              color: showEmojiPicker ? '#ffd700' : 'rgba(255,255,255,.62)',
+              cursor: 'pointer',
+              padding: '8px 6px',
+              display: 'inline-flex',
+              alignSelf: 'center',
+            }}
+          >
+            <NexoraIcon name="spark" size={17} />
+          </button>
+        </div>
+
+        {recording ? (
+          <>
+            <button
+              type="button"
+              className="msg-composer-btn"
+              title="Discard voice note"
+              aria-label="Discard voice note"
+              onClick={() => void toggleVoiceRecording(true)}
+            >
+              <NexoraIcon name="close" size={17} />
+            </button>
+            <button
+              type="button"
+              className="msg-composer-btn is-rec"
+              title="Stop and send voice note"
+              aria-label="Stop and send voice note"
+              onClick={() => void toggleVoiceRecording(false)}
+              disabled={busy}
+            >
+              <span className="msg-rec-dot" style={{ width: 10, height: 10, borderRadius: 2, background: '#f87171', display: 'inline-block' }} />
+            </button>
+          </>
+        ) : body.trim() ? (
+          <button
+            className="msg-composer-btn is-send"
+            type="submit"
+            disabled={busy}
+            aria-busy={busy}
+            aria-label="Send message"
+            title="Send"
+          >
+            <NexoraIcon name="arrow-up-right" size={18} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="msg-composer-btn"
+            title="Record voice note"
+            aria-label="Record voice note"
+            onClick={() => void toggleVoiceRecording(false)}
+            disabled={busy}
+          >
+            <NexoraIcon name="play" size={16} />
+          </button>
+        )}
       </form>
 
       {(charCount > 200 || (otherSharesReadReceipts && otherReadAt)) && (
@@ -1738,7 +1799,8 @@ export function ChatPanel({
             fontSize: 10,
             display: 'flex',
             justifyContent: 'space-between',
-            padding: '0 14px 8px',
+            padding: '0 14px 7px',
+            background: 'rgba(12, 9, 21, 0.92)',
           }}
         >
           <span style={{ color: charCount > 9000 ? '#f87171' : undefined }}>
@@ -1746,7 +1808,7 @@ export function ChatPanel({
           </span>
           <span>
             {otherSharesReadReceipts && otherReadAt
-              ? `Last read ${new Date(otherReadAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+              ? `Read ${new Date(otherReadAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
               : ''}
           </span>
         </div>
