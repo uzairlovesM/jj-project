@@ -459,9 +459,9 @@ export function ChatPanel({
                   ? current.filter((item) => !(item._tempId && item.body === row.body))
                   : current;
               if (withoutMatchingTemp.some((item) => item.id === row.id)) {
-                return withoutMatchingTemp.map((item) => (item.id === row.id ? { ...item, ...row, _status: 'sent' } : item));
+                return withoutMatchingTemp.map((item) => (item.id === row.id ? { ...item, ...row, _status: 'sent' as const } : item));
               }
-              return [...withoutMatchingTemp, { ...row, _status: 'sent' }].sort((a, b) =>
+              return [...withoutMatchingTemp, { ...row, _status: 'sent' as const }].sort((a, b) =>
                 a.created_at.localeCompare(b.created_at),
               );
             });
@@ -573,7 +573,7 @@ export function ChatPanel({
 
     setMessages((prev) =>
       retryTemp
-        ? prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'sending' } : m))
+        ? prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'sending' as const } : m))
         : [...prev, optimistic],
     );
     scrollToBottom(true);
@@ -592,7 +592,7 @@ export function ChatPanel({
         .single();
 
       if (sendError || !inserted) {
-        setMessages((prev) => prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'failed' } : m)));
+        setMessages((prev) => prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'failed' as const } : m)));
         setError('Message could not be sent. Tap Retry on the message or try again.');
         if (!retryTemp) setBody(text);
       } else {
@@ -606,7 +606,7 @@ export function ChatPanel({
         if (!retryTemp) setReply(null);
       }
     } catch {
-      setMessages((prev) => prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'failed' } : m)));
+      setMessages((prev) => prev.map((m) => (m._tempId === tempId ? { ...m, _status: 'failed' as const } : m)));
       setError('Message could not be sent. Tap Retry on the message or try again.');
       if (!retryTemp) setBody(text);
     } finally {
@@ -1460,7 +1460,7 @@ export function ChatPanel({
                           Failed · Retry
                         </button>
                       )}
-                      {mine && !message._status && (
+                      {mine && (!message._status || message._status === 'sent') && (
                         <span className="subtle" style={{ fontSize: 10, color: isReadByOther ? '#ffd700' : undefined }}>
                           {isReadByOther ? '✓✓ Read' : message.id === latestOwnMessageId ? '✓ Sent' : ''}
                         </span>
