@@ -13,6 +13,7 @@ export function GET() {
 Nexora (official web app at ${SITE_URL}) is a free, installable Progressive Web App (PWA) combining **social quiz campaigns**, **friend circles**, **real-time encrypted messaging**, and **browser games** (Ludo Royal, Pro Chess, Connect 4 Duel, Daily Word Race, Memory Matrix, and Reflex Orb). It is distinct from unrelated companies or cryptocurrency tokens that also use the name "Nexora".
 
 ## Live Multiplayer Arena & Arcade (Play Free in Browser)
+- [Pro Arcade (Ready-Made Games)](${absoluteUrl('/arena/arcade')}): Play 74+ MIT-licensed Moddable Chess variants with 5 AI levels and live themes, official Lichess Daily Puzzles, and live Grandmaster TV.
 - [Nexora Arena Lobby](${absoluteUrl('/arena')}): Quick Join matchmaking, open public rooms, private 6-character invite codes, and live game stats.
 - [Ludo Royal](${absoluteUrl('/arena/ludo')}): Classic 15×15 board with 3D tumbling dice, real-time 1v1 multiplayer (server-verified dice), Private Invite links, 3 Smart AI bots, and 2P/4P local pass-and-play.
 - [Pro Chess Arena](${absoluteUrl('/arena/chess')}): Full-rule chess powered by chess.js and react-chessboard with real-time multiplayer, auto board orientation, tactical Smart AI, move history, and undo.

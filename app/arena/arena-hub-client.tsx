@@ -167,6 +167,9 @@ export function ArenaHubClient() {
             >
               {busyAction === 'connect4:quick_join:public' ? 'Finding…' : '⚡ Connect 4 Live'}
             </button>
+            <Link href="/arena/arcade" className="btn btn-secondary">
+              ♟ Pro Arcade (74+ Variants)
+            </Link>
           </div>
           {!signedOut && (
             <div style={{ display: 'flex', gap: '1.25rem', marginTop: '0.4rem', fontSize: '0.84rem', color: 'var(--ink-300)' }}>

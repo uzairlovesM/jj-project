@@ -71,10 +71,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: languageAlternates('/arena/word-race'),
     },
     {
+      url: absoluteUrl('/arena/arcade'),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+      images: [absoluteUrl('/arena/arcade/opengraph-image')],
+      alternates: languageAlternates('/arena/arcade'),
+    },
+    {
       url: absoluteUrl('/arena/memory-matrix'),
       lastModified,
       changeFrequency: 'weekly',
       priority: 0.85,
+      images: [absoluteUrl('/arena/memory-matrix/opengraph-image')],
       alternates: languageAlternates('/arena/memory-matrix'),
     },
     {
@@ -82,6 +91,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: 'weekly',
       priority: 0.85,
+      images: [absoluteUrl('/arena/reflex-orb/opengraph-image')],
       alternates: languageAlternates('/arena/reflex-orb'),
     },
     {

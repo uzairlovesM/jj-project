@@ -32,6 +32,7 @@ export const PUBLIC_STATIC_ROUTES = [
   { path: '/arena/word-race', changeFrequency: 'daily' as const, priority: 0.85 },
   { path: '/arena/memory-matrix', changeFrequency: 'weekly' as const, priority: 0.85 },
   { path: '/arena/reflex-orb', changeFrequency: 'weekly' as const, priority: 0.85 },
+  { path: '/arena/arcade', changeFrequency: 'weekly' as const, priority: 0.9 },
   { path: '/features', changeFrequency: 'weekly' as const, priority: 0.9 },
   { path: '/how-it-works', changeFrequency: 'monthly' as const, priority: 0.85 },
   { path: '/topics', changeFrequency: 'weekly' as const, priority: 0.9 },

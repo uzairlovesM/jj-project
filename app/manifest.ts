@@ -43,6 +43,13 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
       },
       {
+        name: 'Pro Arcade',
+        short_name: 'Arcade',
+        description: '74+ ready-made chess variants, daily puzzle & live TV',
+        url: '/arena/arcade',
+        icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
+      {
         name: 'Daily Word Race',
         short_name: 'Word Race',
         description: 'Solve today’s 5-letter word challenge',
