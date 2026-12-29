@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
 
 type Tab = 'variants' | 'puzzle' | 'tv';
@@ -27,6 +27,30 @@ export function ArcadeClient() {
   const [theme, setTheme] = useState<BoardTheme>('cosmic');
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const boardWrapRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    function onFsChange() {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (boardWrapRef.current?.requestFullscreen) {
+        await boardWrapRef.current.requestFullscreen();
+      } else if (iframeRef.current?.requestFullscreen) {
+        await iframeRef.current.requestFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen denial on restricted mobile browsers
+    }
+  }
 
   function postToBoard(payload: Record<string, unknown>) {
     iframeRef.current?.contentWindow?.postMessage(payload, 'https://engine.moddable.games');
@@ -58,7 +82,7 @@ export function ArcadeClient() {
       </nav>
 
       <section
-        className="panel panel-pad nx-glow-frame"
+        className="panel panel-pad nx-glow-frame nx-arena-floor"
         style={{
           display: 'grid',
           gap: '1rem',
@@ -99,23 +123,18 @@ export function ArcadeClient() {
 
         {tab === 'variants' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(260px, 0.65fr)', gap: '1.25rem', alignItems: 'start' }}>
-            <div
-              style={{
-                borderRadius: 18,
-                overflow: 'hidden',
-                border: '1px solid rgba(250,204,21,0.32)',
-                background: '#0d0916',
-                boxShadow: '0 24px 60px rgba(0,0,0,0.48)',
-              }}
-            >
-              <iframe
-                ref={iframeRef}
-                src="https://engine.moddable.games/play/?embed=1&variant=standard"
-                title="Moddable Chess — Ready-Made 74+ Variants Engine"
-                loading="lazy"
-                allow="fullscreen"
-                style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: 620, border: 0, display: 'block' }}
-              />
+            <div ref={boardWrapRef} className="nx-game-bezel">
+              <div className="nx-game-bezel-inner">
+                <iframe
+                  ref={iframeRef}
+                  src="https://engine.moddable.games/play/?embed=1&variant=standard"
+                  title="Moddable Chess — Ready-Made 74+ Variants Engine"
+                  loading="lazy"
+                  allow="fullscreen"
+                  allowFullScreen
+                  style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: isFullscreen ? '100vh' : 620, border: 0, display: 'block' }}
+                />
+              </div>
             </div>
 
             <aside style={{ display: 'grid', gap: '1rem' }}>
@@ -194,6 +213,9 @@ export function ArcadeClient() {
                 <button type="button" className="btn btn-secondary" style={{ flex: 1, minHeight: 36, fontSize: 12 }} onClick={() => postToBoard({ type: 'chess:flip' })}>
                   Flip
                 </button>
+                <button type="button" className="btn btn-secondary" style={{ flex: 1, minHeight: 36, fontSize: 12 }} onClick={() => void toggleFullscreen()} aria-pressed={isFullscreen}>
+                  {isFullscreen ? 'Exit Full' : 'Fullscreen'}
+                </button>
               </div>
               <p className="subtle" style={{ margin: 0, fontSize: 11 }}>
                 Powered by <a href="https://moddable.games/engines/moddable-chess/" target="_blank" rel="noopener noreferrer" style={{ color: '#facc15' }}>Moddable Chess</a> (MIT License).
@@ -204,13 +226,17 @@ export function ArcadeClient() {
 
         {tab === 'puzzle' && (
           <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
-            <div style={{ width: '100%', maxWidth: 460, borderRadius: 18, overflow: 'hidden', border: '1px solid rgba(192,132,252,0.4)', background: '#161512', boxShadow: '0 24px 60px rgba(0,0,0,0.48)' }}>
-              <iframe
-                src="https://lichess.org/training/frame?theme=purple&bg=dark"
-                title="Lichess Official Daily Chess Puzzle"
-                loading="lazy"
-                style={{ width: '100%', height: 480, border: 0, display: 'block' }}
-              />
+            <div className="nx-game-bezel" style={{ width: '100%', maxWidth: 472 }}>
+              <div className="nx-game-bezel-inner">
+                <iframe
+                  src="https://lichess.org/training/frame?theme=purple&bg=dark"
+                  title="Lichess Official Daily Chess Puzzle"
+                  loading="lazy"
+                  allow="fullscreen"
+                  allowFullScreen
+                  style={{ width: '100%', height: 480, border: 0, display: 'block' }}
+                />
+              </div>
             </div>
             <p className="subtle" style={{ margin: 0, fontSize: 12 }}>
               Official free embed from <a href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" style={{ color: '#c084fc' }}>Lichess.org</a>.
@@ -220,13 +246,17 @@ export function ArcadeClient() {
 
         {tab === 'tv' && (
           <div style={{ display: 'grid', justifyItems: 'center', gap: 12 }}>
-            <div style={{ width: '100%', maxWidth: 460, borderRadius: 18, overflow: 'hidden', border: '1px solid rgba(250,204,21,0.35)', background: '#161512', boxShadow: '0 24px 60px rgba(0,0,0,0.48)' }}>
-              <iframe
-                src="https://lichess.org/tv/frame?theme=purple&bg=dark"
-                title="Lichess Live Grandmaster TV"
-                loading="lazy"
-                style={{ width: '100%', height: 480, border: 0, display: 'block' }}
-              />
+            <div className="nx-game-bezel" style={{ width: '100%', maxWidth: 472 }}>
+              <div className="nx-game-bezel-inner">
+                <iframe
+                  src="https://lichess.org/tv/frame?theme=purple&bg=dark"
+                  title="Lichess Live Grandmaster TV"
+                  loading="lazy"
+                  allow="fullscreen"
+                  allowFullScreen
+                  style={{ width: '100%', height: 480, border: 0, display: 'block' }}
+                />
+              </div>
             </div>
             <p className="subtle" style={{ margin: 0, fontSize: 12 }}>
               Live top-rated games courtesy of <a href="https://lichess.org/tv" target="_blank" rel="noopener noreferrer" style={{ color: '#facc15' }}>Lichess TV</a>.

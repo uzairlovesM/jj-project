@@ -78,6 +78,20 @@ export function MessagesClient({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [requestBusy, setRequestBusy] = useState('');
+  const [draftMap, setDraftMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const next: Record<string, boolean> = {};
+      for (const conv of conversations) {
+        const val = window.localStorage.getItem(`nexora:draft:${userId}:${conv.id}`);
+        if (val && val.trim().length > 0) next[conv.id] = true;
+      }
+      setDraftMap(next);
+    } catch {
+      // Ignore storage access errors in restricted browsing modes
+    }
+  }, [conversations, userId, activeId]);
 
   // On desktop auto-select first conversation; on mobile keep full Inbox list first unless deep-linked
   useEffect(() => {
@@ -385,7 +399,7 @@ export function MessagesClient({
           })}
         </div>
 
-        <div className="msg-list-scroll">
+        <div className="msg-list-scroll nx-stagger">
           {filteredConversations.length === 0 ? (
             <div style={{ padding: '24px 12px', textAlign: 'center' }}>
               <p className="muted" style={{ fontSize: 13, margin: 0 }}>
@@ -401,6 +415,7 @@ export function MessagesClient({
               const isMuted = Boolean(
                 conversation.mutedUntil && new Date(conversation.mutedUntil).getTime() > Date.now(),
               );
+              const hasDraft = Boolean(draftMap[conversation.id] && !isSelected);
               return (
                 <button
                   key={conversation.id}
@@ -467,6 +482,25 @@ export function MessagesClient({
                               ? `@${conversation.otherUsername}`
                               : 'Direct message'}
                       </span>
+                      {hasDraft && (
+                        <span
+                          aria-label="Unsent draft"
+                          style={{
+                            padding: '1px 6px',
+                            borderRadius: 999,
+                            fontSize: 9,
+                            fontWeight: 700,
+                            letterSpacing: '0.04em',
+                            textTransform: 'uppercase',
+                            color: '#f5b942',
+                            background: 'rgba(245,185,66,.14)',
+                            border: '1px solid rgba(245,185,66,.35)',
+                            flexShrink: 0,
+                          }}
+                        >
+                          Draft
+                        </span>
+                      )}
                       {isMuted && (
                         <span title="Muted" aria-label="Muted" style={{ opacity: 0.55, display: 'inline-flex' }}>
                           <NexoraIcon name="bell" size={12} />
