@@ -114,7 +114,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE_HEADERS });
     }
 
-    const q = (new URL(request.url).searchParams.get('q') ?? '').replace(/[^a-zA-Z0-9_ @-]/g, '').trim().slice(0, 80);
+    const q = (new URL(request.url).searchParams.get('q') ?? '').replace(/[^a-zA-Z0-9 @-]/g, '').trim().slice(0, 80);
     let query = supabase
       .from('nexora_profiles')
       .select('id,username,friend_id,display_name,bio,avatar_file_id,profile_visibility,friend_request_policy')

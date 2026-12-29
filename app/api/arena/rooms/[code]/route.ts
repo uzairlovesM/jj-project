@@ -319,6 +319,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
       if (room.host_id !== user.id && room.guest_id !== user.id) {
         return NextResponse.json({ error: 'Only match players can start a rematch.' }, { status: 403, headers: RESPONSE_HEADERS });
       }
+      if (room.status === 'playing') {
+        return NextResponse.json({ error: 'Finish the current match before starting a rematch.' }, { status: 409, headers: RESPONSE_HEADERS });
+      }
       const nextState =
         room.game_type === 'chess'
           ? createInitialChessState()
@@ -355,6 +358,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
       if (room.host_id !== user.id && room.guest_id !== user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403, headers: RESPONSE_HEADERS });
       }
+      if (room.status === 'finished') {
+        return NextResponse.json({ error: 'Finished matches cannot be cancelled.' }, { status: 409, headers: RESPONSE_HEADERS });
+      }
       const { data: updated } = await supabase
         .from('nexora_game_rooms')
         .update({ status: 'cancelled', updated_at: nowIso })
@@ -375,7 +381,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ code:
         return NextResponse.json({ error: 'Cannot claim timeout right now.' }, { status: 403, headers: RESPONSE_HEADERS });
       }
       const elapsedMs = Date.now() - new Date(room.last_move_at).getTime();
-      if (elapsedMs < 25000) {
+      const timeoutMs = room.game_type === 'chess' ? 120_000 : room.game_type === 'ludo' ? 60_000 : 45_000;
+      if (elapsedMs < timeoutMs) {
         return NextResponse.json({ error: 'Give your opponent a few more seconds.' }, { status: 409, headers: RESPONSE_HEADERS });
       }
       const { data: updated } = await supabase
