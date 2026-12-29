@@ -53,9 +53,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
 
+    const keys =
+      body.keys && typeof body.keys === 'object' && !Array.isArray(body.keys)
+        ? (body.keys as Record<string, unknown>)
+        : null;
     const endpoint = typeof body.endpoint === 'string' ? body.endpoint.trim() : '';
-    const p256dh = typeof body.keys?.p256dh === 'string' ? body.keys.p256dh.trim() : '';
-    const auth = typeof body.keys?.auth === 'string' ? body.keys.auth.trim() : '';
+    const p256dh = typeof keys?.p256dh === 'string' ? keys.p256dh.trim() : '';
+    const auth = typeof keys?.auth === 'string' ? keys.auth.trim() : '';
 
     const rate = checkRateLimit(`push-sub:${user.id}`, 15, 60_000);
     if (!rate.allowed) {

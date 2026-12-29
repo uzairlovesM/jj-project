@@ -32,24 +32,27 @@ export async function POST(request: Request) {
     if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
 
     const basics = validateProfileBasics(body);
-    const birthAge = typeof body.birthDate === 'string' ? ageOnUtcDate(body.birthDate) : null;
+    const birthDate = typeof body.birthDate === 'string' ? body.birthDate : '';
+    const birthAge = birthDate ? ageOnUtcDate(birthDate) : null;
     if (!isAllowedProfileValue('birth_date_visibility', body.birthDateVisibility)) basics.birthDateVisibility = 'Choose a supported birthday privacy option.';
     if (typeof body.birthdayVisible !== 'boolean') basics.birthdayVisible = 'Choose whether your birthday is visible to friends.';
-    if (!body.birthDate || birthAge === null) basics.birthDate = 'Enter a valid date of birth.';
+    if (!birthDate || birthAge === null) basics.birthDate = 'Enter a valid date of birth.';
     else if (birthAge < 13) basics.birthDate = 'Nexora is available to people aged 13 and over.';
     else if (birthAge > 120) basics.birthDate = 'Enter a valid date of birth.';
     const firstError = Object.values(basics)[0];
     if (firstError) return NextResponse.json({ error: firstError, fieldErrors: basics }, { status: 400, headers: RESPONSE_HEADERS });
 
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    const displayName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
     const { data, error } = await supabase.rpc('complete_profile', {
-      p_username: body.username.trim(),
-      p_display_name: body.displayName.trim(),
-      p_bio: body.bio ?? '',
-      p_birth_date: body.birthDate,
-      p_locale: body.locale,
-      p_interests: body.interests ?? [],
+      p_username: username,
+      p_display_name: displayName,
+      p_bio: typeof body.bio === 'string' ? body.bio : '',
+      p_birth_date: birthDate,
+      p_locale: typeof body.locale === 'string' ? body.locale : '',
+      p_interests: Array.isArray(body.interests) ? body.interests : [],
       p_birthday_visible: body.birthdayVisible === true,
-      p_birth_date_visibility: body.birthDateVisibility,
+      p_birth_date_visibility: typeof body.birthDateVisibility === 'string' ? body.birthDateVisibility : '',
     });
     if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'Profile could not be saved. Review the details and try again.') }, { status: 400, headers: RESPONSE_HEADERS });
     return NextResponse.json({ profile: data }, { headers: RESPONSE_HEADERS });
@@ -70,18 +73,22 @@ export async function PUT(request: Request) {
     const user = userResult.data?.user;
     if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
 
+    const websiteUrl = typeof body.websiteUrl === 'string' ? body.websiteUrl.trim() : '';
+    const locationLabel = typeof body.locationLabel === 'string' ? body.locationLabel.trim() : '';
     const validation = validateProfileBasics({ ...body, websiteUrl: body.websiteUrl ?? '', locationLabel: body.locationLabel ?? '' });
     const firstError = Object.values(validation)[0];
     if (firstError) return NextResponse.json({ error: firstError, fieldErrors: validation }, { status: 400, headers: RESPONSE_HEADERS });
 
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    const displayName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
     const { data, error } = await supabase.rpc('update_public_profile_v2', {
-      p_username: body.username.trim(),
-      p_display_name: body.displayName.trim(),
-      p_bio: body.bio ?? '',
-      p_locale: body.locale,
-      p_interests: body.interests ?? [],
-      p_website_url: body.websiteUrl?.trim() || null,
-      p_location_label: body.locationLabel?.trim() || null,
+      p_username: username,
+      p_display_name: displayName,
+      p_bio: typeof body.bio === 'string' ? body.bio : '',
+      p_locale: typeof body.locale === 'string' ? body.locale : '',
+      p_interests: Array.isArray(body.interests) ? body.interests : [],
+      p_website_url: websiteUrl || null,
+      p_location_label: locationLabel || null,
     });
     if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'Profile could not be updated. Review the details and try again.') }, { status: 400, headers: RESPONSE_HEADERS });
     return NextResponse.json({ saved: data }, { headers: RESPONSE_HEADERS });
