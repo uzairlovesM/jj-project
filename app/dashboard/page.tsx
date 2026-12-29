@@ -21,10 +21,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
+  // Plain scalar queries only — avoids fragile nested PostgREST embed (PGRST200).
   const [profileResult, campaignResult, attemptResult, friendsResult, followersResult] = await Promise.all([
     supabase.from('nexora_profiles').select('username,friend_id,display_name,avatar_file_id,locale,onboarding_completed').eq('id', user.id).maybeSingle(),
     supabase.from('nexora_campaigns').select('id,title,visibility,status,published_at,created_at').eq('owner_id', user.id).order('created_at', { ascending: false }).limit(12),
-    supabase.from('nexora_campaign_attempts').select('id,status,result_released,campaign_id,started_at,campaigns:nexora_campaigns(title)').eq('participant_id', user.id).order('started_at', { ascending: false }).limit(8),
+    supabase.from('nexora_campaign_attempts').select('id,status,result_released,campaign_id,started_at').eq('participant_id', user.id).order('started_at', { ascending: false }).limit(8),
     supabase.from('nexora_friendships').select('id', { count: 'exact', head: true }).or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`).eq('status', 'accepted'),
     supabase.from('nexora_followers').select('follower_id', { count: 'exact', head: true }).eq('followed_id', user.id),
   ]);
@@ -33,17 +34,37 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   if (!profile?.onboarding_completed) redirect('/onboarding');
 
   const campaigns = campaignResult.data ?? [];
-  const attempts = attemptResult.data ?? [];
+  const rawAttempts = attemptResult.data ?? [];
+  const attemptCampaignIds = [...new Set(rawAttempts.map(item => item.campaign_id).filter(Boolean))];
+  const campaignTitles = new Map<string, string>();
+  for (const c of campaigns) campaignTitles.set(c.id, c.title);
+
+  const missingCampaignIds = attemptCampaignIds.filter(id => !campaignTitles.has(id));
+  if (missingCampaignIds.length) {
+    const { data: extraCampaigns, error: extraError } = await supabase
+      .from('nexora_campaigns')
+      .select('id,title')
+      .in('id', missingCampaignIds);
+    if (!extraError && extraCampaigns) {
+      for (const c of extraCampaigns) campaignTitles.set(c.id, c.title);
+    }
+  }
+
+  const attempts = rawAttempts.map(item => ({
+    ...item,
+    campaignTitle: campaignTitles.get(item.campaign_id) ?? 'Campaign',
+  }));
+
   const completedRecent = attempts.filter(item => item.status === 'completed').length;
   const inProgress = attempts.find(item => item.status !== 'completed');
   const nextHref = inProgress ? `/campaigns/${inProgress.campaign_id}` : '/community';
   const nextTitle = inProgress ? 'Continue your campaign' : 'Explore a new challenge';
   const nextDescription = inProgress
-    ? ((inProgress.campaigns as { title?: string } | null)?.title ?? 'Pick up your latest attempt where you left it.')
+    ? (inProgress.campaignTitle !== 'Campaign' ? inProgress.campaignTitle : 'Pick up your latest attempt where you left it.')
     : 'Find a public quiz, meet a creator and test what you know.';
 
   return (
-    <main className="page-main dashboard-main">
+    <main className="page-main dashboard-main nx-enter">
       {queryError === 'logout' && <p className="error-notice" role="alert">Sign out could not be completed. Check your connection and try again.</p>}
 
       <div className="dashboard-heading">
@@ -60,7 +81,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      <section className="play-hub-feature" aria-labelledby="play-hub-feature-title">
+      <section className="play-hub-feature nx-glow-frame" aria-labelledby="play-hub-feature-title">
         <div className="play-hub-art" aria-hidden="true"><Image src="/art/eclipse-arena.webp" alt="" width={640} height={520} priority unoptimized /></div>
         <div className="play-hub-copy">
           <span className="play-hub-kicker"><NexoraIcon name="spark" size={15}/> YOUR NEXT MOVE</span>
@@ -75,10 +96,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </section>
 
       <section className="dashboard-stat-grid" aria-label="Your recent Nexora activity">
-        <article className="dashboard-stat-card"><span className="dashboard-stat-icon"><NexoraIcon name="layers"/></span><div><strong>{campaigns.length}</strong><span>Recent campaigns</span></div><small>Last 12</small></article>
-        <article className="dashboard-stat-card"><span className="dashboard-stat-icon"><NexoraIcon name="users"/></span><div><strong>{friendsResult.count ?? 0}</strong><span>Friends</span></div><small>Your circle</small></article>
-        <article className="dashboard-stat-card"><span className="dashboard-stat-icon"><NexoraIcon name="check"/></span><div><strong>{completedRecent}</strong><span>Recent completions</span></div><small>Last 8 attempts</small></article>
-        <article className="dashboard-stat-card"><span className="dashboard-stat-icon"><NexoraIcon name="user"/></span><div><strong>{followersResult.count ?? 0}</strong><span>Followers</span></div><small>Creator reach</small></article>
+        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="layers"/></span><div><strong>{campaigns.length}</strong><span>Recent campaigns</span></div><small>Last 12</small></article>
+        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="users"/></span><div><strong>{friendsResult.count ?? 0}</strong><span>Friends</span></div><small>Your circle</small></article>
+        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="check"/></span><div><strong>{completedRecent}</strong><span>Recent completions</span></div><small>Last 8 attempts</small></article>
+        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="user"/></span><div><strong>{followersResult.count ?? 0}</strong><span>Followers</span></div><small>Creator reach</small></article>
       </section>
 
       <div className="dashboard-content-grid">
@@ -89,7 +110,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <Link href="/campaigns/new" className="text-action">Create new <NexoraIcon name="arrow-up-right" size={15}/></Link>
             </div>
             {campaigns.length ? <div className="dashboard-campaign-list">{campaigns.map((campaign, index) => (
-              <article className="dashboard-campaign-row" key={campaign.id}>
+              <article className="dashboard-campaign-row nx-lift" key={campaign.id}>
                 <span className="dashboard-campaign-number">{String(index + 1).padStart(2, '0')}</span>
                 <div className="dashboard-campaign-info">
                   <h3>{campaign.title}</h3>
@@ -110,9 +131,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <Link href="/community" className="text-action">Explore <NexoraIcon name="arrow-up-right" size={15}/></Link>
             </div>
             {attempts.length ? <div className="dashboard-attempt-list">{attempts.map(item => (
-              <article className="dashboard-attempt-row" key={item.id}>
+              <article className="dashboard-attempt-row nx-lift" key={item.id}>
                 <span className={`attempt-state-mark${item.status === 'completed' ? ' is-complete' : ''}`}><NexoraIcon name={item.status === 'completed' ? 'check' : 'clock'} size={17}/></span>
-                <div className="dashboard-attempt-info"><h3>{(item.campaigns as { title?: string } | null)?.title ?? 'Campaign'}</h3><span>{item.status === 'completed' ? (item.result_released ? 'Completed · results released' : 'Completed · results pending') : 'In progress'}</span></div>
+                <div className="dashboard-attempt-info"><h3>{item.campaignTitle}</h3><span>{item.status === 'completed' ? (item.result_released ? 'Completed · results released' : 'Completed · results pending') : 'In progress'}</span></div>
                 <Link href={`/campaigns/${item.campaign_id}`} className="dashboard-row-action" aria-label="Open campaign"><NexoraIcon name="chevron-right" size={18}/></Link>
               </article>
             ))}</div> : <div className="dashboard-empty dashboard-empty-compact"><h3>Your play history starts here.</h3><p>Join a public campaign or use a code shared by a friend.</p><Link href="/community" className="text-action">Browse community <NexoraIcon name="arrow-up-right" size={15}/></Link></div>}
@@ -124,11 +145,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="eyebrow">QUICK ACCESS</span>
             <h2 className="display">Make a move.</h2>
             <div className="dashboard-quick-links">
-              <Link href="/arena" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="trophy"/></span><span><strong>Live Arena</strong><small>Ludo Royal, Pro Chess &amp; Connect 4</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/join" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="target"/></span><span><strong>Join a challenge</strong><small>Enter a campaign code</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/community" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="compass"/></span><span><strong>Explore community</strong><small>Find your next quiz</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/friends" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="users"/></span><span><strong>Grow your circle</strong><small>Friends and followers</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/messages" className="dashboard-quick-link"><span className="quick-link-icon"><NexoraIcon name="message"/></span><span><strong>Open your inbox</strong><small>Private conversations</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/arena" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="trophy"/></span><span><strong>Live Arena</strong><small>Ludo, Chess, Connect 4, Matrix &amp; Reflex</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/join" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="target"/></span><span><strong>Join a challenge</strong><small>Enter a campaign code</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/community" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="compass"/></span><span><strong>Explore community</strong><small>Find your next quiz</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/friends" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="users"/></span><span><strong>Grow your circle</strong><small>Friends and followers</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/messages" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="message"/></span><span><strong>Open your inbox</strong><small>Private conversations</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
             </div>
           </section>
           <section className="dashboard-creator-panel">

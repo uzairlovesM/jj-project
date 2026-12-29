@@ -15,14 +15,33 @@ export default async function CommunityPage() {
   if (onboardingError) throw new Error('Community could not be loaded.');
   if (!onboarding?.onboarding_completed) redirect('/onboarding');
 
+  // Plain scalar query — avoids fragile nested PostgREST embed (PGRST200).
   const { data: campaigns, error } = await supabase
     .from('nexora_campaigns')
-    .select('id,title,description,category,published_at,owner_id,time_limit_seconds,cover_file_id,profiles:nexora_profiles!nexora_campaigns_owner_id_fkey(display_name,username)')
+    .select('id,title,description,category,published_at,owner_id,time_limit_seconds,cover_file_id')
     .eq('visibility', 'public')
     .eq('status', 'published')
     .order('published_at', { ascending: false })
     .limit(30);
   if (error) throw new Error('Public campaigns could not be loaded.');
 
-  return <CommunityClient campaigns={(campaigns ?? []) as unknown as CommunityCampaign[]} />;
+  const rows = campaigns ?? [];
+  const ownerIds = [...new Set(rows.map((row) => row.owner_id).filter(Boolean))];
+  let profilesById = new Map<string, { display_name: string | null; username: string }>();
+  if (ownerIds.length) {
+    const { data: owners, error: ownersError } = await supabase
+      .from('nexora_profiles')
+      .select('id,display_name,username')
+      .in('id', ownerIds);
+    if (!ownersError && owners) {
+      profilesById = new Map(owners.map((p) => [p.id, { display_name: p.display_name, username: p.username }]));
+    }
+  }
+
+  const hydrated = rows.map((row) => ({
+    ...row,
+    profiles: profilesById.get(row.owner_id) ?? null,
+  }));
+
+  return <CommunityClient campaigns={hydrated as unknown as CommunityCampaign[]} />;
 }
