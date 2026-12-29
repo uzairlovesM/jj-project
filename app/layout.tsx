@@ -124,7 +124,7 @@ const structuredData = {
       applicationCategory: 'SocialNetworkingApplication',
       operatingSystem: 'Web',
       browserRequirements: 'Requires JavaScript and a modern web browser',
-      softwareVersion: '7.5',
+      softwareVersion: '8.0',
       screenshot: absoluteUrl('/og-nexora.jpg'),
       description: DEFAULT_DESCRIPTION,
       publisher: { '@id': `${SITE_URL}/#organization` },
@@ -135,7 +135,7 @@ const structuredData = {
       },
       featureList: [
         'Create quiz campaigns and question sets',
-        'Play live multiplayer Ludo Royal, Pro Chess, Connect 4 and Daily Word Race',
+        'Play Ludo Royal, Pro Chess, Connect 4, Daily Word Race, Memory Matrix and Reflex Orb',
         'Choose public, friends-only or code-only campaign access',
         'Connect through mutual friendships and one-way follows',
         'Choose campaign result-release and leaderboard visibility settings',

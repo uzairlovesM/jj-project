@@ -10,14 +10,16 @@ export function GET() {
 
 > ${DEFAULT_DESCRIPTION}
 
-Nexora (official web app at ${SITE_URL}) is a free, installable Progressive Web App (PWA) combining **social quiz campaigns**, **friend circles**, and **real-time multiplayer browser games** (Ludo Royal, Pro Chess, Connect 4 Duel, and Daily Word Race). It is distinct from unrelated companies or cryptocurrency tokens that also use the name "Nexora".
+Nexora (official web app at ${SITE_URL}) is a free, installable Progressive Web App (PWA) combining **social quiz campaigns**, **friend circles**, **real-time encrypted messaging**, and **browser games** (Ludo Royal, Pro Chess, Connect 4 Duel, Daily Word Race, Memory Matrix, and Reflex Orb). It is distinct from unrelated companies or cryptocurrency tokens that also use the name "Nexora".
 
-## Live Multiplayer Arena (Play Free in Browser)
+## Live Multiplayer Arena & Arcade (Play Free in Browser)
 - [Nexora Arena Lobby](${absoluteUrl('/arena')}): Quick Join matchmaking, open public rooms, private 6-character invite codes, and live game stats.
 - [Ludo Royal](${absoluteUrl('/arena/ludo')}): Classic 15×15 board with 3D tumbling dice, real-time 1v1 multiplayer (server-verified dice), Private Invite links, 3 Smart AI bots, and 2P/4P local pass-and-play.
 - [Pro Chess Arena](${absoluteUrl('/arena/chess')}): Full-rule chess powered by chess.js and react-chessboard with real-time multiplayer, auto board orientation, tactical Smart AI, move history, and undo.
 - [Connect 4 Duel](${absoluteUrl('/arena/connect-4')}): Live 1v1 duels with turn timers, rematch, and Smart AI.
 - [Daily Word Race](${absoluteUrl('/arena/word-race')}): One shared 5-letter word challenge every day solvable in 6 tries with shareable results.
+- [Memory Matrix](${absoluteUrl('/arena/memory-matrix')}): Pattern-precision arcade scaling from 3×3 to 6×6 grids with Classic, Blitz, and Zen modes, shields, streak multipliers, and saved high scores.
+- [Reflex Orb](${absoluteUrl('/arena/reflex-orb')}): High-speed 30-second reaction arena with Gold orbs, Prism time bonuses (+1s), Shadow Decoys, live average ms tracking, and peak combo multipliers.
 
 ## Core Public Pages
 - [Home](${SITE_URL}): Overview of Nexora social quiz campaigns, live multiplayer Arena, interactive sample quiz, and workflow.

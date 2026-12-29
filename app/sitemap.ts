@@ -71,6 +71,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: languageAlternates('/arena/word-race'),
     },
     {
+      url: absoluteUrl('/arena/memory-matrix'),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.85,
+      alternates: languageAlternates('/arena/memory-matrix'),
+    },
+    {
+      url: absoluteUrl('/arena/reflex-orb'),
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.85,
+      alternates: languageAlternates('/arena/reflex-orb'),
+    },
+    {
       url: absoluteUrl('/features'),
       lastModified,
       changeFrequency: 'weekly',
