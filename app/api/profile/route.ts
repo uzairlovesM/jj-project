@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isAllowedProfileValue, toPublicErrorMessage, validateProfileBasics } from '@/lib/contracts.mjs';
+import { parseJsonObject } from '@/lib/api-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,10 +22,12 @@ function ageOnUtcDate(dateValue: string) {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([
-      request.json(),
+    const [parsedBody, userResult] = await Promise.all([
+      parseJsonObject(request),
       supabase.auth.getUser(),
     ]);
+    if (!parsedBody) return NextResponse.json({ error: 'Send a valid JSON payload.' }, { status: 400, headers: RESPONSE_HEADERS });
+    const body = parsedBody;
     const user = userResult.data?.user;
     if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
 
@@ -58,10 +61,12 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([
-      request.json(),
+    const [parsedBody, userResult] = await Promise.all([
+      parseJsonObject(request),
       supabase.auth.getUser(),
     ]);
+    if (!parsedBody) return NextResponse.json({ error: 'Send a valid JSON payload.' }, { status: 400, headers: RESPONSE_HEADERS });
+    const body = parsedBody;
     const user = userResult.data?.user;
     if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
 

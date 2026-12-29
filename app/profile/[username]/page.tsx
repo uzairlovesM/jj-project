@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isSafeHttpUrl } from '@/lib/api-utils';
 import { ProfileActions } from './profile-actions';
 
 function initials(name: string) {
@@ -60,7 +61,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
         <div className="profile-section-heading"><div><span className="eyebrow">GET TO KNOW THEM</span><h2 className="display">A little more.</h2></div></div>
         <div className="profile-detail-list">
           <div className="profile-detail-row"><span>Location</span><p>{profile.location_label || 'Not shared'}</p></div>
-          <div className="profile-detail-row"><span>Website</span><p>{profile.website_url ? <a href={profile.website_url} target="_blank" rel="noopener noreferrer">{profile.website_url}</a> : 'Not added'}</p></div>
+          <div className="profile-detail-row"><span>Website</span><p>{isSafeHttpUrl(profile.website_url) ? <a href={profile.website_url} target="_blank" rel="noopener noreferrer">{profile.website_url}</a> : 'Not added'}</p></div>
           {birthdayResult.data && <div className="profile-detail-row"><span>Birthday</span><p>{birthdayResult.data}</p></div>}
         </div>
         <h2 className="display profile-interests-heading">Interests</h2>

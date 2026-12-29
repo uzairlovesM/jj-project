@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isSafeHttpUrl } from '@/lib/api-utils';
 
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? '').join('') || 'N';
@@ -69,7 +70,7 @@ export default async function MyProfilePage() {
             <div className="profile-detail-list">
               <div className="profile-detail-row"><span>Introduction</span><p>{profile.bio || 'Nothing here yet. Add a short introduction.'}</p></div>
               <div className="profile-detail-row"><span>Location</span><p>{profile.location_label || 'Not shared'}</p></div>
-              <div className="profile-detail-row"><span>Website</span><p>{profile.website_url ? <a href={profile.website_url} target="_blank" rel="noopener noreferrer">{profile.website_url}</a> : 'Not added'}</p></div>
+              <div className="profile-detail-row"><span>Website</span><p>{isSafeHttpUrl(profile.website_url) ? <a href={profile.website_url} target="_blank" rel="noopener noreferrer">{profile.website_url}</a> : 'Not added'}</p></div>
               <div className="profile-detail-row"><span>Member since</span><p>{memberSince}</p></div>
             </div>
           </section>

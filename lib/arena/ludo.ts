@@ -45,7 +45,7 @@ export function createInitialLudoState(activeColors: LudoColor[] = ['red', 'yell
     tokens: createInitialLudoTokens(),
     activeColors,
     turnColor: activeColors[0],
-    dice: 6,
+    dice: 1,
     rolled: false,
     winner: null,
     lastEvent: `${LUDO_COLOR_LABEL[activeColors[0]]} rolls first!`,
@@ -83,7 +83,9 @@ export function applyLudoRoll(
   if (state.turnColor !== playerColor) return { ok: false, error: 'Wait for your turn to roll.' };
   if (state.rolled) return { ok: false, error: 'You already rolled. Move a token first.' };
 
-  const roll = forcedRoll && forcedRoll >= 1 && forcedRoll <= 6 ? forcedRoll : 1 + Math.floor(Math.random() * 6);
+  const roll = forcedRoll && forcedRoll >= 1 && forcedRoll <= 6
+    ? forcedRoll
+    : 1 + (globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 6);
   const label = LUDO_COLOR_LABEL[playerColor];
   const nextSixes = roll === 6 ? (state.consecutiveSixes ?? 0) + 1 : 0;
 

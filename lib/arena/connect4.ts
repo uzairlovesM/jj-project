@@ -1,7 +1,6 @@
 export const C4_ROWS = 6;
 export const C4_COLS = 7;
 
-/** 0 = empty, 1 = host (gold), 2 = guest / AI (amethyst) */
 export type C4Cell = 0 | 1 | 2;
 export type C4Board = C4Cell[][];
 export type C4Coord = [number, number];
@@ -96,12 +95,6 @@ export function applyC4Move(
   };
 }
 
-/**
- * Smart Connect 4 AI:
- * 1. Take immediate winning move if available.
- * 2. Block opponent's immediate winning move.
- * 3. Prefer center column & strategic adjacent cells.
- */
 export function pickSmartAiColumn(state: C4State, aiPlayer: 1 | 2 = 2): number {
   const humanPlayer: 1 | 2 = aiPlayer === 1 ? 2 : 1;
   const validCols: number[] = [];
@@ -110,26 +103,22 @@ export function pickSmartAiColumn(state: C4State, aiPlayer: 1 | 2 = 2): number {
   }
   if (validCols.length === 0) return -1;
 
-  // 1. Can AI win right now?
   for (const col of validCols) {
     const sim = applyC4Move(state, col, aiPlayer);
     if (sim.ok && sim.state.winner === aiPlayer) return col;
   }
 
-  // 2. Must AI block human's immediate win?
   for (const col of validCols) {
     const sim = applyC4Move(state, col, humanPlayer);
     if (sim.ok && sim.state.winner === humanPlayer) return col;
   }
 
-  // 3. Score remaining columns preferring center & avoiding giving opponent a win
   let bestScore = -Infinity;
   let bestCol = validCols[0];
   for (const col of validCols) {
-    let score = 3 - Math.abs(3 - col); // center preference
+    let score = 3 - Math.abs(3 - col);
     const sim = applyC4Move(state, col, aiPlayer);
     if (sim.ok && !sim.state.winner) {
-      // Avoid letting human win immediately on top of this move
       for (const replyCol of validCols) {
         const reply = applyC4Move(sim.state, replyCol, humanPlayer);
         if (reply.ok && reply.state.winner === humanPlayer) {
@@ -137,7 +126,6 @@ export function pickSmartAiColumn(state: C4State, aiPlayer: 1 | 2 = 2): number {
           break;
         }
       }
-      // Small bonus for adjacent own discs
       const r = sim.row;
       const b = sim.state.board;
       if (col > 0 && b[r][col - 1] === aiPlayer) score += 1.5;
@@ -154,9 +142,11 @@ export function pickSmartAiColumn(state: C4State, aiPlayer: 1 | 2 = 2): number {
 
 export function generateRoomCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(6);
+  globalThis.crypto.getRandomValues(bytes);
   let out = '';
   for (let i = 0; i < 6; i += 1) {
-    out += chars[Math.floor(Math.random() * chars.length)];
+    out += chars[bytes[i] % chars.length];
   }
   return out;
 }

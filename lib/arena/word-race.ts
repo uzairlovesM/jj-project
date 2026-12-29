@@ -3,9 +3,8 @@ export type LetterStatus = 'correct' | 'present' | 'absent';
 export const MAX_WORD_ATTEMPTS = 6;
 export const WORD_LENGTH = 5;
 
-/** Curated, clean, universally recognized 5-letter English word bank. */
 const DAILY_WORDS = [
-  'ARENA', 'SPARK', 'CROWN', 'LIGHT', 'QUIZZ', 'PRISM', 'CLOUD', 'QUEST',
+  'ARENA', 'SPARK', 'CROWN', 'LIGHT', 'PRISM', 'CLOUD', 'QUEST',
   'BRAVE', 'CRAFT', 'PULSE', 'NEXUS', 'ORBIT', 'FLAME', 'SOLAR', 'SWIFT',
   'SCORE', 'STORM', 'BLINK', 'CHESS', 'CLIMB', 'DREAM', 'FOCUS', 'FORCE',
   'GLORY', 'GRAPH', 'HEART', 'INDEX', 'JUICE', 'LOGIC', 'MAGIC', 'MATCH',
@@ -21,13 +20,12 @@ const DAILY_WORDS = [
   'BUILD', 'CHAIN', 'CHARM', 'CHASE', 'CLEAR', 'COLOR', 'COMET', 'DANCE',
   'DEPTH', 'DRIVE', 'EARTH', 'ELITE', 'ENTRY', 'EVENT', 'FLASH', 'FRAME',
   'FRESH', 'FROST', 'GIANT', 'GLOBE', 'GRACE', 'GRAND', 'GUIDE', 'HAPPY',
-].filter((w) => w.length === 5 && w !== 'QUIZZ');
+].filter((w) => w.length === 5);
 
 export function getUtcDayKey(date = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Deterministic daily word chosen only on the server (never exposed to browser). */
 export function getDailyWordForDate(dayKey = getUtcDayKey()): string {
   let hash = 2166136261;
   for (let i = 0; i < dayKey.length; i += 1) {
@@ -38,7 +36,6 @@ export function getDailyWordForDate(dayKey = getUtcDayKey()): string {
   return DAILY_WORDS[index];
 }
 
-/** Accurate duplicate-letter-safe Wordle evaluation. */
 export function evaluateWordGuess(guessRaw: string, targetRaw: string): LetterStatus[] {
   const guess = guessRaw.toUpperCase();
   const target = targetRaw.toUpperCase();
