@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 750, 828, 1080, 1200],
+    imageSizes: [64, 96, 128, 256, 384],
   },
   async redirects() {
     return [
@@ -65,7 +68,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/(sitemap.xml|robots.txt|rss.xml|image-sitemap.xml|llms.txt|llms-full.txt)',
+        source: '/(sitemap.xml|robots.txt|rss.xml|image-sitemap.xml|llms.txt|llms-full.txt|manifest.webmanifest)',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' },
         ],

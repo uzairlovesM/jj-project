@@ -29,7 +29,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
 
     const upstream = await fetch(
       `${endpoint}/storage/buckets/${encodeURIComponent(attachment.bucket_id)}/files/${encodeURIComponent(attachment.file_id)}/view`,
-      { headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key }, cache: 'no-store' },
+      { headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key }, cache: 'force-cache', signal: AbortSignal.timeout(8000) },
     );
     if (!upstream.ok) return NextResponse.json({ error: 'Media could not be loaded.' }, { status: upstream.status, headers: PRIVATE_NO_STORE_HEADERS });
 
@@ -37,7 +37,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
       headers: {
         'Content-Type': attachment.mime_type,
         'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(attachment.file_name)}`,
-        'Cache-Control': 'private, no-store',
+        'Cache-Control': 'private, max-age=86400, immutable',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",
       },

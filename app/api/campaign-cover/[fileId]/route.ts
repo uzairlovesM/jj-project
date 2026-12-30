@@ -34,7 +34,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
 
     const upstream = await fetch(
       `${endpoint}/storage/buckets/${encodeURIComponent(bucket)}/files/${encodeURIComponent(fileId)}/view`,
-      { headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key }, cache: 'no-store' },
+      { headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key }, cache: 'force-cache', signal: AbortSignal.timeout(8000) },
     );
     if (!upstream.ok || !upstream.body) return NextResponse.json({ error: 'Cover could not be loaded.' }, { status: upstream.status || 502, headers: PRIVATE_NO_STORE_HEADERS });
 
@@ -46,7 +46,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
     return new NextResponse(upstream.body, {
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'private, max-age=300',
+        'Cache-Control': 'private, max-age=86400, stale-while-revalidate=604800',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",
       },

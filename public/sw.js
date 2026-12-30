@@ -2,12 +2,50 @@
 // Intentionally does NOT cache HTML, RSC, or API responses so every request
 // communicates live with the backend even on slow connections.
 
+const STATIC_CACHE = 'nexora-static-v1';
+
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('nexora-static-') && k !== STATIC_CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Never cache HTML, RSC, auth, or API calls — live backend stays fresh.
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return;
+  const isImmutableStatic =
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/fonts/') ||
+    url.pathname.startsWith('/art/') ||
+    url.pathname === '/nexora-mark.webp' ||
+    url.pathname === '/icon-192.png' ||
+    url.pathname === '/icon-512.png' ||
+    url.pathname === '/apple-touch-icon.png';
+  if (!isImmutableStatic) return;
+
+  event.respondWith(
+    caches.open(STATIC_CACHE).then(async (cache) => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response.ok) cache.put(request, response.clone());
+        return response;
+      } catch {
+        return Response.error();
+      }
+    }),
+  );
 });
 
 self.addEventListener('push', (event) => {
