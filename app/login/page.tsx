@@ -3,9 +3,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { verifyFirebaseSession } from '@/lib/dal/auth';
 import { signInWithGoogle } from './actions';
 import { AuthPendingButton } from '@/components/auth-pending-button';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
+import { FirebaseEmailForm } from './firebase-email-form';
 
 export const metadata: Metadata = {
   title: 'Sign in',
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 
 const messages: Record<string, string> = {
   oauth_callback: 'Google sign-in could not be completed. Please try again.',
-  google_oauth: 'Google sign-in is not available yet. Check the OAuth provider settings in Supabase.',
+  google_oauth: 'Google sign-in is not available yet. Check the OAuth provider settings.',
   missing_app_url: 'The application URL is missing from the server configuration.',
   logout: 'Your session could not be closed. Please try again.',
 };
@@ -47,6 +49,8 @@ function GoogleMark() {
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const fbSession = await verifyFirebaseSession();
+  if (fbSession) redirect('/dashboard');
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (user) redirect('/dashboard');
@@ -138,7 +142,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               Enter Nexora
             </h1>
             <p className="muted" style={{ margin: 0, fontSize: '0.92rem', maxWidth: 340 }}>
-              One secure tap with Google creates your account or signs you straight back in.
+              One secure tap with Google or email creates your account or signs you straight back in.
             </p>
           </div>
 
@@ -157,15 +161,35 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </AuthPendingButton>
           </form>
 
+          <div
+            aria-hidden="true"
+            style={{
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              fontSize: 11,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'rgba(255,255,255,0.45)',
+            }}
+          >
+            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.1)' }} />
+            <span>or email</span>
+            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.1)' }} />
+          </div>
+
+          <FirebaseEmailForm />
+
           <div className="nx-auth-trust-row" aria-label="Security features">
             <span className="nx-auth-trust-chip">
-              <NexoraIcon name="shield" size={12} /> OAuth 2.0
+              <NexoraIcon name="shield" size={12} /> RS256 + httpOnly
             </span>
             <span className="nx-auth-trust-chip">
-              <NexoraIcon name="check" size={12} /> No password stored
+              <NexoraIcon name="check" size={12} /> Zero localStorage
             </span>
             <span className="nx-auth-trust-chip">
-              <NexoraIcon name="clock" size={12} /> Fast setup
+              <NexoraIcon name="clock" size={12} /> CSRF protected
             </span>
           </div>
 

@@ -46,3 +46,16 @@ test('Firebase session API route enforces Origin CSRF check, rate limiting, http
   assert.match(route, /sameSite:\s*'lax'/);
   assert.match(route, /PRIVATE_NO_STORE_HEADERS/);
 });
+
+test('FirebaseEmailForm never writes tokens to browser storage and exchanges tokens via httpOnly cookie API', () => {
+  const form = read('app/login/firebase-email-form.tsx');
+  assert.doesNotMatch(form, /localStorage/);
+  assert.doesNotMatch(form, /sessionStorage/);
+  assert.match(form, /\/api\/auth\/firebase\/session/);
+  assert.match(form, /credentials:\s*'same-origin'/);
+  assert.match(form, /Invalid email or password/);
+
+  const login = read('app/login/page.tsx');
+  assert.match(login, /verifyFirebaseSession/);
+  assert.match(login, /FirebaseEmailForm/);
+});
