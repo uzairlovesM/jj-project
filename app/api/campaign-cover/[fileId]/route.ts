@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isValidFileId, isValidUuid, PRIVATE_NO_STORE_HEADERS } from '@/lib/api-utils';
 
+export const dynamic = 'force-dynamic';
+
 const IMAGE_TYPES = new Set([
   'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp', 'image/tiff',
 ]);
@@ -34,7 +36,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
 
     const upstream = await fetch(
       `${endpoint}/storage/buckets/${encodeURIComponent(bucket)}/files/${encodeURIComponent(fileId)}/view`,
-      { headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key }, cache: 'force-cache', signal: AbortSignal.timeout(8000) },
+      { headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key }, cache: 'no-store', signal: AbortSignal.timeout(8000) },
     );
     if (!upstream.ok || !upstream.body) return NextResponse.json({ error: 'Cover could not be loaded.' }, { status: upstream.status || 502, headers: PRIVATE_NO_STORE_HEADERS });
 
@@ -46,7 +48,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
     return new NextResponse(upstream.body, {
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'private, max-age=86400, stale-while-revalidate=604800',
+        'Cache-Control': 'private, no-store, no-cache, must-revalidate',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",
       },
