@@ -1253,6 +1253,23 @@ export function ChatPanel({
             <p className="subtle" style={{ margin: 0, fontSize: 13 }}>
               {activeSearch ? 'Try another keyword or clear your search.' : `Start your conversation with ${title}.`}
             </p>
+            {!activeSearch && (
+              <div className="nx-icebreaker-row" role="group" aria-label="Conversation starters">
+                {(['Hey! 👋', 'Want a quick Chess match?', 'Try my latest quiz?'] as const).map((starter) => (
+                  <button
+                    key={starter}
+                    type="button"
+                    className="nx-icebreaker-chip"
+                    onClick={() => {
+                      setBody(starter);
+                      textareaRef.current?.focus();
+                    }}
+                  >
+                    {starter}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           messages.map((message, idx) => {
