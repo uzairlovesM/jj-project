@@ -29,6 +29,7 @@ export function ArcadeClient() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const boardWrapRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [frameLoaded, setFrameLoaded] = useState(false);
 
   useEffect(() => {
     function onFsChange() {
@@ -37,6 +38,31 @@ export function ArcadeClient() {
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  useEffect(() => {
+    setFrameLoaded(false);
+  }, [tab]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'f') {
+        e.preventDefault();
+        void toggleFullscreen();
+      } else if (tab === 'variants' && key === 'n') {
+        e.preventDefault();
+        postToBoard({ type: 'chess:newGame' });
+      } else if (tab === 'variants' && key === 'u') {
+        e.preventDefault();
+        postToBoard({ type: 'chess:undo' });
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tab]);
 
   async function toggleFullscreen() {
     try {
@@ -82,7 +108,7 @@ export function ArcadeClient() {
       </nav>
 
       <section
-        className="panel panel-pad nx-glow-frame nx-arena-floor"
+        className="panel panel-pad nx-glow-frame nx-arena-floor nx-border-beam"
         style={{
           display: 'grid',
           gap: '1rem',
@@ -124,7 +150,14 @@ export function ArcadeClient() {
         {tab === 'variants' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(260px, 0.65fr)', gap: '1.25rem', alignItems: 'start' }}>
             <div ref={boardWrapRef} className="nx-game-bezel">
-              <div className="nx-game-bezel-inner">
+              <div className="nx-game-bezel-inner" style={{ position: 'relative' }}>
+                {!frameLoaded && (
+                  <div
+                    className="nx-skeleton"
+                    aria-hidden="true"
+                    style={{ position: 'absolute', inset: 0, borderRadius: 0 }}
+                  />
+                )}
                 <iframe
                   ref={iframeRef}
                   src="https://engine.moddable.games/play/?embed=1&variant=standard"
@@ -132,7 +165,8 @@ export function ArcadeClient() {
                   loading="lazy"
                   allow="fullscreen"
                   allowFullScreen
-                  style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: isFullscreen ? '100vh' : 620, border: 0, display: 'block' }}
+                  onLoad={() => setFrameLoaded(true)}
+                  style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: isFullscreen ? '100vh' : 620, border: 0, display: 'block', position: 'relative' }}
                 />
               </div>
             </div>
@@ -204,17 +238,17 @@ export function ArcadeClient() {
               </div>
 
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-primary" style={{ flex: 1, minHeight: 36, fontSize: 12 }} onClick={() => postToBoard({ type: 'chess:newGame' })}>
-                  <NexoraIcon name="play" size={14} /> New
+                <button type="button" className="btn btn-primary nx-press" aria-keyshortcuts="n" style={{ flex: 1, minHeight: 36, fontSize: 12, gap: 6 }} onClick={() => postToBoard({ type: 'chess:newGame' })}>
+                  <NexoraIcon name="play" size={14} /> New <kbd className="nx-kbd" aria-hidden="true">N</kbd>
                 </button>
-                <button type="button" className="btn btn-secondary" style={{ flex: 1, minHeight: 36, fontSize: 12 }} onClick={() => postToBoard({ type: 'chess:undo' })}>
-                  Undo
+                <button type="button" className="btn btn-secondary nx-press" aria-keyshortcuts="u" style={{ flex: 1, minHeight: 36, fontSize: 12, gap: 6 }} onClick={() => postToBoard({ type: 'chess:undo' })}>
+                  Undo <kbd className="nx-kbd" aria-hidden="true">U</kbd>
                 </button>
-                <button type="button" className="btn btn-secondary" style={{ flex: 1, minHeight: 36, fontSize: 12 }} onClick={() => postToBoard({ type: 'chess:flip' })}>
+                <button type="button" className="btn btn-secondary nx-press" style={{ flex: 1, minHeight: 36, fontSize: 12 }} onClick={() => postToBoard({ type: 'chess:flip' })}>
                   Flip
                 </button>
-                <button type="button" className="btn btn-secondary" style={{ flex: 1, minHeight: 36, fontSize: 12 }} onClick={() => void toggleFullscreen()} aria-pressed={isFullscreen}>
-                  {isFullscreen ? 'Exit Full' : 'Fullscreen'}
+                <button type="button" className="btn btn-secondary nx-press" aria-keyshortcuts="f" style={{ flex: 1, minHeight: 36, fontSize: 12, gap: 6 }} onClick={() => void toggleFullscreen()} aria-pressed={isFullscreen}>
+                  {isFullscreen ? 'Exit Full' : 'Fullscreen'} <kbd className="nx-kbd" aria-hidden="true">F</kbd>
                 </button>
               </div>
               <p className="subtle" style={{ margin: 0, fontSize: 11 }}>

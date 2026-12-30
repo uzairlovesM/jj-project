@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
+import { SpotlightGrid } from '@/components/spotlight-grid';
 
 type PublicRoom = {
   id: string;
@@ -124,7 +125,7 @@ export function ArenaHubClient() {
   return (
     <main className="page-main nx-enter" style={{ display: 'grid', gap: '1.75rem' }}>
       <section
-        className="panel nx-glow-frame"
+        className="panel nx-glow-frame nx-border-beam"
         style={{
           position: 'relative',
           overflow: 'hidden',
@@ -145,7 +146,7 @@ export function ArenaHubClient() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginTop: '0.4rem' }}>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary nx-press"
               disabled={Boolean(busyAction)}
               onClick={() => void startMatch('quick_join', 'public', 'ludo')}
             >
@@ -153,7 +154,7 @@ export function ArenaHubClient() {
             </button>
             <button
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary nx-press"
               disabled={Boolean(busyAction)}
               onClick={() => void startMatch('quick_join', 'public', 'chess')}
             >
@@ -167,7 +168,7 @@ export function ArenaHubClient() {
             >
               {busyAction === 'connect4:quick_join:public' ? 'Finding…' : '⚡ Connect 4 Live'}
             </button>
-            <Link href="/arena/arcade" className="btn btn-secondary">
+            <Link href="/arena/arcade" className="btn btn-secondary nx-press">
               ♟ Pro Arcade (74+ Variants)
             </Link>
           </div>
@@ -187,8 +188,9 @@ export function ArenaHubClient() {
         </div>
       )}
 
-      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.25rem' }}>
-        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.35)' }}>
+      <SpotlightGrid>
+      <div className="nx-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.25rem' }}>
+        <article className="panel nx-spotlight-card" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.35)' }}>
           <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
             <Image src="/art/party-room.webp" alt="Ludo Royal" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
             <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>LIVE MULTIPLAYER · AI</span>
@@ -199,10 +201,10 @@ export function ArenaHubClient() {
               Full 15×15 classic board with server-verified dice, real-time multiplayer rooms, Private Invite codes, 3 Smart AI bots, and 2–4P local play.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
-              <button type="button" className="btn btn-primary" disabled={Boolean(busyAction)} onClick={() => void startMatch('quick_join', 'public', 'ludo')}>
+              <button type="button" className="btn btn-primary nx-press" disabled={Boolean(busyAction)} onClick={() => void startMatch('quick_join', 'public', 'ludo')}>
                 Quick Join
               </button>
-              <button type="button" className="btn btn-secondary" disabled={Boolean(busyAction)} onClick={() => void startMatch('create', 'private', 'ludo')}>
+              <button type="button" className="btn btn-secondary nx-press" disabled={Boolean(busyAction)} onClick={() => void startMatch('create', 'private', 'ludo')}>
                 Private Room
               </button>
               <Link href="/arena/ludo" className="btn btn-ghost">Solo / Local</Link>
@@ -210,7 +212,7 @@ export function ArenaHubClient() {
           </div>
         </article>
 
-        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.35)' }}>
+        <article className="panel nx-spotlight-card" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.35)' }}>
           <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
             <Image src="/art/league-crown.webp" alt="Pro Chess Arena" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
             <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>LIVE MULTIPLAYER · CHESS.JS</span>
@@ -221,10 +223,10 @@ export function ArenaHubClient() {
               Real-time multiplayer chess powered by chess.js + react-chessboard. Server-validated moves, Quick Join, Private Invite rooms, and Smart AI.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
-              <button type="button" className="btn btn-primary" disabled={Boolean(busyAction)} onClick={() => void startMatch('quick_join', 'public', 'chess')}>
+              <button type="button" className="btn btn-primary nx-press" disabled={Boolean(busyAction)} onClick={() => void startMatch('quick_join', 'public', 'chess')}>
                 Quick Join
               </button>
-              <button type="button" className="btn btn-secondary" disabled={Boolean(busyAction)} onClick={() => void startMatch('create', 'private', 'chess')}>
+              <button type="button" className="btn btn-secondary nx-press" disabled={Boolean(busyAction)} onClick={() => void startMatch('create', 'private', 'chess')}>
                 Private Room
               </button>
               <Link href="/arena/chess" className="btn btn-ghost">Solo / Local</Link>
@@ -232,7 +234,7 @@ export function ArenaHubClient() {
           </div>
         </article>
 
-        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.22)' }}>
+        <article className="panel nx-spotlight-card" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.22)' }}>
           <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
             <Image src="/art/duel-signal.webp" alt="Connect 4 Duel" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
             <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>1v1 LIVE · AI BOT</span>
@@ -243,15 +245,15 @@ export function ArenaHubClient() {
               Drop glowing gold &amp; amethyst discs in real time. Race to 4-in-a-row against friends, Quick Join strangers, or our Smart AI.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
-              <button type="button" className="btn btn-primary" disabled={Boolean(busyAction)} onClick={() => void startMatch('quick_join', 'public', 'connect4')}>
+              <button type="button" className="btn btn-primary nx-press" disabled={Boolean(busyAction)} onClick={() => void startMatch('quick_join', 'public', 'connect4')}>
                 Quick Join
               </button>
-              <Link href="/arena/connect-4?mode=ai" className="btn btn-secondary">Solo AI</Link>
+              <Link href="/arena/connect-4?mode=ai" className="btn btn-secondary nx-press">Solo AI</Link>
             </div>
           </div>
         </article>
 
-        <article className="panel" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.28)' }}>
+        <article className="panel nx-spotlight-card" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.28)' }}>
           <div style={{ position: 'relative', aspectRatio: '4 / 3', background: '#120820' }}>
             <Image src="/art/daily-pulse.webp" alt="Daily Word Race" fill sizes="(max-width: 768px) 100vw, 50vw" style={{ objectFit: 'cover' }} />
             <span className="arena-mode-badge is-live" style={{ position: 'absolute', top: '0.85rem', left: '0.85rem' }}>DAILY RACE</span>
@@ -262,12 +264,12 @@ export function ArenaHubClient() {
               One secret 5-letter word every day for everyone. Solve in 6 tries, beat the clock, and share your golden grid with your circle.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
-              <Link href="/arena/word-race" className="btn btn-primary">Play today’s word <NexoraIcon name="arrow-up-right" size={16} /></Link>
+              <Link href="/arena/word-race" className="btn btn-primary nx-press">Play today’s word <NexoraIcon name="arrow-up-right" size={16} /></Link>
             </div>
           </div>
         </article>
 
-        <article className="panel nx-lift" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.38)' }}>
+        <article className="panel nx-lift nx-spotlight-card" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(250,204,21,0.38)' }}>
           <div style={{ position: 'relative', aspectRatio: '4 / 3', background: 'radial-gradient(circle at 30% 25%, rgba(250,204,21,0.3), transparent 55%), linear-gradient(145deg, #161028, #0b0714)', display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
             <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 38px)', gap: 8 }}>
               {[0,1,2,3,4,5,6,7,8].map((i) => (
@@ -282,12 +284,12 @@ export function ArenaHubClient() {
               Memorize glowing golden sequences across evolving 3×3 to 6×6 grids. Classic, Blitz, and Zen modes with streak multipliers and saved high scores.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
-              <Link href="/arena/memory-matrix" className="btn btn-primary">Play Matrix <NexoraIcon name="play" size={15} /></Link>
+              <Link href="/arena/memory-matrix" className="btn btn-primary nx-press">Play Matrix <NexoraIcon name="play" size={15} /></Link>
             </div>
           </div>
         </article>
 
-        <article className="panel nx-lift" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.4)' }}>
+        <article className="panel nx-lift nx-spotlight-card" style={{ overflow: 'hidden', display: 'grid', border: '1px solid rgba(192,132,252,0.4)' }}>
           <div style={{ position: 'relative', aspectRatio: '4 / 3', background: 'radial-gradient(circle at 70% 30%, rgba(192,132,252,0.34), transparent 55%), radial-gradient(circle at 25% 75%, rgba(250,204,21,0.25), transparent 50%), linear-gradient(145deg, #160c2b, #0b0714)', display: 'grid', placeItems: 'center' }}>
             <div aria-hidden="true" style={{ position: 'relative', width: 150, height: 110 }}>
               <span style={{ position: 'absolute', left: 18, top: 20, width: 46, height: 46, borderRadius: '50%', background: 'radial-gradient(circle at 30% 30%, #fef9c3, #facc15 55%, #b45309)', boxShadow: '0 0 24px rgba(250,204,21,0.7)' }} />
@@ -302,11 +304,12 @@ export function ArenaHubClient() {
               30-second high-speed reaction duel. Tap Gold &amp; Prism orbs (+1s) before their rings collapse, dodge red decoys, and track your live avg ms.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
-              <Link href="/arena/reflex-orb" className="btn btn-primary">Play Reflex <NexoraIcon name="bolt" size={15} /></Link>
+              <Link href="/arena/reflex-orb" className="btn btn-primary nx-press">Play Reflex <NexoraIcon name="bolt" size={15} /></Link>
             </div>
           </div>
         </article>
-      </section>
+      </div>
+      </SpotlightGrid>
 
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
         <div className="panel panel-pad" style={{ display: 'grid', gap: '0.8rem', alignContent: 'start' }}>
@@ -321,7 +324,7 @@ export function ArenaHubClient() {
               aria-label="6-character room code"
               style={{ flex: '1 1 140px', textTransform: 'uppercase', letterSpacing: '0.16em', fontWeight: 700 }}
             />
-            <button type="submit" className="btn btn-primary" disabled={busyAction === 'join:code'}>
+            <button type="submit" className="btn btn-primary nx-press" disabled={busyAction === 'join:code'}>
               {busyAction === 'join:code' ? 'Joining…' : 'Join'}
             </button>
           </form>
@@ -369,7 +372,7 @@ export function ArenaHubClient() {
                       Code: {room.code} · {gameLabel(room.game_type)}
                     </span>
                   </div>
-                  <Link href={gameRoute(room.game_type, room.code)} className="btn btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}>
+                  <Link href={gameRoute(room.game_type, room.code)} className="btn btn-primary nx-press" style={{ padding: '0.35rem 0.8rem', fontSize: '0.8rem' }}>
                     {room.isMine ? 'Re-enter' : 'Join'}
                   </Link>
                 </div>

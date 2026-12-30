@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
+import { SpotlightGrid } from '@/components/spotlight-grid';
 
 function formatDate(value: string | null) {
   if (!value) return 'Not published';
@@ -81,7 +82,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      <section className="play-hub-feature nx-glow-frame" aria-labelledby="play-hub-feature-title">
+      <section className="play-hub-feature nx-glow-frame nx-border-beam" aria-labelledby="play-hub-feature-title">
         <div className="play-hub-art" aria-hidden="true"><Image src="/art/eclipse-arena.webp" alt="" width={640} height={520} priority unoptimized /></div>
         <div className="play-hub-copy">
           <span className="play-hub-kicker"><NexoraIcon name="spark" size={15}/> YOUR NEXT MOVE</span>
@@ -95,12 +96,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="play-hub-index" aria-hidden="true"><span>NX</span><span>01 / PLAY</span></div>
       </section>
 
-      <section className="dashboard-stat-grid" aria-label="Your recent Nexora activity">
-        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="layers"/></span><div><strong>{campaigns.length}</strong><span>Recent campaigns</span></div><small>Last 12</small></article>
-        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="users"/></span><div><strong>{friendsResult.count ?? 0}</strong><span>Friends</span></div><small>Your circle</small></article>
-        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="check"/></span><div><strong>{completedRecent}</strong><span>Recent completions</span></div><small>Last 8 attempts</small></article>
-        <article className="dashboard-stat-card nx-lift"><span className="dashboard-stat-icon"><NexoraIcon name="user"/></span><div><strong>{followersResult.count ?? 0}</strong><span>Followers</span></div><small>Creator reach</small></article>
-      </section>
+      <SpotlightGrid className="dashboard-stat-grid">
+        <article className="dashboard-stat-card nx-lift nx-spotlight-card nx-press"><span className="dashboard-stat-icon"><NexoraIcon name="layers"/></span><div><strong>{campaigns.length}</strong><span>Recent campaigns</span></div><small>Last 12</small></article>
+        <article className="dashboard-stat-card nx-lift nx-spotlight-card nx-press"><span className="dashboard-stat-icon"><NexoraIcon name="users"/></span><div><strong>{friendsResult.count ?? 0}</strong><span>Friends</span></div><small>Your circle</small></article>
+        <article className="dashboard-stat-card nx-lift nx-spotlight-card nx-press"><span className="dashboard-stat-icon"><NexoraIcon name="check"/></span><div><strong>{completedRecent}</strong><span>Recent completions</span></div><small>Last 8 attempts</small></article>
+        <article className="dashboard-stat-card nx-lift nx-spotlight-card nx-press"><span className="dashboard-stat-icon"><NexoraIcon name="user"/></span><div><strong>{followersResult.count ?? 0}</strong><span>Followers</span></div><small>Creator reach</small></article>
+      </SpotlightGrid>
 
       <div className="dashboard-content-grid">
         <div className="dashboard-primary-column">
@@ -109,7 +110,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <div><span className="eyebrow">BUILT BY YOU</span><h2 id="dashboard-campaigns-title" className="display">Your campaigns</h2></div>
               <Link href="/campaigns/new" className="text-action">Create new <NexoraIcon name="arrow-up-right" size={15}/></Link>
             </div>
-            {campaigns.length ? <div className="dashboard-campaign-list">{campaigns.map((campaign, index) => (
+            {campaigns.length ? <div className="dashboard-campaign-list nx-stagger">{campaigns.map((campaign, index) => (
               <article className="dashboard-campaign-row nx-lift" key={campaign.id}>
                 <span className="dashboard-campaign-number">{String(index + 1).padStart(2, '0')}</span>
                 <div className="dashboard-campaign-info">
@@ -125,12 +126,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             ))}</div> : <div className="dashboard-empty"><span className="dashboard-empty-symbol"><NexoraIcon name="layers" size={25}/></span><h3>Your first campaign is waiting.</h3><p>Build a quiz around something you know, then share it with your circle.</p><Link href="/campaigns/new" className="btn btn-primary">Create your first campaign</Link></div>}
           </section>
 
-          <section className="dashboard-section dashboard-attempts-section" aria-labelledby="dashboard-attempts-title">
+          <section className="dashboard-section dashboard-attempts-section nx-defer-render" aria-labelledby="dashboard-attempts-title">
             <div className="dashboard-section-heading">
               <div><span className="eyebrow">YOUR PLAY HISTORY</span><h2 id="dashboard-attempts-title" className="display">Recent attempts</h2></div>
               <Link href="/community" className="text-action">Explore <NexoraIcon name="arrow-up-right" size={15}/></Link>
             </div>
-            {attempts.length ? <div className="dashboard-attempt-list">{attempts.map(item => (
+            {attempts.length ? <div className="dashboard-attempt-list nx-stagger">{attempts.map(item => (
               <article className="dashboard-attempt-row nx-lift" key={item.id}>
                 <span className={`attempt-state-mark${item.status === 'completed' ? ' is-complete' : ''}`}><NexoraIcon name={item.status === 'completed' ? 'check' : 'clock'} size={17}/></span>
                 <div className="dashboard-attempt-info"><h3>{item.campaignTitle}</h3><span>{item.status === 'completed' ? (item.result_released ? 'Completed · results released' : 'Completed · results pending') : 'In progress'}</span></div>
@@ -145,11 +146,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="eyebrow">QUICK ACCESS</span>
             <h2 className="display">Make a move.</h2>
             <div className="dashboard-quick-links">
-              <Link href="/arena" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="trophy"/></span><span><strong>Live Arena</strong><small>Ludo, Chess, Connect 4, Matrix &amp; Reflex</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/join" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="target"/></span><span><strong>Join a challenge</strong><small>Enter a campaign code</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/community" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="compass"/></span><span><strong>Explore community</strong><small>Find your next quiz</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/friends" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="users"/></span><span><strong>Grow your circle</strong><small>Friends and followers</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
-              <Link href="/messages" className="dashboard-quick-link nx-lift"><span className="quick-link-icon"><NexoraIcon name="message"/></span><span><strong>Open your inbox</strong><small>Private conversations</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/arena" className="dashboard-quick-link nx-lift nx-press nx-nudge"><span className="quick-link-icon"><NexoraIcon name="trophy"/></span><span><strong>Live Arena</strong><small>Ludo, Chess, Connect 4, Matrix &amp; Reflex</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/join" className="dashboard-quick-link nx-lift nx-press nx-nudge"><span className="quick-link-icon"><NexoraIcon name="target"/></span><span><strong>Join a challenge</strong><small>Enter a campaign code</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/community" className="dashboard-quick-link nx-lift nx-press nx-nudge"><span className="quick-link-icon"><NexoraIcon name="compass"/></span><span><strong>Explore community</strong><small>Find your next quiz</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/friends" className="dashboard-quick-link nx-lift nx-press nx-nudge"><span className="quick-link-icon"><NexoraIcon name="users"/></span><span><strong>Grow your circle</strong><small>Friends and followers</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
+              <Link href="/messages" className="dashboard-quick-link nx-lift nx-press nx-nudge"><span className="quick-link-icon"><NexoraIcon name="message"/></span><span><strong>Open your inbox</strong><small>Private conversations</small></span><NexoraIcon name="chevron-right" size={17}/></Link>
             </div>
           </section>
           <section className="dashboard-creator-panel">
@@ -160,7 +161,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="eyebrow">CREATOR MODE</span>
             <h2 className="display">Your ideas deserve a stage.</h2>
             <p>Turn what you know into a campaign people can play and share.</p>
-            <Link href="/campaigns/new" className="text-action">Open creator studio <NexoraIcon name="arrow-up-right" size={15}/></Link>
+            <Link href="/campaigns/new" className="text-action nx-nudge">Open creator studio <NexoraIcon name="arrow-up-right" size={15} className="nx-nudge-icon"/></Link>
           </section>
         </aside>
       </div>
