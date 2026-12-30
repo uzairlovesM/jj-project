@@ -1,61 +1,53 @@
 'use client';
 
-import type { MouseEvent, ReactNode } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from 'motion/react';
+import type { CSSProperties, ReactNode } from 'react';
+import { useRef } from 'react';
 
-export function TiltCard({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
+export function TiltCard({
+  children,
+  className = '',
+  maxTilt = 6,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  maxTilt?: number;
+  style?: CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
 
-  const springX = useSpring(x, { stiffness: 260, damping: 24, mass: 0.6 });
-  const springY = useSpring(y, { stiffness: 260, damping: 24, mass: 0.6 });
-
-  const rotateX = useTransform(springY, [-0.5, 0.5], [7, -7]);
-  const rotateY = useTransform(springX, [-0.5, 0.5], [-7, 7]);
-  const sheenX = useTransform(springX, [-0.5, 0.5], ['15%', '85%']);
-  const sheenY = useTransform(springY, [-0.5, 0.5], ['15%', '85%']);
-  const sheenBg = useMotionTemplate`radial-gradient(280px circle at ${sheenX} ${sheenY}, rgba(250, 204, 21, 0.16), transparent 62%)`;
-
-  function handleMove(event: MouseEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    x.set((event.clientX - rect.left) / rect.width - 0.5);
-    y.set((event.clientY - rect.top) / rect.height - 0.5);
+  function handleMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType !== 'mouse') return;
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rx = (0.5 - py) * maxTilt * 2;
+    const ry = (px - 0.5) * maxTilt * 2;
+    el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(0)`;
+    el.style.setProperty('--tilt-x', `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty('--tilt-y', `${(py * 100).toFixed(1)}%`);
+    el.style.setProperty('--tilt-on', '1');
   }
 
   function handleLeave() {
-    x.set(0);
-    y.set(0);
+    const el = ref.current;
+    if (!el) return;
+    el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translateZ(0)';
+    el.style.setProperty('--tilt-on', '0');
   }
 
   return (
-    <motion.div
-      className={className}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      style={{
-        rotateX,
-        rotateY,
-        transformPerspective: 900,
-        transformStyle: 'preserve-3d',
-        position: 'relative',
-        willChange: 'transform',
-      }}
-      whileHover={{ y: -4 }}
-      transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+    <div
+      ref={ref}
+      onPointerMove={handleMove}
+      onPointerLeave={handleLeave}
+      onPointerCancel={handleLeave}
+      className={`nx-tilt-card ${className}`.trim()}
+      style={style}
     >
       {children}
-      <motion.span
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          borderRadius: 'inherit',
-          pointerEvents: 'none',
-          background: sheenBg,
-          zIndex: 2,
-        }}
-      />
-    </motion.div>
+    </div>
   );
 }
