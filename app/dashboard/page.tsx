@@ -2,6 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { verifyFirebaseSession } from '@/lib/dal/auth';
+import { signOut } from '@/app/login/actions';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
 import { SpotlightGrid } from '@/components/spotlight-grid';
 
@@ -18,8 +20,51 @@ function firstName(value: string | null) {
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error: queryError } = await searchParams;
+  const fbSession = await verifyFirebaseSession();
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
+  if (!user && fbSession) {
+    return (
+      <main className="page-main dashboard-main nx-enter">
+        <div className="dashboard-heading">
+          <div className="dashboard-heading-copy">
+            <span className="eyebrow">NEXORA · FIREBASE AUTH SESSION</span>
+            <h1 className="page-title display">Welcome, {firstName(fbSession.name || fbSession.email)}.</h1>
+            <p className="muted">
+              Signed in securely via <strong>Firebase Auth</strong> ({fbSession.email ?? 'Verified user'})
+              {' · '}
+              {fbSession.emailVerified ? 'Email verified' : 'Check inbox to verify email'}.
+            </p>
+          </div>
+          <div className="dashboard-heading-actions">
+            <Link href="/arena" className="btn btn-primary"><NexoraIcon name="trophy" size={18}/> Live Arena</Link>
+            <Link href="/daily" className="btn btn-secondary"><NexoraIcon name="spark" size={18}/> Daily Challenge</Link>
+            <form action={signOut}>
+              <button type="submit" className="btn btn-secondary">Sign out</button>
+            </form>
+          </div>
+        </div>
+        <SpotlightGrid className="dashboard-stat-grid">
+          <Link href="/arena" className="dashboard-stat-card nx-lift nx-spotlight-card nx-press" style={{ textDecoration: 'none' }}>
+            <span className="dashboard-stat-icon"><NexoraIcon name="trophy"/></span>
+            <div><strong>Arena</strong><span>Ludo, Chess &amp; Duels</span></div>
+          </Link>
+          <Link href="/leaderboard" className="dashboard-stat-card nx-lift nx-spotlight-card nx-press" style={{ textDecoration: 'none' }}>
+            <span className="dashboard-stat-icon"><NexoraIcon name="spark"/></span>
+            <div><strong>Leaderboard</strong><span>Top players</span></div>
+          </Link>
+          <Link href="/achievements" className="dashboard-stat-card nx-lift nx-spotlight-card nx-press" style={{ textDecoration: 'none' }}>
+            <span className="dashboard-stat-icon"><NexoraIcon name="shield"/></span>
+            <div><strong>Badges</strong><span>Achievements</span></div>
+          </Link>
+          <Link href="/status" className="dashboard-stat-card nx-lift nx-spotlight-card nx-press" style={{ textDecoration: 'none' }}>
+            <span className="dashboard-stat-icon"><NexoraIcon name="clock"/></span>
+            <div><strong>Status</strong><span>System health</span></div>
+          </Link>
+        </SpotlightGrid>
+      </main>
+    );
+  }
   if (!user) redirect('/login');
 
   // Plain scalar queries only — avoids fragile nested PostgREST embed (PGRST200).

@@ -1,7 +1,9 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { FIREBASE_SESSION_COOKIE_NAME } from '@/lib/dal/auth';
 
 export async function signInWithGoogle() {
   const supabase = await createSupabaseServerClient();
@@ -37,6 +39,14 @@ export async function signInWithGoogle() {
 }
 
 export async function signOut() {
+  const cookieStore = await cookies();
+  cookieStore.set(FIREBASE_SESSION_COOKIE_NAME, '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signOut();
   if (error) redirect('/dashboard?error=logout');
