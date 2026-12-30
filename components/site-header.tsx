@@ -63,9 +63,14 @@ export function SiteHeader({ initialSignedIn = false }: { initialSignedIn?: bool
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
+    setSignedIn(initialSignedIn);
+  }, [initialSignedIn]);
+
+  useEffect(() => {
     const supabase = createSupabaseBrowserClient();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, session: Session | null) => {
-      setSignedIn(Boolean(session?.user));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
+      if (session?.user) setSignedIn(true);
+      else if (event === 'SIGNED_OUT') setSignedIn(false);
     });
     return () => subscription.unsubscribe();
   }, []);

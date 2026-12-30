@@ -24,6 +24,7 @@ import { CommandPalette } from '@/components/command-palette';
 import { MonetagAds } from '@/components/monetag-ads';
 import { absoluteUrl, DEFAULT_DESCRIPTION, SITE_URL, SUPPORT_EMAIL } from '@/lib/site';
 import { getSupabaseUserSafely } from '@/lib/supabase/server';
+import { verifyFirebaseSession } from '@/lib/dal/auth';
 
 const lato = localFont({ src: [{ path: '../public/fonts/lato-regular-subset.woff2', weight: '400', style: 'normal' }, { path: '../public/fonts/lato-bold-subset.woff2', weight: '700', style: 'normal' }], variable: '--font-lato', display: 'swap' });
 const notoNaskhArabic = localFont({ src: '../public/fonts/noto-naskh-arabic-subset.woff2', variable: '--font-noto-naskh', display: 'swap', weight: '400' });
@@ -154,7 +155,8 @@ const MONETAG_VIGNETTE_SNIPPET = `(function(s){s.dataset.zone='12514949',s.src='
 const MONETAG_IPP_SNIPPET = `(function(s){s.dataset.zone='12514954',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))`;
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const [user, headerList] = await Promise.all([getSupabaseUserSafely(), headers()]);
+  const [user, fbSession, headerList] = await Promise.all([getSupabaseUserSafely(), verifyFirebaseSession(), headers()]);
+  const isSignedIn = Boolean(user || fbSession);
   const nonce = headerList.get('x-nonce') ?? undefined;
 
   const supabaseOrigin = getSupabaseOrigin();
@@ -179,12 +181,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <CommandPalette />
               <a href="#main-content" className="skip-link">Skip to content</a>
               <NetworkStatusBanner />
-              <SiteHeader initialSignedIn={Boolean(user)} />
+              <SiteHeader initialSignedIn={isSignedIn} />
               <div id="main-content">{children}</div>
-              <SiteFooter initialSignedIn={Boolean(user)} />
+              <SiteFooter initialSignedIn={isSignedIn} />
               <BackToTopButton />
               <PwaInstallPrompt />
-              <DailyPulseNotifier signedIn={Boolean(user)} />
+              <DailyPulseNotifier signedIn={isSignedIn} />
               <MonetagAds nonce={nonce} />
             </div>
           </MotionProvider>
