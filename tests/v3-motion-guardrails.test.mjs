@@ -68,3 +68,20 @@ test('Phase 4 RTL Urdu, logical CSS, gold gradient, and print rules are present'
   assert.match(css, /nx-rtl-flip/);
   assert.doesNotMatch(css, /transition\s*:\s*all\b/i);
 });
+
+test('Phase 5 security headers, OAuth hardening, and split-screen login redesign exist', () => {
+  const mw = read('lib/supabase/middleware.ts');
+  assert.match(mw, /X-Content-Type-Options/);
+  assert.match(mw, /X-Frame-Options/);
+  assert.match(mw, /Referrer-Policy/);
+  assert.match(mw, /Permissions-Policy/);
+
+  const cb = read('app/auth/callback/route.ts');
+  assert.match(cb, /no-referrer/);
+  assert.match(cb, /code\.length <= 512/);
+
+  const login = read('app/login/page.tsx');
+  assert.match(login, /nx-auth-shell/);
+  assert.match(login, /nx-border-beam/);
+  assert.match(login, /nx-google-cta/);
+});

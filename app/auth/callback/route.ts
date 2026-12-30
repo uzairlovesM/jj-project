@@ -5,11 +5,20 @@ export async function GET(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
-  const appOrigin = configuredOrigin ? new URL(configuredOrigin).origin : request.nextUrl.origin;
+  let appOrigin = request.nextUrl.origin;
+  if (configuredOrigin) {
+    try {
+      appOrigin = new URL(configuredOrigin).origin;
+    } catch {
+      appOrigin = request.nextUrl.origin;
+    }
+  }
   const successUrl = new URL('/dashboard', appOrigin);
   const failureUrl = new URL('/login?error=oauth_callback', appOrigin);
   const response = NextResponse.redirect(successUrl);
   response.headers.set('Cache-Control', 'private, no-store');
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  response.headers.set('Referrer-Policy', 'no-referrer');
 
   if (!supabaseUrl || !publishableKey) {
     response.headers.set('Location', new URL('/login?error=missing_app_url', appOrigin).toString());
@@ -30,7 +39,7 @@ export async function GET(request: NextRequest) {
   });
 
   const code = request.nextUrl.searchParams.get('code');
-  if (code) {
+  if (code && code.length <= 512) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return response;
   } else {

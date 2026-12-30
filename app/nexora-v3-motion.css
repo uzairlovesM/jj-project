@@ -532,3 +532,250 @@ select:focus-visible,
     color: #52525b !important;
   }
 }
+
+/* === PHASE 5: AUTH SPLIT-SCREEN & HEAVY AMBIENT MOTION === */
+
+.nx-auth-stage {
+  position: relative;
+  min-height: calc(100vh - 140px);
+  display: grid;
+  place-items: center;
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(0.9rem, 2.5vw, 1.5rem);
+  overflow: hidden;
+}
+
+.nx-aurora-field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.nx-aurora-orb-1,
+.nx-aurora-orb-2,
+.nx-aurora-orb-3 {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(72px);
+  opacity: 0.42;
+}
+.nx-aurora-orb-1 {
+  width: 380px;
+  height: 380px;
+  top: -80px;
+  inset-inline-start: -90px;
+  background: radial-gradient(circle, rgba(230, 193, 90, 0.55), transparent 70%);
+}
+.nx-aurora-orb-2 {
+  width: 440px;
+  height: 440px;
+  bottom: -110px;
+  inset-inline-end: -100px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.58), transparent 70%);
+}
+.nx-aurora-orb-3 {
+  width: 260px;
+  height: 260px;
+  top: 42%;
+  inset-inline-start: 44%;
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.32), transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-aurora-orb-1 {
+    animation: nxOrbDriftA 11s ease-in-out infinite alternate;
+  }
+  .nx-aurora-orb-2 {
+    animation: nxOrbDriftB 13s ease-in-out infinite alternate;
+  }
+  .nx-aurora-orb-3 {
+    animation: nxOrbDriftC 9s ease-in-out infinite alternate;
+  }
+  @keyframes nxOrbDriftA {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(38px, 28px, 0) scale(1.12); }
+  }
+  @keyframes nxOrbDriftB {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to { transform: translate3d(-42px, -26px, 0) scale(1.1); }
+  }
+  @keyframes nxOrbDriftC {
+    from { transform: translate3d(0, 0, 0) scale(0.95); opacity: 0.25; }
+    to { transform: translate3d(-18px, 22px, 0) scale(1.14); opacity: 0.45; }
+  }
+}
+
+.nx-auth-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1020px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .nx-auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+  }
+}
+
+.nx-auth-showcase {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: clamp(1.4rem, 3vw, 2.25rem);
+  display: grid;
+  gap: 1.25rem;
+  align-content: space-between;
+  background: linear-gradient(155deg, rgba(24, 15, 44, 0.92), rgba(10, 7, 19, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.5);
+}
+
+.nx-auth-showcase-art {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(230, 193, 90, 0.22);
+  aspect-ratio: 16 / 9;
+  background: #120b22;
+}
+.nx-auth-showcase-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .nx-auth-showcase:hover .nx-auth-showcase-art img {
+    transform: scale(1.045);
+  }
+}
+
+.nx-auth-feature-list {
+  display: grid;
+  gap: 0.7rem;
+}
+.nx-auth-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.nx-auth-feature-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(230, 193, 90, 0.12);
+  border: 1px solid rgba(230, 193, 90, 0.28);
+  color: #e6c15a;
+}
+
+.nx-auth-panel {
+  position: relative;
+  border-radius: 24px;
+  padding: clamp(1.6rem, 3.2vw, 2.5rem);
+  display: grid;
+  align-content: center;
+  gap: 1.15rem;
+  background: rgba(16, 11, 29, 0.86);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(230, 193, 90, 0.28);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-auth-panel {
+    animation: nxAuthEnter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .nx-auth-showcase {
+    animation: nxAuthEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  }
+  @keyframes nxAuthEnter {
+    from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.98); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+}
+
+.nx-google-cta {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  font-weight: 700;
+  font-size: 0.96rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f2dc8c 0%, #e6c15a 55%, #c99a2e 100%);
+  color: #140f1d;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 12px 28px rgba(230, 193, 90, 0.26);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+.nx-google-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.45) 50%, transparent 75%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .nx-google-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 36px rgba(230, 193, 90, 0.36);
+  }
+  .nx-google-cta:hover::after {
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateX(120%);
+  }
+}
+.nx-google-cta:active {
+  transform: scale(0.975);
+}
+
+.nx-auth-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: center;
+}
+.nx-auth-trust-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #c8c0da;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.nx-auth-footer-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+}
