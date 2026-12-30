@@ -448,3 +448,87 @@ select:focus-visible,
   border-color: rgba(217, 119, 6, 0.48);
   box-shadow: 0 10px 26px rgba(217, 119, 6, 0.12);
 }
+
+/* === PHASE 4: RTL URDU, QUIZ POLISH, GOLD GRADIENT & PRINT === */
+
+/* Urdu / RTL typography legibility & logical mirroring */
+[dir='rtl'] body,
+:lang(ur) {
+  line-height: 1.75;
+}
+[dir='rtl'] h1,
+[dir='rtl'] h2,
+[dir='rtl'] h3 {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+[dir='rtl'] .nx-rtl-flip {
+  transform: scaleX(-1);
+}
+.nx-border-start-gold {
+  border-inline-start: 3px solid var(--nx-gold-400, #e6c15a);
+  padding-inline-start: 0.9rem;
+}
+.nx-text-start {
+  text-align: start;
+}
+
+/* Expressive single-phrase gold gradient display accent */
+.nx-text-gold-gradient {
+  background: linear-gradient(120deg, #f2dc8c 0%, #e6c15a 45%, #b794f4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Smooth quiz player option & progress bar micro-polish */
+.quiz-option {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+.quiz-option:active {
+  transform: scale(0.985);
+}
+.quiz-option.is-selected {
+  box-shadow: 0 0 0 1px rgba(230, 193, 90, 0.45), 0 8px 20px rgba(230, 193, 90, 0.12);
+}
+
+/* Crisp readable black-on-white print stylesheet for quiz summaries & guides */
+@media print {
+  *,
+  *::before,
+  *::after {
+    background: transparent !important;
+    color: #111 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .site-header,
+  .site-footer,
+  .nx-cmd-backdrop,
+  .nx-reading-progress,
+  .skip-link,
+  .msg-composer,
+  iframe,
+  video {
+    display: none !important;
+  }
+  .panel,
+  article,
+  .dashboard-campaign-row,
+  .community-card {
+    border: 1px solid #d4d4d8 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 9pt;
+    color: #52525b !important;
+  }
+}

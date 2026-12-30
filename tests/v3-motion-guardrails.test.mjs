@@ -56,3 +56,15 @@ test('Phase 3 primitives exist and CommunityClient uses SpotlightGrid', () => {
   assert.match(community, /nx-spotlight-card/);
   assert.match(community, /nx-border-beam/);
 });
+
+test('Phase 4 RTL Urdu, logical CSS, gold gradient, and print rules are present', () => {
+  const ds = read('app/nexora-design-system.css');
+  assert.match(ds, /inset-inline-start:\s*0;/);
+
+  const css = read('app/nexora-v3-motion.css');
+  assert.match(css, /\[dir=['"]rtl['"]\]/);
+  assert.match(css, /@media\s+print/);
+  assert.match(css, /nx-text-gold-gradient/);
+  assert.match(css, /nx-rtl-flip/);
+  assert.doesNotMatch(css, /transition\s*:\s*all\b/i);
+});
