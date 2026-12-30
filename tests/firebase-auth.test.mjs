@@ -47,15 +47,41 @@ test('Firebase session API route enforces Origin CSRF check, rate limiting, http
   assert.match(route, /PRIVATE_NO_STORE_HEADERS/);
 });
 
-test('FirebaseEmailForm never writes tokens to browser storage and exchanges tokens via httpOnly cookie API', () => {
+test('FirebaseEmailForm never writes tokens to browser storage and supports 6-digit OTP verification', () => {
   const form = read('app/login/firebase-email-form.tsx');
   assert.doesNotMatch(form, /localStorage/);
   assert.doesNotMatch(form, /sessionStorage/);
   assert.match(form, /\/api\/auth\/firebase\/session/);
-  assert.match(form, /credentials:\s*'same-origin'/);
+  assert.match(form, /\/api\/auth\/otp\/send/);
+  assert.match(form, /\/api\/auth\/otp\/verify/);
+  assert.match(form, /autoComplete="one-time-code"/);
   assert.match(form, /Invalid email or password/);
 
   const login = read('app/login/page.tsx');
   assert.match(login, /verifyFirebaseSession/);
   assert.match(login, /FirebaseEmailForm/);
+});
+
+test('6-digit OTP backend uses CSPRNG, HMAC hashing, timing-safe verify, lockout, and luxury HTML email', () => {
+  const otp = read('lib/auth/otp.ts');
+  assert.match(otp, /randomInt\(100000,\s*1000000\)/);
+  assert.doesNotMatch(otp, /Math\.random/);
+  assert.match(otp, /timingSafeEqualStrings/);
+  assert.match(otp, /OTP_MAX_ATTEMPTS = 5/);
+
+  const tpl = read('lib/email/otp-template.ts');
+  assert.match(tpl, /#110d1b/);
+  assert.match(tpl, /#e6c15a/);
+  assert.match(tpl, /Never share this code/);
+  assert.match(tpl, /buildOtpEmailText/);
+
+  const sendRoute = read('app/api/auth/otp/send/route.ts');
+  assert.match(sendRoute, /isAllowedOrigin\(request\)/);
+  assert.match(sendRoute, /RESEND_API_KEY/);
+  assert.match(sendRoute, /RESEND_COOLDOWN_SECONDS = 60/);
+
+  const verifyRoute = read('app/api/auth/otp/verify/route.ts');
+  assert.match(verifyRoute, /isAllowedOrigin\(request\)/);
+  assert.match(verifyRoute, /attemptsRemaining/);
+  assert.match(verifyRoute, /OTP_VERIFIED_COOKIE/);
 });
