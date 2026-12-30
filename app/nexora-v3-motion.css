@@ -1,0 +1,317 @@
+/* === NEXORA v3 MOTION, VIEW TRANSITIONS, SCROLL-DRIVEN CSS & A11Y SAFETY === */
+
+/* 1. Registered angle property for 0-JS pure-CSS Border Beam / Shine Border */
+@property --nx-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* 2. Cross-document View Transitions API (zero config required in Next.js 16.3+) */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: nxVtOut 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-new(root) {
+    animation: nxVtIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* React <ViewTransition enter/exit/update="nx-vt-slide"> classes */
+  ::view-transition-old(.nx-vt-slide) {
+    animation: nxVtSlideOut 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  ::view-transition-new(.nx-vt-slide) {
+    animation: nxVtSlideIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  ::view-transition-old(.nx-vt-fade) {
+    animation: nxVtOut 180ms ease both;
+  }
+  ::view-transition-new(.nx-vt-fade) {
+    animation: nxVtIn 220ms ease both;
+  }
+
+  @keyframes nxVtOut {
+    to {
+      opacity: 0;
+      transform: scale(0.99);
+    }
+  }
+  @keyframes nxVtIn {
+    from {
+      opacity: 0;
+      transform: scale(1.01);
+    }
+  }
+  @keyframes nxVtSlideOut {
+    to {
+      opacity: 0;
+      transform: translate3d(-16px, 0, 0);
+    }
+  }
+  @keyframes nxVtSlideIn {
+    from {
+      opacity: 0;
+      transform: translate3d(16px, 0, 0);
+    }
+  }
+}
+
+/* Persistent header identity so route switches never flicker the nav bar */
+.site-header {
+  view-transition-name: nx-header;
+}
+
+/* 3. Zero-JS CSS Scroll-Driven Animations (progressive enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .nx-scroll-reveal {
+      animation: nxScrollReveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
+    }
+
+    @keyframes nxScrollReveal {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .nx-parallax-soft {
+      animation: nxParallaxSoft linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+
+    @keyframes nxParallaxSoft {
+      from {
+        transform: translate3d(0, 14px, 0);
+      }
+      to {
+        transform: translate3d(0, -14px, 0);
+      }
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .nx-scroll-header-tighten {
+      animation: nxHeaderTighten linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 72px;
+    }
+
+    @keyframes nxHeaderTighten {
+      from {
+        border-bottom-color: rgba(255, 255, 255, 0.05);
+      }
+      to {
+        border-bottom-color: rgba(230, 193, 90, 0.24);
+      }
+    }
+
+    .nx-scroll-bar-fill {
+      transform-origin: left center;
+      animation: nxScrollBarScale linear both;
+      animation-timeline: scroll(root);
+    }
+
+    @keyframes nxScrollBarScale {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+  }
+}
+
+/* 4. Pure-CSS Border Beam / Shine Border (0 B JS, inherits border-radius) */
+.nx-border-beam {
+  position: relative;
+}
+.nx-border-beam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1.25px;
+  background: conic-gradient(
+    from var(--nx-beam-angle, 0deg),
+    transparent 0deg,
+    rgba(183, 148, 244, 0.55) 36deg,
+    rgba(230, 193, 90, 0.92) 72deg,
+    transparent 76deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nx-border-beam::after {
+    animation: nxBeamOrbit 6.5s linear infinite;
+  }
+  @keyframes nxBeamOrbit {
+    to {
+      --nx-beam-angle: 360deg;
+    }
+  }
+}
+
+/* 5. Single-listener Spotlight Grid & Cards (mask-composite border ring) */
+.nx-spotlight-grid {
+  --spotlight-x: -999px;
+  --spotlight-y: -999px;
+  --spotlight-on: 0;
+}
+
+.nx-spotlight-card {
+  position: relative;
+  isolation: isolate;
+}
+.nx-spotlight-card::before,
+.nx-spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.nx-spotlight-card::before {
+  padding: 1.25px;
+  background: radial-gradient(
+    260px circle at calc(var(--spotlight-x) - var(--spotlight-card-x, 0px))
+      calc(var(--spotlight-y) - var(--spotlight-card-y, 0px)),
+    rgba(230, 193, 90, 0.72),
+    rgba(183, 148, 244, 0.45) 45%,
+    transparent 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: var(--spotlight-on, 0);
+}
+.nx-spotlight-card::after {
+  z-index: -1;
+  background: radial-gradient(
+    300px circle at calc(var(--spotlight-x) - var(--spotlight-card-x, 0px))
+      calc(var(--spotlight-y) - var(--spotlight-card-y, 0px)),
+    rgba(230, 193, 90, 0.12),
+    transparent 65%
+  );
+  opacity: var(--spotlight-on, 0);
+}
+
+/* 6. Tactile Micro-Interactions & Keycaps */
+.nx-press {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+}
+.nx-press:active {
+  transform: scale(0.96);
+}
+
+.nx-nudge-icon {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nx-nudge:hover .nx-nudge-icon {
+  transform: translate3d(3px, 0, 0);
+}
+
+.nx-link-draw {
+  position: relative;
+  text-decoration: none;
+}
+.nx-link-draw::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nx-link-draw:hover::after,
+.nx-link-draw:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.nx-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--nx-ink-heading, #f6f3fb);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* 7. Overscroll containment, focus ring & below-the-fold speed */
+.msg-stream,
+.nx-cmd-panel {
+  overscroll-behavior: contain;
+}
+
+.nx-defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #e6c15a;
+  outline-offset: 2px;
+}
+
+/* 8. High-contrast accessibility boost */
+@media (prefers-contrast: more) {
+  :root {
+    --nx-border: rgba(255, 255, 255, 0.28);
+    --nx-border-strong: rgba(255, 255, 255, 0.45);
+    --nx-ink-muted: #d8d2e6;
+  }
+}
+
+/* 9. Hard reduced-motion safety override */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .nx-border-beam::after,
+  .nx-spotlight-card::before,
+  .nx-spotlight-card::after {
+    animation: none !important;
+  }
+}

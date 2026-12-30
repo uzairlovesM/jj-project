@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = process.cwd();
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+test('nexora-v3-motion.css is wired into root layout with motion safety and high contrast', () => {
+  const layout = read('app/layout.tsx');
+  assert.match(layout, /import\s+['"]\.\/nexora-v3-motion\.css['"];/);
+
+  const css = read('app/nexora-v3-motion.css');
+  assert.match(css, /@view-transition\s*\{\s*navigation:\s*auto;/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /prefers-contrast:\s*more/);
+  assert.match(css, /animation-timeline:\s*view\(\)/);
+  assert.match(css, /@property\s+--nx-beam-angle/);
+});
+
+test('design system and v3 motion stylesheets avoid transition: all', () => {
+  for (const rel of ['app/nexora-design-system.css', 'app/nexora-v3-motion.css']) {
+    const css = read(rel);
+    assert.doesNotMatch(css, /transition\s*:\s*all\b/i, `${rel} must not use transition: all`);
+    assert.doesNotMatch(css, /\btransition-all\b/i, `${rel} must not use transition-all`);
+  }
+});
+
+test('next.config.ts does not use removed experimental.viewTransition flag on Next.js 16', () => {
+  const nextConfig = read('next.config.ts');
+  assert.doesNotMatch(nextConfig, /viewTransition\s*:/);
+});
+
+test('SpotlightGrid cleans up pointer listeners and animation frames', () => {
+  const src = read('components/spotlight-grid.tsx');
+  assert.match(src, /cancelAnimationFrame/);
+  assert.match(src, /removeEventListener\(['"]pointermove['"]/);
+  assert.match(src, /removeEventListener\(['"]pointerleave['"]/);
+});
+
+test('arena and community loading skeletons exist and use shimmer class', () => {
+  for (const rel of ['app/arena/loading.tsx', 'app/community/loading.tsx']) {
+    const src = read(rel);
+    assert.match(src, /nx-skeleton/);
+    assert.match(src, /aria-busy="true"/);
+  }
+});

@@ -7,6 +7,7 @@ import './globals.css';
 import '../styles/animations.css';
 import './nexora-motion.css';
 import './nexora-design-system.css';
+import './nexora-v3-motion.css';
 import { LanguageProvider } from '@/lib/i18n';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
