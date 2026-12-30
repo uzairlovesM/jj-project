@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
+import { SpotlightGrid } from '@/components/spotlight-grid';
 
 export type CommunityCampaign = {
   id: string;
@@ -68,14 +69,14 @@ export function CommunityClient({ campaigns }: { campaigns: CommunityCampaign[] 
   const hasFilters = query.trim() !== '' || selectedCategory !== 'All' || timing !== 'all';
 
   return (
-    <main className="page-main community-main">
-      <section className="community-hero panel">
+    <main className="page-main community-main nx-enter">
+      <section className="community-hero panel nx-border-beam">
         <div className="community-hero-copy">
           <span className="eyebrow">THE PUBLIC SQUARE</span>
           <h1 className="page-title display">Community challenges.</h1>
           <p className="muted">Discover public campaigns created by people around the world, or launch your own into the arena.</p>
           <div className="community-hero-actions">
-            <Link href="/campaigns/new" className="btn btn-primary">
+            <Link href="/campaigns/new" className="btn btn-primary nx-press nx-nudge">
               <NexoraIcon name="plus" size={17} /> Create campaign
             </Link>
             <Link href="/join" className="btn btn-secondary">
@@ -158,7 +159,7 @@ export function CommunityClient({ campaigns }: { campaigns: CommunityCampaign[] 
           <Image src="/art/empty-horizon.webp" alt="" width={260} height={186} aria-hidden="true" />
           <h3>The community is warming up.</h3>
           <p>There are no public campaigns to show yet. Create the first one and invite people to join.</p>
-          <Link href="/campaigns/new" className="btn btn-primary">Create a campaign</Link>
+          <Link href="/campaigns/new" className="btn btn-primary nx-press nx-nudge">Create a campaign</Link>
         </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state community-empty-state">
@@ -178,12 +179,12 @@ export function CommunityClient({ campaigns }: { campaigns: CommunityCampaign[] 
           </button>
         </div>
       ) : (
-        <div className="community-card-grid">
+        <SpotlightGrid className="community-card-grid nx-stagger">
           {filtered.map(campaign => {
             const creatorName = campaign.profiles?.display_name ?? 'Nexora creator';
             const creatorHandle = campaign.profiles?.username;
             return (
-              <article className="community-card panel" key={campaign.id}>
+              <article className="community-card panel nx-spotlight-card" key={campaign.id}>
                 <div className="community-card-media">
                   {campaign.cover_file_id ? (
                     <Image
@@ -223,14 +224,14 @@ export function CommunityClient({ campaigns }: { campaigns: CommunityCampaign[] 
                   </div>
                 </div>
                 <div className="community-card-footer">
-                  <Link className="btn btn-primary" href={`/campaigns/${campaign.id}`}>
-                    View challenge <NexoraIcon name="arrow-up-right" size={16} />
+                  <Link className="btn btn-primary nx-press nx-nudge" href={`/campaigns/${campaign.id}`}>
+                    View challenge <NexoraIcon name="arrow-up-right" size={16} className="nx-nudge-icon" />
                   </Link>
                 </div>
               </article>
             );
           })}
-        </div>
+        </SpotlightGrid>
       )}
     </main>
   );

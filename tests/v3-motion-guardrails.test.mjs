@@ -45,3 +45,14 @@ test('arena and community loading skeletons exist and use shimmer class', () => 
     assert.match(src, /aria-busy="true"/);
   }
 });
+
+test('Phase 3 primitives exist and CommunityClient uses SpotlightGrid', () => {
+  const css = read('app/nexora-v3-motion.css');
+  for (const cls of ['nx-eq-bars', 'nx-flip', 'nx-podium-1', 'nx-timer-urgent', 'nx-ripple-ring']) {
+    assert.ok(css.includes(cls), `Missing ${cls} in nexora-v3-motion.css`);
+  }
+  const community = read('app/community/community-client.tsx');
+  assert.match(community, /SpotlightGrid/);
+  assert.match(community, /nx-spotlight-card/);
+  assert.match(community, /nx-border-beam/);
+});
