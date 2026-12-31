@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { verifyFirebaseSession } from '@/lib/dal/auth';
+import { getProfileByFirebaseUid } from '@/lib/dal/firebase-profile';
 import { signOut } from '@/app/login/actions';
 import { NexoraIcon } from '@/components/ui/nexora-icon';
 import { SpotlightGrid } from '@/components/spotlight-grid';
@@ -24,17 +25,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user && fbSession) {
+    const linkedProfile = await getProfileByFirebaseUid(fbSession.uid);
     return (
       <main className="page-main dashboard-main nx-enter">
         <div className="dashboard-heading">
           <div className="dashboard-heading-copy">
             <span className="eyebrow">NEXORA · FIREBASE AUTH SESSION</span>
-            <h1 className="page-title display">Welcome, {firstName(fbSession.name || fbSession.email)}.</h1>
+            <h1 className="page-title display">Welcome, {firstName(linkedProfile?.display_name || fbSession.name || fbSession.email)}.</h1>
             <p className="muted">
               Signed in securely via <strong>Firebase Auth</strong> ({fbSession.email ?? 'Verified user'})
               {' · '}
               {fbSession.emailVerified ? 'Email verified' : 'Check inbox to verify email'}.
             </p>
+            {linkedProfile && (
+              <p className="dashboard-identity">@{linkedProfile.username} <span aria-hidden="true">/</span> Friend ID <strong>{linkedProfile.friend_id}</strong></p>
+            )}
           </div>
           <div className="dashboard-heading-actions">
             <Link href="/arena" className="btn btn-primary"><NexoraIcon name="trophy" size={18}/> Live Arena</Link>

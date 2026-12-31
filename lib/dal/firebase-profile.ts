@@ -16,7 +16,7 @@ export type LinkedProfileDTO = {
   firebase_uid: string | null;
 };
 
-function createSupabaseAdminClient() {
+export function createSupabaseAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return null;
@@ -45,6 +45,40 @@ export async function getProfileByFirebaseUid(firebaseUid: string): Promise<Link
 
   if (error || !data) return null;
   return data as LinkedProfileDTO;
+}
+
+/**
+ * Safely links a verified Firebase UID to an existing Supabase profile UUID.
+ * Refuses to overwrite a profile already linked to a different Firebase UID.
+ */
+export async function linkFirebaseUidToProfile(
+  firebaseUid: string,
+  profileId: string,
+): Promise<{ ok: true } | { ok: false; reason: 'not_configured' | 'already_linked' | 'db_error' }> {
+  if (!firebaseUid || firebaseUid.length > 128 || !profileId) {
+    return { ok: false, reason: 'db_error' };
+  }
+  const admin = createSupabaseAdminClient();
+  if (!admin) return { ok: false, reason: 'not_configured' };
+
+  const { data: existing, error: readErr } = await admin
+    .from('nexora_profiles')
+    .select('id,firebase_uid')
+    .eq('id', profileId)
+    .maybeSingle();
+
+  if (readErr || !existing) return { ok: false, reason: 'db_error' };
+  if (existing.firebase_uid && existing.firebase_uid !== firebaseUid) {
+    return { ok: false, reason: 'already_linked' };
+  }
+
+  const { error: updateErr } = await admin
+    .from('nexora_profiles')
+    .update({ firebase_uid: firebaseUid })
+    .eq('id', profileId);
+
+  if (updateErr) return { ok: false, reason: 'db_error' };
+  return { ok: true };
 }
 
 /**
