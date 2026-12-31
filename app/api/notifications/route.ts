@@ -1,6 +1,7 @@
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { isValidUuid } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
@@ -16,17 +17,22 @@ type ActorSummary = { id: string; display_name: string; username: string };
 export async function GET() {
   try {
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from('nexora_notifications')
       .select('id,actor_id,notification_type,entity_id,payload,read_at,created_at')
-      .eq('recipient_id', user.id)
+      .eq('recipient_id', userId)
       .order('created_at', { ascending: false })
       .limit(50);
 
@@ -40,10 +46,10 @@ export async function GET() {
     const rows = data ?? [];
     const actorIds = [...new Set(rows.map((item) => item.actor_id).filter(Boolean))] as string[];
     const { data: actors } = actorIds.length
-      ? await supabase.from('nexora_profiles').select('id,display_name,username').in('id', actorIds)
+      ? await db.from('nexora_profiles').select('id,display_name,username').in('id', actorIds)
       : { data: [] as ActorSummary[] };
 
-    const actorMap = new Map((actors ?? []).map((actor) => [actor.id, actor]));
+    const actorMap = new Map((actors ?? []).map((item) => [item.id, item]));
 
     return NextResponse.json(
       {
@@ -70,11 +76,17 @@ export async function GET() {
 export async function PATCH(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([request.json().catch(() => ({})), supabase.auth.getUser()]);
-    const user = userResult.data?.user;
-    if (!user) {
+    const [body, actor] = await Promise.all([request.json().catch(() => ({})), resolveNexoraActor(supabase)]);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const id = typeof body.id === 'string' ? body.id : '';
     if (id !== 'all' && !isValidUuid(id)) {
@@ -84,8 +96,8 @@ export async function PATCH(request: Request) {
 
     const query =
       id === 'all'
-        ? supabase.from('nexora_notifications').update({ read_at: nowIso }).eq('recipient_id', user.id).is('read_at', null)
-        : supabase.from('nexora_notifications').update({ read_at: nowIso }).eq('id', id).eq('recipient_id', user.id);
+        ? db.from('nexora_notifications').update({ read_at: nowIso }).eq('recipient_id', userId).is('read_at', null)
+        : db.from('nexora_notifications').update({ read_at: nowIso }).eq('id', id).eq('recipient_id', userId);
 
     const { error } = await query;
     if (error) {
@@ -112,12 +124,17 @@ export async function PATCH(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id') || '';
@@ -125,7 +142,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Valid notification ID is required.' }, { status: 400, headers: RESPONSE_HEADERS });
     }
 
-    const { error } = await supabase.from('nexora_notifications').delete().eq('id', id).eq('recipient_id', user.id);
+    const { error } = await db.from('nexora_notifications').delete().eq('id', id).eq('recipient_id', userId);
     if (error) {
       return NextResponse.json(
         { error: toPublicErrorMessage(error, 'Notification could not be removed.') },

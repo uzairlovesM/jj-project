@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { checkRateLimit, isAllowedPushEndpoint, parseJsonObject } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
@@ -13,18 +14,23 @@ const RESPONSE_HEADERS = {
 export async function GET() {
   try {
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
-    const { count } = await supabase
+    const { count } = await db
       .from('nexora_push_subscriptions')
       .select('id', { count: 'exact', head: true })
-      .eq('profile_id', user.id);
+      .eq('profile_id', userId);
 
     return NextResponse.json(
       {
@@ -46,12 +52,18 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [parsedBody, userResult] = await Promise.all([parseJsonObject(request), supabase.auth.getUser()]);
+    const [parsedBody, actor] = await Promise.all([parseJsonObject(request), resolveNexoraActor(supabase)]);
     const body = parsedBody ?? {};
-    const user = userResult.data?.user;
-    if (!user) {
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const keys =
       body.keys && typeof body.keys === 'object' && !Array.isArray(body.keys)
@@ -61,7 +73,7 @@ export async function POST(request: Request) {
     const p256dh = typeof keys?.p256dh === 'string' ? keys.p256dh.trim() : '';
     const auth = typeof keys?.auth === 'string' ? keys.auth.trim() : '';
 
-    const rate = checkRateLimit(`push-sub:${user.id}`, 15, 60_000);
+    const rate = checkRateLimit(`push-sub:${userId}`, 15, 60_000);
     if (!rate.allowed) {
       return NextResponse.json({ error: 'Too many requests.' }, { status: 429, headers: RESPONSE_HEADERS });
     }
@@ -73,9 +85,9 @@ export async function POST(request: Request) {
     }
 
     const userAgent = (request.headers.get('user-agent') || '').slice(0, 300) || null;
-    const { error } = await supabase.from('nexora_push_subscriptions').upsert(
+    const { error } = await db.from('nexora_push_subscriptions').upsert(
       {
-        profile_id: user.id,
+        profile_id: userId,
         endpoint,
         p256dh,
         auth,
@@ -104,17 +116,23 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [parsedBody, userResult] = await Promise.all([parseJsonObject(request), supabase.auth.getUser()]);
+    const [parsedBody, actor] = await Promise.all([parseJsonObject(request), resolveNexoraActor(supabase)]);
     const body = parsedBody ?? {};
-    const user = userResult.data?.user;
-    if (!user) {
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const endpoint = typeof body.endpoint === 'string' ? body.endpoint.trim() : '';
     const query = endpoint
-      ? supabase.from('nexora_push_subscriptions').delete().eq('profile_id', user.id).eq('endpoint', endpoint)
-      : supabase.from('nexora_push_subscriptions').delete().eq('profile_id', user.id);
+      ? db.from('nexora_push_subscriptions').delete().eq('profile_id', userId).eq('endpoint', endpoint)
+      : db.from('nexora_push_subscriptions').delete().eq('profile_id', userId);
 
     const { error } = await query;
     if (error) {

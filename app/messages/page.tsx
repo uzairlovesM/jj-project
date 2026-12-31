@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { MessagesClient } from './messages-client';
 
 type MembershipRow = {
@@ -36,33 +38,53 @@ export default async function MessagesPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  const actor = await resolveNexoraActor(supabase);
 
-  const { data: onboarding, error: onboardingError } = await supabase
-    .from('nexora_profiles')
-    .select('onboarding_completed')
-    .eq('id', user.id)
-    .maybeSingle();
-  if (onboardingError) throw new Error('Messages could not be loaded.');
-  if (!onboarding?.onboarding_completed) redirect('/onboarding');
+  if (actor.status === 'firebase_unlinked') {
+    return (
+      <main className="page-main msg-page-main nx-enter">
+        <span className="eyebrow">YOUR PRIVATE SPACE</span>
+        <h1 className="page-title display">Link your Nexora profile.</h1>
+        <p className="muted" style={{ marginBottom: 20 }}>Your Firebase Auth session is active, but it is not linked to a Nexora profile yet.</p>
+        <Link href="/settings" className="btn btn-primary">Open Settings</Link>
+      </main>
+    );
+  }
+  if (actor.status !== 'authenticated') {
+    if (!user) redirect('/login');
+    redirect('/login');
+  }
+  const userId = actor.userId;
+  const db = actor.db;
+
+  if (actor.onboardingCompleted === false) redirect('/onboarding');
+  if (actor.onboardingCompleted === null) {
+    const { data: onboarding, error: onboardingError } = await db
+      .from('nexora_profiles')
+      .select('onboarding_completed')
+      .eq('id', userId)
+      .maybeSingle();
+    if (onboardingError) throw new Error('Messages could not be loaded.');
+    if (!onboarding?.onboarding_completed) redirect('/onboarding');
+  }
 
   // Plain scalar queries only — avoids fragile nested PostgREST embeds (PGRST200).
   const [membershipsResult, profileResult, requestsResult] = await Promise.all([
-    supabase
+    db
       .from('nexora_conversation_members')
       .select('conversation_id,role,last_read_at,muted_until,joined_at')
-      .eq('profile_id', user.id)
+      .eq('profile_id', userId)
       .is('archived_at', null)
       .order('joined_at', { ascending: false }),
-    supabase
+    db
       .from('nexora_profiles')
       .select('show_online_status,show_read_receipts')
-      .eq('id', user.id)
+      .eq('id', userId)
       .maybeSingle(),
-    supabase
+    db
       .from('nexora_message_requests')
       .select('id,sender_id,initial_message,created_at')
-      .eq('recipient_id', user.id)
+      .eq('recipient_id', userId)
       .eq('status', 'pending')
       .order('created_at', { ascending: false }),
   ]);
@@ -81,16 +103,16 @@ export default async function MessagesPage({
 
   if (conversationIds.length) {
     const [convRes, othersRes, latestRes] = await Promise.all([
-      supabase
+      db
         .from('nexora_conversations')
         .select('id,title,conversation_type,updated_at')
         .in('id', conversationIds),
-      supabase
+      db
         .from('nexora_conversation_members')
         .select('conversation_id,profile_id')
         .in('conversation_id', conversationIds)
-        .neq('profile_id', user.id),
-      supabase
+        .neq('profile_id', userId),
+      db
         .from('nexora_messages')
         .select('conversation_id,body,message_type,sender_id,created_at,deleted_at')
         .in('conversation_id', conversationIds)
@@ -120,7 +142,7 @@ export default async function MessagesPage({
 
   let profileRows: { id: string; display_name: string | null; username: string }[] = [];
   if (allProfileIds.length) {
-    const result = await supabase
+    const result = await db
       .from('nexora_profiles')
       .select('id,display_name,username')
       .in('id', allProfileIds);
@@ -159,7 +181,7 @@ export default async function MessagesPage({
       const lastActivityAt = lastMsg?.created_at ?? item.updated_at;
       const hasUnread = Boolean(
         lastMsg &&
-          lastMsg.sender_id !== user.id &&
+          lastMsg.sender_id !== userId &&
           (!membership.last_read_at || new Date(lastMsg.created_at) > new Date(membership.last_read_at)),
       );
 
@@ -174,7 +196,7 @@ export default async function MessagesPage({
             : otherProfile?.display_name ?? 'Direct message',
         otherUsername: item.conversation_type === 'group' ? undefined : otherProfile?.username,
         lastMessagePreview: lastPreview,
-        lastMessageMine: lastMsg ? lastMsg.sender_id === user.id : false,
+        lastMessageMine: lastMsg ? lastMsg.sender_id === userId : false,
         unread: hasUnread,
         mutedUntil: membership.muted_until,
       };
@@ -196,7 +218,7 @@ export default async function MessagesPage({
       </p>
       <MessagesClient
         initialConversations={conversations}
-        userId={user.id}
+        userId={userId}
         requests={requestRows}
         showOnlineStatus={profileResult.data?.show_online_status ?? true}
         showReadReceipts={profileResult.data?.show_read_receipts ?? true}

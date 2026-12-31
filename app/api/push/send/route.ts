@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseAdminClient, resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { sendWebPushTickle } from '@/lib/web-push';
 import { timingSafeEqualStrings } from '@/lib/api-utils';
 
@@ -12,20 +12,28 @@ const RESPONSE_HEADERS = {
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
 } as const;
 
+/**
+ * POST: Authenticated user sends a live background test push to their own devices.
+ */
 export async function POST() {
   try {
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
-    const { data: subs, error } = await supabase
+    const { data: subs, error } = await db
       .from('nexora_push_subscriptions')
       .select('id,endpoint')
-      .eq('profile_id', user.id);
+      .eq('profile_id', userId);
 
     if (error) {
       return NextResponse.json({ error: 'Could not load push subscriptions.' }, { status: 400, headers: RESPONSE_HEADERS });
@@ -46,7 +54,7 @@ export async function POST() {
 
     const expiredIds = results.filter((r) => r.result.gone).map((r) => r.id);
     if (expiredIds.length) {
-      await supabase.from('nexora_push_subscriptions').delete().in('id', expiredIds).eq('profile_id', user.id);
+      await db.from('nexora_push_subscriptions').delete().in('id', expiredIds).eq('profile_id', userId);
     }
 
     const sent = results.filter((r) => r.result.ok).length;
@@ -63,6 +71,10 @@ export async function POST() {
   }
 }
 
+/**
+ * GET: Daily Vercel Cron trigger protected by CRON_SECRET.
+ * Dispatches wake-up pushes to all active subscribed devices.
+ */
 export async function GET(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = request.headers.get('authorization');
@@ -70,18 +82,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: RESPONSE_HEADERS });
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
     return NextResponse.json(
       { error: 'SUPABASE_SERVICE_ROLE_KEY is required for broadcast cron pushes.' },
       { status: 503, headers: RESPONSE_HEADERS },
     );
   }
-
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
 
   const pageSize = 200;
   let offset = 0;

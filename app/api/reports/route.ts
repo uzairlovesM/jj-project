@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
 import { checkRateLimit, isValidUuid, parseJsonObject, PRIVATE_NO_STORE_HEADERS } from '@/lib/api-utils';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
@@ -16,8 +19,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Choose a valid profile, campaign or message to report.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
     }
     const supabase = await createSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: PRIVATE_NO_STORE_HEADERS });
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: PRIVATE_NO_STORE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
+      return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: PRIVATE_NO_STORE_HEADERS });
+    }
+    const user = { id: actor.userId };
+    const { db } = actor;
 
     if (body.type === 'profile' && body.id === user.id) {
       return NextResponse.json({ error: 'You cannot report your own profile.' }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
@@ -38,7 +51,7 @@ export async function POST(request: Request) {
       message_id: body.type === 'message' ? body.id : null,
       reason: body.reason.trim(),
     };
-    const { error } = await supabase.from('nexora_reports').insert(row);
+    const { error } = await db.from('nexora_reports').insert(row);
     if (error) return NextResponse.json({ error: toPublicErrorMessage(error, 'Your report could not be submitted. Please try again.') }, { status: 400, headers: PRIVATE_NO_STORE_HEADERS });
     return NextResponse.json({ reported: true }, { status: 201, headers: PRIVATE_NO_STORE_HEADERS });
   } catch {
