@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { isSafeHttpUrl } from '@/lib/api-utils';
 
 function initials(name: string) {
@@ -11,17 +12,38 @@ function initials(name: string) {
 export default async function MyProfilePage() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
-  const { data: onboarding, error: onboardingError } = await supabase.from('nexora_profiles').select('onboarding_completed').eq('id', user.id).maybeSingle();
-  if (onboardingError) throw new Error('Your profile could not be loaded.');
-  if (!onboarding?.onboarding_completed) redirect('/onboarding');
+  const actor = await resolveNexoraActor(supabase);
+
+  if (actor.status === 'firebase_unlinked') {
+    return (
+      <main className="page-main profile-page">
+        <span className="eyebrow">YOUR NEXORA IDENTITY</span>
+        <h1 className="page-title display">Link your Nexora profile.</h1>
+        <p className="muted" style={{ marginBottom: 20 }}>Your Firebase Auth session is active, but it is not linked to a Nexora profile yet.</p>
+        <Link href="/settings" className="btn btn-primary">Open Settings</Link>
+      </main>
+    );
+  }
+  if (actor.status !== 'authenticated') {
+    if (!user) redirect('/login');
+    redirect('/login');
+  }
+  const userId = actor.userId;
+  const db = actor.db;
+
+  if (actor.onboardingCompleted === false) redirect('/onboarding');
+  if (actor.onboardingCompleted === null) {
+    const { data: onboarding, error: onboardingError } = await db.from('nexora_profiles').select('onboarding_completed').eq('id', userId).maybeSingle();
+    if (onboardingError) throw new Error('Your profile could not be loaded.');
+    if (!onboarding?.onboarding_completed) redirect('/onboarding');
+  }
 
   const [profileResult, interestsResult, followersResult, followingResult, friendsResult] = await Promise.all([
-    supabase.from('nexora_profiles').select('display_name,username,friend_id,bio,website_url,location_label,cover_file_id,profile_visibility,created_at').eq('id', user.id).maybeSingle(),
-    supabase.from('nexora_profile_interests').select('interest').eq('profile_id', user.id),
-    supabase.from('nexora_followers').select('follower_id', { count: 'exact', head: true }).eq('followed_id', user.id),
-    supabase.from('nexora_followers').select('followed_id', { count: 'exact', head: true }).eq('follower_id', user.id),
-    supabase.from('nexora_friendships').select('id', { count: 'exact', head: true }).eq('status', 'accepted').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
+    db.from('nexora_profiles').select('display_name,username,friend_id,bio,website_url,location_label,cover_file_id,profile_visibility,created_at').eq('id', userId).maybeSingle(),
+    db.from('nexora_profile_interests').select('interest').eq('profile_id', userId),
+    db.from('nexora_followers').select('follower_id', { count: 'exact', head: true }).eq('followed_id', userId),
+    db.from('nexora_followers').select('followed_id', { count: 'exact', head: true }).eq('follower_id', userId),
+    db.from('nexora_friendships').select('id', { count: 'exact', head: true }).eq('status', 'accepted').or(`requester_id.eq.${userId},addressee_id.eq.${userId}`),
   ]);
   if ([profileResult, interestsResult, followersResult, followingResult, friendsResult].some(result => result.error)) throw new Error('Your profile details could not be loaded.');
   const profile = profileResult.data;

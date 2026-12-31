@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseAdminClient, resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { checkRateLimit } from '@/lib/api-utils';
 import { createInitialC4State, generateRoomCode } from '@/lib/arena/connect4';
 import { createInitialChessState } from '@/lib/arena/chess';
 import { createInitialLudoState } from '@/lib/arena/ludo';
 import { sendWebPushTickle } from '@/lib/web-push';
-import { createClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,16 +32,21 @@ function createInitialStateForGame(gameType: ArenaGameType) {
 export async function GET() {
   try {
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Sign in to access Nexora Arena.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const nowIso = new Date().toISOString();
     const [publicRoomsResult, myWinsResult, wordSolvesResult] = await Promise.all([
-      supabase
+      db
         .from('nexora_game_rooms')
         .select('id,code,game_type,visibility,host_id,status,created_at,expires_at')
         .eq('visibility', 'public')
@@ -50,21 +55,21 @@ export async function GET() {
         .gt('expires_at', nowIso)
         .order('created_at', { ascending: false })
         .limit(18),
-      supabase
+      db
         .from('nexora_game_rooms')
         .select('id', { count: 'exact', head: true })
-        .eq('winner_id', user.id),
-      supabase
+        .eq('winner_id', userId),
+      db
         .from('nexora_word_race_scores')
         .select('id', { count: 'exact', head: true })
-        .eq('profile_id', user.id)
+        .eq('profile_id', userId)
         .eq('solved', true),
     ]);
 
     const rooms = publicRoomsResult.data ?? [];
     const hostIds = [...new Set(rooms.map((r) => r.host_id))];
     const { data: hosts } = hostIds.length
-      ? await supabase.from('nexora_profiles').select('id,display_name,username').in('id', hostIds)
+      ? await db.from('nexora_profiles').select('id,display_name,username').in('id', hostIds)
       : { data: [] as { id: string; display_name: string; username: string }[] };
     const hostMap = new Map((hosts ?? []).map((h) => [h.id, h]));
 
@@ -73,7 +78,7 @@ export async function GET() {
         rooms: rooms.map((r) => ({
           ...r,
           host: hostMap.get(r.host_id) ?? null,
-          isMine: r.host_id === user.id,
+          isMine: r.host_id === userId,
         })),
         stats: {
           connect4Wins: myWinsResult.count ?? 0,
@@ -88,12 +93,10 @@ export async function GET() {
 }
 
 async function broadcastPublicMatchPush(hostId: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return;
+  const admin = createSupabaseAdminClient();
+  if (!admin) return;
 
   try {
-    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: subs } = await admin
       .from('nexora_push_subscriptions')
       .select('id,endpoint,profile_id')
@@ -119,13 +122,19 @@ async function broadcastPublicMatchPush(hostId: string) {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([request.json().catch(() => ({})), supabase.auth.getUser()]);
-    const user = userResult.data?.user;
-    if (!user) {
+    const [body, actor] = await Promise.all([request.json().catch(() => ({})), resolveNexoraActor(supabase)]);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Sign in to create or join a match.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
-    const rate = checkRateLimit(`arena-rooms:${user.id}`, 12, 60_000);
+    const rate = checkRateLimit(`arena-rooms:${userId}`, 12, 60_000);
     if (!rate.allowed) {
       return NextResponse.json({ error: 'Too many room requests. Wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
     }
@@ -135,23 +144,23 @@ export async function POST(request: Request) {
 
     if (mode === 'quick_join') {
       const nowIso = new Date().toISOString();
-      const { data: candidates } = await supabase
+      const { data: candidates } = await db
         .from('nexora_game_rooms')
         .select('id,code,host_id,game_type')
         .eq('game_type', gameType)
         .eq('visibility', 'public')
         .eq('status', 'waiting')
         .is('guest_id', null)
-        .neq('host_id', user.id)
+        .neq('host_id', userId)
         .gt('expires_at', nowIso)
         .order('created_at', { ascending: true })
         .limit(5);
 
       for (const candidate of candidates ?? []) {
-        const { data: claimed } = await supabase
+        const { data: claimed } = await db
           .from('nexora_game_rooms')
           .update({
-            guest_id: user.id,
+            guest_id: userId,
             status: 'playing',
             turn_profile_id: candidate.host_id,
             last_move_at: nowIso,
@@ -175,14 +184,14 @@ export async function POST(request: Request) {
     const initialState = createInitialStateForGame(gameType);
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const code = generateRoomCode();
-      const { data: created, error } = await supabase
+      const { data: created, error } = await db
         .from('nexora_game_rooms')
         .insert({
           code,
           game_type: gameType,
           visibility,
-          host_id: user.id,
-          turn_profile_id: user.id,
+          host_id: userId,
+          turn_profile_id: userId,
           status: 'waiting',
           state: initialState,
           expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
@@ -192,7 +201,7 @@ export async function POST(request: Request) {
 
       if (!error && created) {
         if (visibility === 'public') {
-          void broadcastPublicMatchPush(user.id);
+          void broadcastPublicMatchPush(userId);
         }
         return NextResponse.json(
           { matched: false, role: 'host', room: created },

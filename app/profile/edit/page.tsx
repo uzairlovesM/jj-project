@@ -1,14 +1,34 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { ProfileEditForm } from './profile-edit-form';
 
 export default async function EditProfilePage() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+  const actor = await resolveNexoraActor(supabase);
+
+  if (actor.status === 'firebase_unlinked') {
+    return (
+      <main className="page-main profile-edit-page">
+        <span className="eyebrow">PROFILE STUDIO</span>
+        <h1 className="page-title display">Link your Nexora profile.</h1>
+        <p className="muted" style={{ marginBottom: 20 }}>Your Firebase Auth session is active, but it is not linked to a Nexora profile yet.</p>
+        <Link href="/settings" className="btn btn-primary">Open Settings</Link>
+      </main>
+    );
+  }
+  if (actor.status !== 'authenticated') {
+    if (!user) redirect('/login');
+    redirect('/login');
+  }
+  const userId = actor.userId;
+  const db = actor.db;
+
   const [profileResult, interestsResult] = await Promise.all([
-    supabase.from('nexora_profiles').select('username,display_name,bio,locale,onboarding_completed,website_url,location_label,cover_file_id').eq('id', user.id).maybeSingle(),
-    supabase.from('nexora_profile_interests').select('interest').eq('profile_id', user.id),
+    db.from('nexora_profiles').select('username,display_name,bio,locale,onboarding_completed,website_url,location_label,cover_file_id').eq('id', userId).maybeSingle(),
+    db.from('nexora_profile_interests').select('interest').eq('profile_id', userId),
   ]);
   if (profileResult.error || interestsResult.error) throw new Error('Profile details could not be loaded.');
   const profile = profileResult.data;

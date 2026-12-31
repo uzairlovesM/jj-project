@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,11 +13,17 @@ const RESPONSE_HEADERS = {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([request.json().catch(() => ({})), supabase.auth.getUser()]);
-    const user = userResult.data?.user;
-    if (!user) {
+    const [body, actor] = await Promise.all([request.json().catch(() => ({})), resolveNexoraActor(supabase)]);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
     const decision = body.decision === 'accepted' ? 'accepted' : 'rejected';
@@ -24,7 +31,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid room code.' }, { status: 400, headers: RESPONSE_HEADERS });
     }
 
-    const { data: room } = await supabase
+    const { data: room } = await db
       .from('nexora_game_rooms')
       .select('id,host_id,status')
       .eq('code', code)
@@ -34,11 +41,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, status: 'expired' }, { headers: RESPONSE_HEADERS });
     }
 
-    await supabase.from('nexora_game_invites').upsert(
+    await db.from('nexora_game_invites').upsert(
       {
         room_id: room.id,
         sender_id: room.host_id,
-        recipient_id: user.id,
+        recipient_id: userId,
         status: room.status === 'waiting' ? decision : 'expired',
       },
       { onConflict: 'room_id,recipient_id' },
