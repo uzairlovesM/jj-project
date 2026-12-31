@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { verifyFirebaseSession } from '@/lib/dal/auth';
 
 if (typeof window !== 'undefined') {
@@ -98,4 +98,73 @@ export async function getAuthenticatedFirebaseContext() {
   if (!session) return null;
   const profile = await getProfileByFirebaseUid(session.uid);
   return { session, profile };
+}
+
+export type NexoraActorResolution =
+  | {
+      status: 'authenticated';
+      userId: string;
+      authSource: 'supabase' | 'firebase';
+      db: SupabaseClient;
+      isAdminClient: boolean;
+      onboardingCompleted: boolean | null;
+    }
+  | {
+      status: 'firebase_unlinked';
+      firebaseUid: string;
+      email: string | null;
+    }
+  | {
+      status: 'unauthenticated';
+    };
+
+/**
+ * Dual-auth DAL resolver for API routes and Server Components.
+ * Always prefers RLS-enforced Supabase session client when present; falls back
+ * to a verified Firebase session paired with the server-only admin bridge ONLY
+ * when a linked nexora_profiles row exists. Callers inspecting `isAdminClient`
+ * MUST enforce explicit actor-ID ownership checks on every query/mutation.
+ */
+export async function resolveNexoraActor(supabase: SupabaseClient): Promise<NexoraActorResolution> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    return {
+      status: 'authenticated',
+      userId: user.id,
+      authSource: 'supabase',
+      db: supabase,
+      isAdminClient: false,
+      onboardingCompleted: null,
+    };
+  }
+
+  const fbCtx = await getAuthenticatedFirebaseContext();
+  if (!fbCtx) {
+    return { status: 'unauthenticated' };
+  }
+
+  if (!fbCtx.profile) {
+    return {
+      status: 'firebase_unlinked',
+      firebaseUid: fbCtx.session.uid,
+      email: fbCtx.session.email,
+    };
+  }
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return { status: 'unauthenticated' };
+  }
+
+  return {
+    status: 'authenticated',
+    userId: fbCtx.profile.id,
+    authSource: 'firebase',
+    db: admin,
+    isAdminClient: true,
+    onboardingCompleted: fbCtx.profile.onboarding_completed,
+  };
 }

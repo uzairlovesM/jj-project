@@ -61,12 +61,14 @@ test('FirebaseEmailForm uses Firebase built-in VERIFY_EMAIL click-link with zero
   assert.match(login, /FirebaseEmailForm/);
 });
 
-test('Firebase profile link helper handles idempotency, race guard, and unique conflicts safely', () => {
+test('Firebase profile link helper handles idempotency, race guard, unique conflicts, and dual-auth resolution', () => {
   const helper = read('lib/dal/firebase-profile.ts');
   assert.match(helper, /typeof window !== 'undefined'/);
   assert.match(helper, /existing\.firebase_uid === firebaseUid/);
   assert.match(helper, /\.is\('firebase_uid', null\)/);
   assert.match(helper, /'23505'/);
+  assert.match(helper, /resolveNexoraActor/);
+  assert.match(helper, /firebase_unlinked/);
 
   const route = read('app/api/auth/firebase/link-profile/route.ts');
   assert.match(route, /isAllowedOrigin\(request\)/);
@@ -86,4 +88,19 @@ test('Settings page wires FirebaseLinkCard without browser storage or leaked raw
   assert.match(page, /verifyFirebaseSession/);
   assert.match(page, /FirebaseLinkCard/);
   assert.match(page, /maskUid/);
+});
+
+test('Friends API and page use dual-auth DAL with explicit BYPASSRLS block and ownership guards', () => {
+  const api = read('app/api/friends/route.ts');
+  assert.match(api, /export const dynamic = 'force-dynamic'/);
+  assert.match(api, /resolveNexoraActor/);
+  assert.match(api, /PROFILE_NOT_LINKED/);
+  assert.match(api, /actor\.isAdminClient/);
+  assert.match(api, /nexora_blocks/);
+  assert.match(api, /\.eq\('addressee_id', userId\)/);
+  assert.doesNotMatch(api, /function getAdminClient/);
+
+  const page = read('app/friends/page.tsx');
+  assert.match(page, /getAuthenticatedFirebaseContext/);
+  assert.match(page, /if \(!user\) redirect\('\/login'\)/);
 });
