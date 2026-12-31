@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -74,17 +75,24 @@ export async function POST(request: Request) {
     const supabase = await createSupabaseServerClient();
 
     // Parallelize auth check + multipart body parsing for lower latency
-    const [userResult, form] = await Promise.all([
-      supabase.auth.getUser(),
+    const [actor, form] = await Promise.all([
+      resolveNexoraActor(supabase),
       request.formData(),
     ]);
-    const user = userResult.data?.user;
-    if (!user) {
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json(
         { error: 'Your session has expired. Sign in again.' },
         { status: 401, headers: RESPONSE_HEADERS },
       );
     }
+    const user = { id: actor.userId };
+    const { db, isAdminClient } = actor;
 
     const file = form.get('file');
     if (!(file instanceof File)) {
@@ -137,7 +145,7 @@ export async function POST(request: Request) {
 
     // Parallelize reading previous cover ID + uploading the new image to Appwrite!
     const [profileResult, uploadResponse] = await Promise.all([
-      supabase.from('nexora_profiles').select('cover_file_id').eq('id', user.id).maybeSingle(),
+      db.from('nexora_profiles').select('cover_file_id').eq('id', user.id).maybeSingle(),
       fetch(`${endpoint}/storage/buckets/${encodeURIComponent(bucket)}/files`, {
         method: 'POST',
         headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key },
@@ -157,8 +165,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const { error } = await supabase.rpc('update_profile_cover', { p_cover_file_id: uploaded.$id });
-    if (error) {
+    const updateResult = isAdminClient
+      ? await db.from('nexora_profiles').update({ cover_file_id: uploaded.$id }).eq('id', user.id)
+      : await supabase.rpc('update_profile_cover', { p_cover_file_id: uploaded.$id });
+    if (updateResult.error) {
       await fetch(`${endpoint}/storage/buckets/${encodeURIComponent(bucket)}/files/${encodeURIComponent(uploaded.$id)}`, {
         method: 'DELETE',
         headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key },
