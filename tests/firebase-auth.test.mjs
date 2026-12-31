@@ -60,3 +60,30 @@ test('FirebaseEmailForm uses Firebase built-in VERIFY_EMAIL click-link with zero
   assert.match(login, /verifyFirebaseSession/);
   assert.match(login, /FirebaseEmailForm/);
 });
+
+test('Firebase profile link helper handles idempotency, race guard, and unique conflicts safely', () => {
+  const helper = read('lib/dal/firebase-profile.ts');
+  assert.match(helper, /typeof window !== 'undefined'/);
+  assert.match(helper, /existing\.firebase_uid === firebaseUid/);
+  assert.match(helper, /\.is\('firebase_uid', null\)/);
+  assert.match(helper, /'23505'/);
+
+  const route = read('app/api/auth/firebase/link-profile/route.ts');
+  assert.match(route, /isAllowedOrigin\(request\)/);
+  assert.match(route, /checkRateLimit\(/);
+  assert.match(route, /PRIVATE_NO_STORE_HEADERS/);
+  assert.match(route, /status:\s*409/);
+});
+
+test('Settings page wires FirebaseLinkCard without browser storage or leaked raw UIDs', () => {
+  const card = read('app/settings/firebase-link-card.tsx');
+  assert.doesNotMatch(card, /localStorage/);
+  assert.doesNotMatch(card, /sessionStorage/);
+  assert.match(card, /\/api\/auth\/firebase\/link-profile/);
+  assert.match(card, /Link Firebase Account/);
+
+  const page = read('app/settings/page.tsx');
+  assert.match(page, /verifyFirebaseSession/);
+  assert.match(page, /FirebaseLinkCard/);
+  assert.match(page, /maskUid/);
+});

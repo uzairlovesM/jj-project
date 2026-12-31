@@ -49,7 +49,8 @@ export async function getProfileByFirebaseUid(firebaseUid: string): Promise<Link
 
 /**
  * Safely links a verified Firebase UID to an existing Supabase profile UUID.
- * Refuses to overwrite a profile already linked to a different Firebase UID.
+ * Refuses to overwrite a profile already linked to a different Firebase UID,
+ * and treats duplicate-key violations (23505) as already_linked.
  */
 export async function linkFirebaseUidToProfile(
   firebaseUid: string,
@@ -68,6 +69,9 @@ export async function linkFirebaseUidToProfile(
     .maybeSingle();
 
   if (readErr || !existing) return { ok: false, reason: 'db_error' };
+  if (existing.firebase_uid === firebaseUid) {
+    return { ok: true };
+  }
   if (existing.firebase_uid && existing.firebase_uid !== firebaseUid) {
     return { ok: false, reason: 'already_linked' };
   }
@@ -75,9 +79,13 @@ export async function linkFirebaseUidToProfile(
   const { error: updateErr } = await admin
     .from('nexora_profiles')
     .update({ firebase_uid: firebaseUid })
-    .eq('id', profileId);
+    .eq('id', profileId)
+    .is('firebase_uid', null);
 
-  if (updateErr) return { ok: false, reason: 'db_error' };
+  if (updateErr) {
+    if (updateErr.code === '23505') return { ok: false, reason: 'already_linked' };
+    return { ok: false, reason: 'db_error' };
+  }
   return { ok: true };
 }
 
