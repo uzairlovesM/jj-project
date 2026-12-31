@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { checkRateLimit, hasValidImageSignature } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
@@ -45,12 +46,20 @@ function normalizeMimeType(file: File): string {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [userResult, form] = await Promise.all([
-      supabase.auth.getUser(),
+    const [actor, form] = await Promise.all([
+      resolveNexoraActor(supabase),
       request.formData(),
     ]);
-    const user = userResult.data?.user;
-    if (!user) return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
+      return NextResponse.json({ error: 'Your session has expired. Sign in again.' }, { status: 401, headers: RESPONSE_HEADERS });
+    }
+    const { userId } = actor;
 
     const file = form.get('file');
     if (!(file instanceof File)) return NextResponse.json({ error: 'Select an image to use as the campaign cover.' }, { status: 400, headers: RESPONSE_HEADERS });
@@ -58,7 +67,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Campaign covers must be between 1 byte and 12 MB.' }, { status: 413, headers: RESPONSE_HEADERS });
     }
     const mimeType = normalizeMimeType(file);
-    const rate = checkRateLimit(`campaign-cover:${user.id}`, 15, 60_000);
+    const rate = checkRateLimit(`campaign-cover:${userId}`, 15, 60_000);
     if (!rate.allowed) {
       return NextResponse.json({ error: 'Too many uploads. Please wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
     }

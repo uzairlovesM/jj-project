@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
+
+export const dynamic = 'force-dynamic';
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
@@ -13,16 +16,38 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
     if (!username || !/^[a-z0-9_]{3,24}$/.test(username)) return NextResponse.json({ error: 'Profile cover not found.' }, { status: 404 });
 
     const supabase = await createSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409 },
+      );
+    }
+    if (actor.status !== 'authenticated') return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+    const { userId, db, isAdminClient } = actor;
 
     // The profiles_read RLS policy permits only the owner, public profiles, or accepted friends.
-    const { data: profile } = await supabase.from('nexora_profiles')
-      .select('id,cover_file_id')
+    const { data: profile } = await db.from('nexora_profiles')
+      .select('id,cover_file_id,profile_visibility')
       .eq('username', username)
       .eq('cover_file_id', fileId)
       .maybeSingle();
     if (!profile) return NextResponse.json({ error: 'Profile cover not found.' }, { status: 404 });
+
+    if (isAdminClient && profile.id !== userId && profile.profile_visibility !== 'public') {
+      if (profile.profile_visibility === 'friends') {
+        const { data: friendship } = await db
+          .from('nexora_friendships')
+          .select('id')
+          .eq('status', 'accepted')
+          .or(`and(requester_id.eq.${userId},addressee_id.eq.${profile.id}),and(requester_id.eq.${profile.id},addressee_id.eq.${userId})`)
+          .limit(1)
+          .maybeSingle();
+        if (!friendship) return NextResponse.json({ error: 'Profile cover not found.' }, { status: 404 });
+      } else {
+        return NextResponse.json({ error: 'Profile cover not found.' }, { status: 404 });
+      }
+    }
 
     const endpoint = (process.env.APPWRITE_ENDPOINT || 'https://sgp.cloud.appwrite.io/v1').replace(/\/$/, '');
     const project = process.env.APPWRITE_PROJECT_ID;
@@ -33,6 +58,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
     const upstream = await fetch(`${endpoint}/storage/buckets/${encodeURIComponent(bucket)}/files/${encodeURIComponent(fileId)}/view`, {
       headers: { 'X-Appwrite-Project': project, 'X-Appwrite-Key': key },
       cache: 'no-store',
+      signal: AbortSignal.timeout(8000),
     });
     if (!upstream.ok || !upstream.body) return NextResponse.json({ error: 'Profile cover could not be loaded.' }, { status: upstream.status || 502 });
     const contentType = upstream.headers.get('content-type')?.split(';')[0] ?? '';
@@ -41,7 +67,7 @@ export async function GET(request: Request, context: { params: Promise<{ fileId:
     return new NextResponse(upstream.body, {
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'private, max-age=300',
+        'Cache-Control': 'private, no-store, no-cache, must-revalidate',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; sandbox",
       },

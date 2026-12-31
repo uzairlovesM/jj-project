@@ -1,6 +1,7 @@
 import { toPublicErrorMessage } from '@/lib/contracts.mjs';
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { checkRateLimit, hasValidImageSignature, isValidUuid } from '@/lib/api-utils';
 
 export const runtime = 'nodejs';
@@ -41,12 +42,20 @@ function normalizeMimeType(file: File): string {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [userResult, form] = await Promise.all([
-      supabase.auth.getUser(),
+    const [actor, form] = await Promise.all([
+      resolveNexoraActor(supabase),
       request.formData(),
     ]);
-    const user = userResult.data?.user;
-    if (!user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
+      return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
+    }
+    const { userId, db } = actor;
 
     const file = form.get('file');
     const conversationId = form.get('conversationId');
@@ -57,7 +66,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Files must be between 1 byte and 20 MB.' }, { status: 413, headers: RESPONSE_HEADERS });
     }
     const mimeType = normalizeMimeType(file);
-    const rate = checkRateLimit(`upload:${user.id}`, 20, 60_000);
+    const rate = checkRateLimit(`upload:${userId}`, 20, 60_000);
     if (!rate.allowed) {
       return NextResponse.json({ error: 'Too many uploads. Please wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
     }
@@ -71,11 +80,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'The selected image does not match its declared type.' }, { status: 415, headers: RESPONSE_HEADERS });
       }
     }
-    const { data: membership } = await supabase
+    const { data: membership } = await db
       .from('nexora_conversation_members')
       .select('conversation_id')
       .eq('conversation_id', conversationId)
-      .eq('profile_id', user.id)
+      .eq('profile_id', userId)
       .maybeSingle();
     if (!membership) return NextResponse.json({ error: 'You are not a member of this conversation.' }, { status: 403, headers: RESPONSE_HEADERS });
 

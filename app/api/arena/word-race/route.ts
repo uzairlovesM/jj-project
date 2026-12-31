@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 import { checkRateLimit } from '@/lib/api-utils';
 import {
   buildWordShareGrid,
@@ -22,22 +23,27 @@ const RESPONSE_HEADERS = {
 export async function GET() {
   try {
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Sign in to play Daily Word Race.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const dayKey = getUtcDayKey();
     const [mineResult, boardResult] = await Promise.all([
-      supabase
+      db
         .from('nexora_word_race_scores')
         .select('guesses,evaluations,attempts,solved,finished,duration_ms,started_at,completed_at')
-        .eq('profile_id', user.id)
+        .eq('profile_id', userId)
         .eq('day_key', dayKey)
         .maybeSingle(),
-      supabase
+      db
         .from('nexora_word_race_scores')
         .select('profile_id,attempts,solved,duration_ms,completed_at')
         .eq('day_key', dayKey)
@@ -50,7 +56,7 @@ export async function GET() {
     const board = boardResult.data ?? [];
     const profileIds = [...new Set(board.map((b) => b.profile_id))];
     const { data: profiles } = profileIds.length
-      ? await supabase.from('nexora_profiles').select('id,display_name,username').in('id', profileIds)
+      ? await db.from('nexora_profiles').select('id,display_name,username').in('id', profileIds)
       : { data: [] as { id: string; display_name: string; username: string }[] };
     const profileMap = new Map((profiles ?? []).map((p) => [p.id, p]));
 
@@ -85,7 +91,7 @@ export async function GET() {
           rank: idx + 1,
           attempts: entry.attempts,
           durationMs: entry.duration_ms,
-          isMe: entry.profile_id === user.id,
+          isMe: entry.profile_id === userId,
           player: profileMap.get(entry.profile_id) ?? { display_name: 'Player', username: 'player' },
         })),
       },
@@ -99,13 +105,19 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [body, userResult] = await Promise.all([request.json().catch(() => ({})), supabase.auth.getUser()]);
-    const user = userResult.data?.user;
-    if (!user) {
+    const [body, actor] = await Promise.all([request.json().catch(() => ({})), resolveNexoraActor(supabase)]);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Sign in to submit a guess.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
-    const rate = checkRateLimit(`word-race:${user.id}`, 20, 60_000);
+    const rate = checkRateLimit(`word-race:${userId}`, 20, 60_000);
     if (!rate.allowed) {
       return NextResponse.json({ error: 'Too many guesses. Wait a moment.' }, { status: 429, headers: RESPONSE_HEADERS });
     }
@@ -117,10 +129,10 @@ export async function POST(request: Request) {
     const dayKey = getUtcDayKey();
     const targetWord = getDailyWordForDate(dayKey);
 
-    const { data: existing } = await supabase
+    const { data: existing } = await db
       .from('nexora_word_race_scores')
       .select('id,guesses,evaluations,attempts,solved,finished,started_at')
-      .eq('profile_id', user.id)
+      .eq('profile_id', userId)
       .eq('day_key', dayKey)
       .maybeSingle();
 
@@ -141,9 +153,9 @@ export async function POST(request: Request) {
     const startedAtMs = existing?.started_at ? new Date(existing.started_at).getTime() : Date.now();
     const durationMs = Math.max(500, Date.now() - startedAtMs);
 
-    const { error } = await supabase.from('nexora_word_race_scores').upsert(
+    const { error } = await db.from('nexora_word_race_scores').upsert(
       {
-        profile_id: user.id,
+        profile_id: userId,
         day_key: dayKey,
         guesses,
         evaluations,

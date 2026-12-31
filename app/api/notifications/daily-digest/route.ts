@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { resolveNexoraActor } from '@/lib/dal/firebase-profile';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,29 +13,34 @@ const RESPONSE_HEADERS = {
 export async function GET() {
   try {
     const supabase = await createSupabaseServerClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+    const actor = await resolveNexoraActor(supabase);
+    if (actor.status === 'firebase_unlinked') {
+      return NextResponse.json(
+        { error: 'Link your Firebase account to your Nexora profile in Settings first.', code: 'PROFILE_NOT_LINKED' },
+        { status: 409, headers: RESPONSE_HEADERS },
+      );
+    }
+    if (actor.status !== 'authenticated') {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: RESPONSE_HEADERS });
     }
+    const { userId, db } = actor;
 
     const todayKey = new Date().toISOString().slice(0, 10);
 
     // Parallel ultra-lean live counts — minimal bytes, zero stale cache
     const [unreadNotifs, pendingAttempts, latestCampaign, pendingRequests] = await Promise.all([
-      supabase
+      db
         .from('nexora_notifications')
         .select('id', { count: 'exact', head: true })
-        .eq('recipient_id', user.id)
+        .eq('recipient_id', userId)
         .is('read_at', null),
-      supabase
+      db
         .from('nexora_campaign_attempts')
         .select('id,campaign_id', { count: 'exact' })
-        .eq('participant_id', user.id)
+        .eq('participant_id', userId)
         .neq('status', 'completed')
         .limit(1),
-      supabase
+      db
         .from('nexora_campaigns')
         .select('id,title,category')
         .eq('visibility', 'public')
@@ -42,10 +48,10 @@ export async function GET() {
         .order('published_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
-      supabase
+      db
         .from('nexora_friendships')
         .select('id', { count: 'exact', head: true })
-        .eq('addressee_id', user.id)
+        .eq('addressee_id', userId)
         .eq('status', 'pending'),
     ]);
 
